@@ -219,7 +219,10 @@ textarea{width:100%;min-height:60px;resize:vertical}
 </main>
 
 <script>
-const TODAY=new Date(2026,11,9,10,30); // mercredi 9 décembre 2026 (date de démo)
+// Sample data is written around a reference moment, then shifted so it is always relative to now.
+const BASE=new Date(2026,11,9,10,30);
+const TODAY=new Date();
+const OFF=TODAY-BASE;
 const MACH=['Machine A','Machine B','Tour C'];
 const CODES=[
  {k:'reg',l:'Réglage / changement'},{k:'ctl',l:'Attente contrôle'},{k:'ope',l:"Pas d'opérateur"},
@@ -250,8 +253,10 @@ let acts=[
  {a:"Écrire les modes opératoires, en commençant par le savoir-faire du référent technique",o:'Production',d:d(0,29),s:1},
  {a:"Point quotidien de 5 min aux machines, avec suivi des demandes d'outils",o:"Chefs d'équipe",d:d(11,7),s:2}];
 acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(2027,0,29)});
+const sh=x=>new Date(x.getTime()+OFF);
+stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));
 // Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
-const KEY='izutech-suivi-atelier-v1';
+const KEY='izutech-suivi-atelier-v2';
 const SAMPLE=JSON.stringify({stops,tools,acts});
 function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));return o}
 try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts}}catch(e){}
@@ -281,7 +286,7 @@ const escHTML=e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><di
 
 function render(){
   persist();
-  $('today').textContent='Démo : '+TODAY.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  $('today').textContent='Aujourd\'hui : '+TODAY.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const E=escalations();$('nEsc').textContent=E.length;$('nEsc').hidden=!E.length;
   const week=new Date(TODAY);week.setDate(week.getDate()-7);const ws=stops.filter(s=>s.s>=week);
   const tot=ws.reduce((a,s)=>a+mins(s),0),withC=ws.filter(s=>s.c).length;
@@ -335,6 +340,7 @@ function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const cur=document.querySelector('nav a[aria-current]');if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest',inline:'nearest'});}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+{const p=n=>String(n).padStart(2,'0');const a=new Date(TODAY-60*60000),b=new Date(TODAY-25*60000);$('tStart').value=p(a.getHours())+':'+p(a.getMinutes());$('tEnd').value=p(b.getHours())+':'+p(b.getMinutes());}
 $('reset').onclick=resetDemo;
 render();route();
 </script>

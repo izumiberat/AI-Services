@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Suivi atelier · maquette IzuTech</title>
+<meta name="description" content="Maquette sur données fictives : saisie des arrêts machine sur tablette, suivi des demandes d'outils et des actions, remontées automatiques au bon niveau.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://izutech.fr/suivi-atelier.html">
+<link rel="icon" href="photo/IzuTech-logo.ico">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky header with tabs; one view at a time; andon colours (green / amber / red) carry state */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --muted:#5b6876; --line:#d9dfe5; --soft:#e8edf2;
+  --accent:#1f5f8b; --accent-ink:#ffffff;
+  --ok:#2e7d4f; --ok-bg:#e3f2e8; --warn:#a86400; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --panel:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3541; --soft:#202a35;
+  --accent:#5aa3d6; --accent-ink:#0b1117;
+  --ok:#6cc58f; --ok-bg:#16301f; --warn:#f0b35a; --warn-bg:#352812; --bad:#f08a80; --bad-bg:#3a1b19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --panel:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3541; --soft:#202a35;
+  --accent:#5aa3d6; --accent-ink:#0b1117;
+  --ok:#6cc58f; --ok-bg:#16301f; --warn:#f0b35a; --warn-bg:#352812; --bad:#f08a80; --bad-bg:#3a1b19; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:12px 6px}
+h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
+.demo{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);padding:3px 8px;border-radius:4px}
+.back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}
+.today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+nav a{flex:none;padding:9px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav .count{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:10px;font-size:12px;background:var(--bad-bg);color:var(--bad);text-align:center}
+main{padding-block:20px 48px}
+section[hidden]{display:none}
+h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.kpi .n{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi.bad .n{color:var(--bad)} .kpi.warn .n{color:var(--warn)} .kpi.ok .n{color:var(--ok)}
+.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card h3{font-size:15px;margin:0 0 10px}
+.bar{display:grid;grid-template-columns:150px 1fr 56px;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bar .track{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent)}
+.bar .fill.none{background:var(--bad)}
+.bar .v{font-family:var(--mono);font-size:13px;text-align:right}
+.esc{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.esc:first-of-type{border-top:0}
+.lvl{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.lvl.l1{background:var(--warn-bg);color:var(--warn)} .lvl.l2{background:var(--soft);color:var(--accent)} .lvl.l3{background:var(--bad-bg);color:var(--bad)}
+.esc .t{min-width:0} .esc .s{color:var(--muted);font-size:13px} .esc a{color:var(--accent)}
+.tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;background:var(--soft)}
+tr:last-child td{border-bottom:0}
+td.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.n{background:var(--soft);color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.small{padding:4px 9px;font-size:13px}
+/* operator entry (tablet) */
+.entry{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.entry{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.step{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
+.pick{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.pick button{padding:16px 10px;font-size:16px;font-weight:600;text-align:center;min-height:58px}
+.pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.times{display:flex;flex-wrap:wrap;gap:12px}
+label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
+input[type="time"]{font-family:var(--mono);font-size:18px}
+textarea{width:100%;min-height:60px;resize:vertical}
+.hint{font-size:13px;color:var(--muted)}
+.toast{margin-top:10px;font-size:14px;color:var(--ok);min-height:20px}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}
+.rules{display:grid;gap:12px}
+.rule{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.rule input{width:76px;font-family:var(--mono);text-align:right}
+.rule .who{margin-left:auto}
+.note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
+@media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
+</style>
+</head>
+<body>
+
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>Suivi atelier</h1>
+      <span class="demo">Maquette · données fictives</span>
+      <a class="back" href="demo.html">← Démos IzuTech</a>
+      <span class="today" id="today"></span>
+    </div>
+    <nav aria-label="Vues">
+      <a href="#vue">Vue d'ensemble</a>
+      <a href="#arret">Saisir un arrêt</a>
+      <a href="#outils">Demandes d'outils</a>
+      <a href="#actions">Actions</a>
+      <a href="#remontees">Remontées <span class="count" id="nEsc"></span></a>
+      <a href="#regles">Règles</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="v-vue">
+  <h2>Vue d'ensemble de la semaine</h2>
+  <p class="lead">Ce que la direction du site voit en un coup d'œil : les arrêts et leurs motifs, ce qui attend une réponse, et ce qui est en retard.</p>
+  <div class="grid kpis" id="kpis"></div>
+  <div class="grid two">
+    <div class="card"><h3>Heures d'arrêt par motif (7 derniers jours)</h3><div id="bars"></div></div>
+    <div class="card"><h3>À traiter en priorité</h3><div id="topEsc"></div></div>
+  </div>
+</section>
+
+<section id="v-arret" hidden>
+  <h2>Saisir un arrêt</h2>
+  <p class="lead">Écran pensé pour une tablette au pupitre : trois touches et c'est noté. Le motif peut être complété plus tard par le chef d'équipe.</p>
+  <div class="entry">
+    <div class="card">
+      <p class="step">1. Machine</p>
+      <div class="pick" id="pickM"></div>
+      <p class="step" style="margin-top:16px">2. Motif</p>
+      <div class="pick" id="pickC"></div>
+      <p class="step" style="margin-top:16px">3. Heures</p>
+      <div class="times">
+        <label for="tStart">Début<input type="time" id="tStart" value="09:40"></label>
+        <label for="tEnd">Fin<input type="time" id="tEnd" value="10:15"></label>
+      </div>
+      <label for="tCom" style="margin-top:12px">Commentaire (facultatif)<textarea id="tCom" placeholder="Ex. : attente du 1er article au contrôle"></textarea></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="primary" id="save">Enregistrer l'arrêt</button>
+        <button id="saveNo">Enregistrer sans motif</button>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+    <div class="card">
+      <h3>Derniers arrêts</h3>
+      <div class="tablebox" style="border:0"><table><thead><tr><th>Quand</th><th>Mach.</th><th>Durée</th><th>Motif</th></tr></thead><tbody id="stopRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-outils" hidden>
+  <h2>Demandes d'outils</h2>
+  <p class="lead">Chaque demande de réparation ou d'achat a un statut et une date. Celles qui restent sans réponse remontent automatiquement.</p>
+  <div class="card" style="margin-bottom:12px">
+    <div class="form">
+      <label for="oName">Outil<input id="oName" placeholder="Ex. : porte-outil HSK63"></label>
+      <label for="oM">Machine<select id="oM"></select></label>
+      <label for="oType">Type<select id="oType"><option>Réparation</option><option>Achat</option></select></label>
+      <label for="oUrg">Urgence<select id="oUrg"><option>Normale</option><option>Haute</option><option>Basse</option></select></label>
+      <button class="primary" id="oAdd">Ajouter la demande</button>
+    </div>
+  </div>
+  <div class="tablebox"><table><thead><tr><th>Demandé le</th><th>Outil</th><th>Mach.</th><th>Type</th><th>Urgence</th><th>Attente</th><th>Statut</th><th></th></tr></thead><tbody id="toolRows"></tbody></table></div>
+</section>
+
+<section id="v-actions" hidden>
+  <h2>Actions</h2>
+  <p class="lead">Les actions décidées, chacune avec un responsable et une échéance. Cliquer sur le statut pour le faire avancer.</p>
+  <div class="tablebox"><table><thead><tr><th>#</th><th>Action</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead><tbody id="actRows"></tbody></table></div>
+</section>
+
+<section id="v-remontees" hidden>
+  <h2>Remontées</h2>
+  <p class="lead">Calculées à partir des arrêts, des demandes d'outils et des actions, selon les règles de l'onglet « Règles ». Chaque remontée dit à qui elle va et pourquoi.</p>
+  <div class="card" id="escList"></div>
+</section>
+
+<section id="v-regles" hidden>
+  <h2>Règles de remontée</h2>
+  <p class="lead">Les seuils sont des propositions, à valider par l'entreprise. Les changer ici met à jour les remontées tout de suite.</p>
+  <div class="rules">
+    <div class="rule"><span>Arrêt sans motif de plus de</span><input type="number" id="r1" min="5" step="5" value="30"><span>min</span><span class="who lvl l1">Chef d'équipe, le jour même</span></div>
+    <div class="rule"><span>Même motif sur la même machine</span><input type="number" id="r2" min="2" value="3"><span>fois en 7 jours</span><span class="who lvl l2">Amélioration continue</span></div>
+    <div class="rule"><span>Demande d'outil sans réponse après</span><input type="number" id="r3" min="1" value="5"><span>jours ouvrés</span><span class="who lvl l2">Achats / maintenance</span></div>
+    <div class="rule"><span>Puis, sans réponse après</span><input type="number" id="r4" min="2" value="10"><span>jours ouvrés</span><span class="who lvl l3">Direction du site</span></div>
+    <div class="rule"><span>Action non terminée après son échéance</span><span class="who lvl l3">Direction du site, résumé hebdo</span></div>
+  </div>
+  <p class="note">Maquette de démonstration : les machines, les personnes et les chiffres sont inventés, et rien n'est enregistré (un rechargement remet les exemples). Une version réelle serait hébergée chez l'entreprise, sur ses outils validés par l'informatique.</p>
+</section>
+
+</main>
+
+<script>
+const TODAY=new Date(2026,11,9,10,30); // mercredi 9 décembre 2026 (date de démo)
+const MACH=['Machine A','Machine B','Tour C'];
+const CODES=[
+ {k:'reg',l:'Réglage / changement'},{k:'ctl',l:'Attente contrôle'},{k:'ope',l:"Pas d'opérateur"},
+ {k:'pan',l:'Panne'},{k:'mat',l:'Attente matière / outil'},{k:'aut',l:'Autre'}];
+const CL=k=>k?CODES.find(c=>c.k===k).l:'Sans motif';
+const d=(m,day,h=0,mi=0)=>new Date(2026,m,day,h,mi);
+let stops=[
+ {m:0,s:d(11,7,6,10),e:d(11,7,6,55),c:'reg'},{m:0,s:d(11,7,9,0),e:d(11,7,9,40),c:'ctl'},
+ {m:1,s:d(11,7,14,20),e:d(11,7,15,30),c:null},{m:1,s:d(11,7,22,0),e:d(11,7,23,10),c:'reg'},
+ {m:0,s:d(11,8,7,30),e:d(11,8,8,15),c:'ctl'},{m:1,s:d(11,8,10,0),e:d(11,8,10,20),c:'mat'},
+ {m:1,s:d(11,8,13,30),e:d(11,8,14,10),c:'reg'},{m:0,s:d(11,8,15,0),e:d(11,8,16,5),c:'ctl'},
+ {m:1,s:d(11,8,23,30),e:d(11,9,0,40),c:null},{m:0,s:d(11,9,6,0),e:d(11,9,6,25),c:'ope'},
+ {m:1,s:d(11,9,8,10),e:d(11,9,9,0),c:'reg'},{m:2,s:d(11,9,7,0),e:d(11,9,7,20),c:'pan'}];
+const ST=['Demandée','Acceptée','Commandée','Reçue'];
+let tools=[
+ {n:'Porte-outil HSK63 – faux-rond',m:1,t:'Réparation',u:'Haute',d:d(10,25),s:0},
+ {n:'Fraises carbure Ø12 (lot de 5)',m:0,t:'Achat',u:'Normale',d:d(11,1),s:0},
+ {n:'Palpeur – stylet cassé',m:0,t:'Réparation',u:'Haute',d:d(11,3),s:1},
+ {n:'Mandrin – mors usés',m:1,t:'Achat',u:'Normale',d:d(11,8),s:0},
+ {n:'Clé dynamométrique 5–25 N·m',m:2,t:'Achat',u:'Basse',d:d(10,20),s:3}];
+const AS=['À faire','En cours','Fait'];
+let acts=[
+ {a:"Noter un motif pour chaque arrêt avec 6 codes simples",o:'Amélioration continue',d:d(11,4),s:1},
+ {a:'Étudier le choix automatique du programme selon le n° de palette',o:'Méthodes + support groupe',d:d(11,11),s:0},
+ {a:"Fiche de contrôle au changement de palette, n° de programme sur chaque palette",o:'Méthodes',d:d(11,4),s:0},
+ {a:"Ne planifier que des pièces prêtes (phase précédente conforme, programme, outils, matière)",o:'Planification',d:d(11,18),s:0},
+ {a:'Rendre une machine arrêtée plus visible (3e voyant, mieux placé)',o:'Maintenance',d:d(10,30),s:1},
+ {a:"Écrire les modes opératoires, en commençant par le savoir-faire du référent technique",o:'Production',d:d(0,29),s:1},
+ {a:"Point quotidien de 5 min aux machines, avec suivi des demandes d'outils",o:"Chefs d'équipe",d:d(11,7),s:2}];
+acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(2027,0,29)});
+
+const $=id=>document.getElementById(id);
+const fmtD=x=>x.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+const fmtT=x=>x.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const mins=s=>Math.round((s.e-s.s)/60000);
+const hm=m=>m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:`${m} min`;
+function wdays(a,b){let n=0,x=new Date(a);x.setHours(0,0,0,0);const y=new Date(b);y.setHours(0,0,0,0);while(x<y){x.setDate(x.getDate()+1);const w=x.getDay();if(w&&w!==6)n++}return n}
+const R=()=>({r1:+$('r1').value||30,r2:+$('r2').value||3,r3:+$('r3').value||5,r4:+$('r4').value||10});
+
+function escalations(){
+  const r=R(),out=[];const week=new Date(TODAY);week.setDate(week.getDate()-7);
+  stops.forEach(s=>{if(!s.c&&mins(s)>r.r1)out.push({lv:1,who:"Chef d'équipe",t:`${MACH[s.m]} : arrêt de ${hm(mins(s))} sans motif`,s:`${fmtD(s.s)} ${fmtT(s.s)}–${fmtT(s.e)} · seuil ${r.r1} min`,v:'arret'})});
+  const g={};stops.filter(s=>s.c&&s.s>=week).forEach(s=>{const k=s.m+'|'+s.c;(g[k]=g[k]||[]).push(s)});
+  Object.entries(g).forEach(([k,v])=>{if(v.length>=r.r2){const[m,c]=k.split('|');out.push({lv:2,who:'Amélioration continue',t:`${MACH[m]} : « ${CL(c)} » ${v.length} fois en 7 jours`,s:`${hm(v.reduce((a,s)=>a+mins(s),0))} au total · seuil ${r.r2} fois`,v:'vue'})}});
+  tools.forEach(o=>{if(o.s>=1)return;const w=wdays(o.d,TODAY);
+    if(w>=r.r4)out.push({lv:3,who:'Direction du site',t:`Demande d'outil sans réponse depuis ${w} jours ouvrés`,s:`${o.n} · ${MACH[o.m]} · urgence ${o.u.toLowerCase()}`,v:'outils'});
+    else if(w>=r.r3)out.push({lv:2,who:'Achats / maintenance',t:`Demande d'outil sans réponse depuis ${w} jours ouvrés`,s:`${o.n} · ${MACH[o.m]} · urgence ${o.u.toLowerCase()}`,v:'outils'})});
+  acts.forEach((a,i)=>{if(a.s<2&&a.d<TODAY)out.push({lv:3,who:'Direction du site',t:`Action ${i+1} en retard de ${wdays(a.d,TODAY)} jours ouvrés`,s:`${a.a} · ${a.o}`,v:'actions'})});
+  return out.sort((a,b)=>b.lv-a.lv);
+}
+const escHTML=e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s} · <a href="#${e.v}">voir</a></div></div></div>`;
+
+function render(){
+  $('today').textContent='Démo : '+TODAY.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const E=escalations();$('nEsc').textContent=E.length;$('nEsc').hidden=!E.length;
+  const week=new Date(TODAY);week.setDate(week.getDate()-7);const ws=stops.filter(s=>s.s>=week);
+  const tot=ws.reduce((a,s)=>a+mins(s),0),withC=ws.filter(s=>s.c).length;
+  const pct=ws.length?Math.round(100*withC/ws.length):0;
+  const openT=tools.filter(o=>o.s===0&&wdays(o.d,TODAY)>=R().r3).length;
+  const late=acts.filter(a=>a.s<2&&a.d<TODAY).length;
+  $('kpis').innerHTML=[
+   ['',`${(tot/60).toFixed(1).replace('.',',')} h`,`d'arrêt déclaré sur 7 jours (${ws.length} arrêts)`],
+   [pct>=90?'ok':pct>=70?'warn':'bad',`${pct} %`,'des arrêts ont un motif (objectif : 90 %)'],
+   [openT?'bad':'ok',openT,"demandes d'outils en attente au-delà du seuil"],
+   [late?'bad':'ok',late,'actions en retard']].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  const by={};ws.forEach(s=>{const k=s.c||'none';by[k]=(by[k]||0)+mins(s)});
+  const mx=Math.max(1,...Object.values(by));
+  $('bars').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${k==='none'?'Sans motif':CL(k)}</span><span class="track"><span class="fill ${k==='none'?'none':''}" style="width:${Math.round(100*v/mx)}%;display:block"></span></span><span class="v">${hm(v)}</span></div>`).join('');
+  $('topEsc').innerHTML=E.slice(0,4).map(escHTML).join('')||'<p class="hint">Rien à traiter.</p>';
+  $('escList').innerHTML=E.map(escHTML).join('')||'<p class="hint">Aucune remontée avec ces seuils.</p>';
+  $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td>${MACH[s.m].replace('Machine ','')}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):'<span class="chip bad">Sans motif</span>'}</td></tr>`).join('');
+  $('toolRows').innerHTML=[...tools].sort((a,b)=>a.s-b.s||a.d-b.d).map(o=>{const w=wdays(o.d,TODAY),r=R();
+    const wc=o.s>=1?'n':w>=r.r4?'bad':w>=r.r3?'warn':'n';const sc=['bad','warn','warn','ok'][o.s];
+    return `<tr><td class="mono">${fmtD(o.d)}</td><td>${o.n}</td><td>${MACH[o.m].replace('Machine ','')}</td><td>${o.t}</td><td>${o.u}</td><td><span class="chip ${wc}">${o.s>=1?'—':w+' j ouvrés'}</span></td><td><span class="chip ${sc}">${ST[o.s]}</span></td><td>${o.s<3?`<button class="small" data-t="${tools.indexOf(o)}">→ ${ST[o.s+1]}</button>`:''}</td></tr>`}).join('');
+  $('actRows').innerHTML=acts.map((a,i)=>{const lateA=a.s<2&&a.d<TODAY;const sc=a.s===2?'ok':lateA?'bad':a.s===1?'warn':'n';
+    return `<tr><td class="num">${i+1}</td><td>${a.a}</td><td>${a.o}</td><td class="mono">${a.d.toLocaleDateString('fr-FR')}</td><td><button class="small" data-a="${i}" aria-label="Changer le statut"><span class="chip ${sc}">${lateA?'En retard · ':''}${AS[a.s]}</span></button></td></tr>`}).join('');
+}
+
+// operator entry
+let selM=0,selC=null;
+$('pickM').innerHTML=MACH.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===0}">${m}</button>`).join('');
+$('pickC').innerHTML=CODES.map(c=>`<button data-c="${c.k}" aria-pressed="false">${c.l}</button>`).join('');
+$('pickM').onclick=e=>{const b=e.target.closest('button');if(!b)return;selM=+b.dataset.m;[...$('pickM').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('pickC').onclick=e=>{const b=e.target.closest('button');if(!b)return;selC=b.dataset.c;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+function addStop(code){
+  const[sh,sm]=$('tStart').value.split(':').map(Number),[eh,em]=$('tEnd').value.split(':').map(Number);
+  const s=new Date(TODAY);s.setHours(sh,sm,0,0);const e=new Date(TODAY);e.setHours(eh,em,0,0);if(e<=s)e.setDate(e.getDate()+1);
+  stops.push({m:selM,s,e,c:code});
+  $('toast').textContent=`Arrêt enregistré : ${MACH[selM]}, ${hm(Math.round((e-s)/60000))}, ${CL(code)}.`;
+  selC=null;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed','false'));$('tCom').value='';render();
+}
+$('save').onclick=()=>{if(!selC){$('toast').textContent='Choisissez un motif, ou utilisez « Enregistrer sans motif ».';return}addStop(selC)};
+$('saveNo').onclick=()=>addStop(null);
+// tools
+$('oM').innerHTML=MACH.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+$('oAdd').onclick=()=>{const n=$('oName').value.trim();if(!n){$('oName').focus();return}
+  tools.push({n,m:+$('oM').value,t:$('oType').value,u:$('oUrg').value,d:new Date(TODAY),s:0});$('oName').value='';render()};
+$('toolRows').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;tools[+b.dataset.t].s++;render()};
+$('actRows').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=acts[+b.dataset.a];a.s=(a.s+1)%3;render()};
+['r1','r2','r3','r4'].forEach(id=>$(id).addEventListener('input',render));
+// routing
+const VIEWS=['vue','arret','outils','actions','remontees','regles'];
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue';
+  VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));}
+window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+render();route();
+</script>
+
+</body>
+</html>

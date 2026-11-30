@@ -142,10 +142,11 @@
 
     "demo.back": "← Back to home",
     "demo.title": "Try it before we talk.",
-    "demo.lead": "Three small tools to show what AI can actually do in a small business. They're demos: in your company, they would be connected to your own documents and tools.",
+    "demo.lead": "Four small tools to show what AI can actually do in a small business. They're demos: in your company, they would be connected to your own documents and tools.",
     "demo.jump1": "An assistant that cites its sources",
     "demo.jump2": "A document, read for you",
     "demo.jump3": "The time you could save",
+    "demo.jump4": "A custom workshop tracker",
     "demo.off": "This demo will be online soon.",
 
     "demo.a.tag": "“Assistant for your documents” service",
@@ -185,6 +186,13 @@
     "demo.c.share": "Share handled by AI",
     "demo.c.foot": "An indicative estimate. Time for human checks still needs to be planned, and the real quote depends on the audit.",
 
+    "demo.s.tag": "Custom tool",
+    "demo.s.title": "A workshop tracker built for the team",
+    "demo.s.p1": "In a machining workshop, a stopped machine is expensive, yet the reason for the stop is rarely written down. Here, the operator logs each stop in three taps on a tablet, and tool requests and agreed actions are tracked with an owner and a date.",
+    "demo.s.p2": "Anything left unanswered is escalated automatically to the right level: team leader, purchasing, then management. Thresholds can be adjusted live.",
+    "demo.s.open": "Open the mock-up",
+    "demo.s.note": "Mock-up with fictitious data, in French. Nothing is saved: reloading brings back the examples.",
+    "demo.s.alt": "Overview of the mock-up: stop hours by reason, pending tool requests, overdue actions and escalations to handle",
     "demo.v.title": "On video, before and after",
     "demo.v.lead": "One minute per service: the task done by hand, then the same task with the tool.",
     "demo.v.v1": "Invoice entry",

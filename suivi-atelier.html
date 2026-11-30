@@ -111,6 +111,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
       <h1>Suivi atelier</h1>
       <span class="demo">Maquette · données fictives</span>
       <a class="back" href="demo.html">← Démos IzuTech</a>
+      <button class="small" id="reset" type="button">Revenir aux exemples</button>
       <span class="today" id="today"></span>
     </div>
     <nav aria-label="Vues">
@@ -201,7 +202,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
     <div class="rule"><span>Puis, sans réponse après</span><input type="number" id="r4" min="2" value="10"><span>jours ouvrés</span><span class="who lvl l3">Direction du site</span></div>
     <div class="rule"><span>Action non terminée après son échéance</span><span class="who lvl l3">Direction du site, résumé hebdo</span></div>
   </div>
-  <p class="note">Maquette de démonstration : les machines, les personnes et les chiffres sont inventés, et rien n'est enregistré (un rechargement remet les exemples). Une version réelle serait hébergée chez l'entreprise, sur ses outils validés par l'informatique.</p>
+  <p class="note">Maquette de démonstration : les machines, les personnes et les chiffres de départ sont inventés. Vos saisies restent uniquement dans votre navigateur (rien n'est envoyé) ; le bouton « Revenir aux exemples » efface tout. Une version réelle serait hébergée chez l'entreprise, sur ses outils validés par l'informatique.</p>
 </section>
 
 </main>
@@ -238,6 +239,13 @@ let acts=[
  {a:"Écrire les modes opératoires, en commençant par le savoir-faire du référent technique",o:'Production',d:d(0,29),s:1},
  {a:"Point quotidien de 5 min aux machines, avec suivi des demandes d'outils",o:"Chefs d'équipe",d:d(11,7),s:2}];
 acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(2027,0,29)});
+// Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
+const KEY='izutech-suivi-atelier-v1';
+const SAMPLE=JSON.stringify({stops,tools,acts});
+function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));return o}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts}))}catch(e){}}
+function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;render()}
 
 const $=id=>document.getElementById(id);
 const fmtD=x=>x.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
@@ -261,6 +269,7 @@ function escalations(){
 const escHTML=e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s} · <a href="#${e.v}">voir</a></div></div></div>`;
 
 function render(){
+  persist();
   $('today').textContent='Démo : '+TODAY.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const E=escalations();$('nEsc').textContent=E.length;$('nEsc').hidden=!E.length;
   const week=new Date(TODAY);week.setDate(week.getDate()-7);const ws=stops.filter(s=>s.s>=week);
@@ -314,6 +323,7 @@ function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+$('reset').onclick=resetDemo;
 render();route();
 </script>
 

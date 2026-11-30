@@ -191,7 +191,7 @@
     "demo.s.p1": "In a machining workshop, a stopped machine is expensive, yet the reason for the stop is rarely written down. Here, the operator logs each stop in three taps on a tablet, and tool requests and agreed actions are tracked with an owner and a date.",
     "demo.s.p2": "Anything left unanswered is escalated automatically to the right level: team leader, purchasing, then management. Thresholds can be adjusted live.",
     "demo.s.open": "Open the mock-up",
-    "demo.s.note": "Mock-up with fictitious data, in French. Nothing is saved: reloading brings back the examples.",
+    "demo.s.note": "Mock-up with fictitious data, in French. Try it: log a stop, add a tool request, change a threshold. Your entries stay in your browser only.",
     "demo.s.alt": "Overview of the mock-up: stop hours by reason, pending tool requests, overdue actions and escalations to handle",
     "demo.v.title": "On video, before and after",
     "demo.v.lead": "One minute per service: the task done by hand, then the same task with the tool.",

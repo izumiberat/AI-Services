@@ -99,6 +99,17 @@ textarea{width:100%;min-height:60px;resize:vertical}
 .rule .who{margin-left:auto}
 .note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
 @media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
+@media (max-width:640px){
+  table.cards thead{display:none}
+  table.cards,table.cards tbody,table.cards tr,table.cards td{display:block;width:100%}
+  table.cards tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.cards tr:last-child{border-bottom:0}
+  table.cards td{border:0;padding:3px 0;display:flex;gap:10px;align-items:baseline}
+  table.cards td::before{content:attr(data-label);font-family:var(--sans);flex:none;width:92px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  table.cards td.main{font-weight:600;font-size:15px}
+  table.cards td.main::before{display:none}
+  table.cards td:empty{display:none}
+}
 @media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
 </style>
 </head>
@@ -177,13 +188,13 @@ textarea{width:100%;min-height:60px;resize:vertical}
       <button class="primary" id="oAdd">Ajouter la demande</button>
     </div>
   </div>
-  <div class="tablebox"><table><thead><tr><th>Demandé le</th><th>Outil</th><th>Mach.</th><th>Type</th><th>Urgence</th><th>Attente</th><th>Statut</th><th></th></tr></thead><tbody id="toolRows"></tbody></table></div>
+  <div class="tablebox"><table class="cards"><thead><tr><th>Demandé le</th><th>Outil</th><th>Mach.</th><th>Type</th><th>Urgence</th><th>Attente</th><th>Statut</th><th></th></tr></thead><tbody id="toolRows"></tbody></table></div>
 </section>
 
 <section id="v-actions" hidden>
   <h2>Actions</h2>
   <p class="lead">Les actions décidées, chacune avec un responsable et une échéance. Cliquer sur le statut pour le faire avancer.</p>
-  <div class="tablebox"><table><thead><tr><th>#</th><th>Action</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead><tbody id="actRows"></tbody></table></div>
+  <div class="tablebox"><table class="cards"><thead><tr><th>#</th><th>Action</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead><tbody id="actRows"></tbody></table></div>
 </section>
 
 <section id="v-remontees" hidden>
@@ -290,9 +301,9 @@ function render(){
   $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td>${MACH[s.m].replace('Machine ','')}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):'<span class="chip bad">Sans motif</span>'}</td></tr>`).join('');
   $('toolRows').innerHTML=[...tools].sort((a,b)=>a.s-b.s||a.d-b.d).map(o=>{const w=wdays(o.d,TODAY),r=R();
     const wc=o.s>=1?'n':w>=r.r4?'bad':w>=r.r3?'warn':'n';const sc=['bad','warn','warn','ok'][o.s];
-    return `<tr><td class="mono">${fmtD(o.d)}</td><td>${o.n}</td><td>${MACH[o.m].replace('Machine ','')}</td><td>${o.t}</td><td>${o.u}</td><td><span class="chip ${wc}">${o.s>=1?'—':w+' j ouvrés'}</span></td><td><span class="chip ${sc}">${ST[o.s]}</span></td><td>${o.s<3?`<button class="small" data-t="${tools.indexOf(o)}">→ ${ST[o.s+1]}</button>`:''}</td></tr>`}).join('');
+    return `<tr><td class="mono" data-label="Demandé le">${fmtD(o.d)}</td><td class="main" data-label="Outil">${o.n}</td><td data-label="Machine">${MACH[o.m].replace('Machine ','')}</td><td data-label="Type">${o.t}</td><td data-label="Urgence">${o.u}</td><td data-label="Attente"><span class="chip ${wc}">${o.s>=1?'—':w+' j ouvrés'}</span></td><td data-label="Statut"><span class="chip ${sc}">${ST[o.s]}</span></td><td data-label="">${o.s<3?`<button class="small" data-t="${tools.indexOf(o)}">→ ${ST[o.s+1]}</button>`:''}</td></tr>`}).join('');
   $('actRows').innerHTML=acts.map((a,i)=>{const lateA=a.s<2&&a.d<TODAY;const sc=a.s===2?'ok':lateA?'bad':a.s===1?'warn':'n';
-    return `<tr><td class="num">${i+1}</td><td>${a.a}</td><td>${a.o}</td><td class="mono">${a.d.toLocaleDateString('fr-FR')}</td><td><button class="small" data-a="${i}" aria-label="Changer le statut"><span class="chip ${sc}">${lateA?'En retard · ':''}${AS[a.s]}</span></button></td></tr>`}).join('');
+    return `<tr><td class="num" data-label="Action">${i+1}</td><td class="main" data-label="">${a.a}</td><td data-label="Responsable">${a.o}</td><td class="mono" data-label="Échéance">${a.d.toLocaleDateString('fr-FR')}</td><td data-label="Statut"><button class="small" data-a="${i}" aria-label="Changer le statut"><span class="chip ${sc}">${lateA?'En retard · ':''}${AS[a.s]}</span></button></td></tr>`}).join('');
 }
 
 // operator entry
@@ -321,7 +332,8 @@ $('actRows').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return
 const VIEWS=['vue','arret','outils','actions','remontees','regles'];
 function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue';
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
-  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));}
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const cur=document.querySelector('nav a[aria-current]');if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest',inline:'nearest'});}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 $('reset').onclick=resetDemo;
 render();route();

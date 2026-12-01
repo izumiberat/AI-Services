@@ -177,8 +177,8 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 
 <section id="v-of" hidden>
   <h2>OF à planifier</h2>
-  <p class="lead">Un OF n'entre dans le plan que s'il est prêt : phase précédente entièrement terminée (règle qualité), programme validé, outils et matière disponibles. Cocher ou décocher pour voir le plan changer.</p>
-  <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>Pièce</th><th>Phase</th><th>Qté</th><th>Besoin</th><th>R0</th><th>Phase préc. finie</th><th>Programme</th><th>Outils</th><th>Matière</th><th>État</th></tr></thead><tbody id="ofRows"></tbody></table></div>
+  <p class="lead">Chaque OF a une complexité (niveau d'opérateur requis, repris de la pièce et modifiable). Un OF n'entre dans le plan que s'il est prêt : phase précédente entièrement terminée (règle qualité), programme validé, outils et matière disponibles. Cocher ou décocher pour voir le plan changer.</p>
+  <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>Pièce</th><th>Phase</th><th>Qté</th><th>Besoin</th><th>Complexité</th><th>R0</th><th>Phase préc. finie</th><th>Programme</th><th>Outils</th><th>Matière</th><th>État</th></tr></thead><tbody id="ofRows"></tbody></table></div>
 </section>
 
 <section id="v-competences" hidden>
@@ -265,6 +265,7 @@ const h1=x=>(Math.round(x*10)/10).toFixed(1).replace('.',',');
 const cls=tu=>tu>=S.rules.lg?'L':tu<1?'C':'M';
 const CLN={L:'long',M:'moyen',C:'court'};
 const okey=o=>o.p+'|'+o.ph;
+const LV=o=>o.lv!=null?o.lv:PARTS[o.p].lv; // complexity = minimum operator level; part default, can be set per OF
 function blockers(o){const r=[];
   if(!o.prev)r.push({t:'Phase précédente pas entièrement terminée',who:'Planning → phase précédente'});
   if(!o.prog)r.push({t:'Programme non validé',who:'Méthodes / programmation'});
@@ -289,8 +290,8 @@ function plan(){
   // operators: each shift, each machine with work gets the best qualified operator; one operator can hold up to R.mx machines, preferring a long + short pair
   const asg=SH.map(()=>MACH.map(()=>null));
   SH.forEach((s,si)=>{const ops=S.ops.filter(o=>o.s===s.k),cnt=new Map(),held=new Map();
-    const need=MACH.map((m,i)=>i).filter(i=>lists[i].length).sort((a,b)=>Math.max(...lists[b].map(o=>PARTS[o.p].lv))-Math.max(...lists[a].map(o=>PARTS[o.p].lv)));
-    need.forEach(i=>{const req=Math.min(...lists[i].map(o=>PARTS[o.p].lv));
+    const need=MACH.map((m,i)=>i).filter(i=>lists[i].length).sort((a,b)=>Math.max(...lists[b].map(o=>LV(o)))-Math.max(...lists[a].map(o=>LV(o))));
+    need.forEach(i=>{const req=Math.min(...lists[i].map(o=>LV(o)));
       const c=ops.filter(o=>(cnt.get(o)||0)<R.mx&&o.lv[i]>=req);if(!c.length)return;
       const score=o=>{const n=cnt.get(o)||0;const h=held.get(o)||[];const pair=h.some(j=>(mcls[j]==='L'&&mcls[i]!=='L')||(mcls[j]!=='L'&&mcls[i]==='L'));return (n===0?20:pair?10:0)+o.lv[i]};
       const best=c.sort((a,b)=>score(b)-score(a))[0];cnt.set(best,(cnt.get(best)||0)+1);held.set(best,[...(held.get(best)||[]),i]);asg[si][i]=best})});
@@ -300,7 +301,7 @@ function plan(){
     SH.forEach((s,si)=>{const op=asg[si][i];if(!op)return;let room=cap*(1-res);
       while(room>1e-6){
         if(!cur){
-          const can=L.filter(o=>PARTS[o.p].lv<=op.lv[i]);if(!can.length)break;
+          const can=L.filter(o=>LV(o)<=op.lv[i]);if(!can.length)break;
           const o=(last&&can.find(x=>okey(x)===last))||can[0];L.splice(L.indexOf(o),1);
           const P=PARTS[o.p],chained=last===okey(o);let setM=0,setNote='';
           if(chained){saved+=P.tp;setNote='enchaîné, pas de réglage'}
@@ -314,7 +315,7 @@ function plan(){
         if(!cur.tasks.length){cur.row.end=si;cur=null}}
       if(res>0)segs[si].push({k:'r0',h:cap*res})});
     if(cur){cur.row.end='J+2';cur.row.partial=true}
-    L.forEach(o=>{const lvReq=PARTS[o.p].lv;const anyOp=SH.some((s,si)=>asg[si][i]&&asg[si][i].lv[i]>=lvReq);later.push({o,m:i,why:anyOp?'Capacité de la machine atteinte':`Pas d'opérateur de niveau ${lvReq} sur ${MACH[i].n}`})});
+    L.forEach(o=>{const lvReq=LV(o);const anyOp=SH.some((s,si)=>asg[si][i]&&asg[si][i].lv[i]>=lvReq);later.push({o,m:i,why:anyOp?'Capacité de la machine atteinte':`Pas d'opérateur de niveau ${lvReq} sur ${MACH[i].n}`})});
     const used=segs.flat().filter(x=>x.k!=='r0').reduce((a,x)=>a+x.h,0),capT=SH.filter((s,si)=>asg[si][i]).length*cap;
     return {segs,rows,used,capT,hidden,saved}});
   return {lists,asg,res:res2,later,ready,mcls}
@@ -366,10 +367,10 @@ function render(){
   // detail per machine
   $('detail').innerHTML=MACH.map((m,i)=>{const r=P.res[i];if(!r.rows.length)return '';
     return `<div class="card" style="margin-top:12px"><h3>${m.n} <span class="hint">· ${m.t}${m.pal===2?' · 2 palettes, outils dédiés par palette':''}</span></h3><div class="tablebox" style="border:0"><table class="cards"><thead><tr><th>#</th><th>OF</th><th>Pièce · phase</th><th>Qté</th><th>Réglage</th><th>Usinage</th><th>Contrôle 3D</th>${m.pal===2?'<th>Palette</th>':''}<th>Opérateur</th></tr></thead><tbody>`+
-      r.rows.map((x,k)=>`<tr><td class="num" data-label="Ordre">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finit J+2</span>':''}</td><td data-label="Pièce">${x.o.p} ${x.P.n} · ph. ${x.o.ph}</td><td class="num" data-label="Qté">${x.o.q}</td><td data-label="Réglage">${x.setNote}${x.setNote==='réglage'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Usinage">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Palette">${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span></td>`:''}<td data-label="Opérateur">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></div>`}).join('');
+      r.rows.map((x,k)=>`<tr><td class="num" data-label="Ordre">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finit J+2</span>':''}</td><td data-label="Pièce">${x.o.p} ${x.P.n} · ph. ${x.o.ph} <span class="chip n">niv. ${LV(x.o)}</span></td><td class="num" data-label="Qté">${x.o.q}</td><td data-label="Réglage">${x.setNote}${x.setNote==='réglage'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Usinage">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Palette">${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span></td>`:''}<td data-label="Opérateur">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></div>`}).join('');
   // OF table
   const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
-  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr><td class="main" data-label="">${o.of}</td><td data-label="Pièce">${o.p} ${PARTS[o.p].n}</td><td class="num" data-label="Phase">${o.ph}</td><td class="num" data-label="Qté">${o.q}</td><td class="mono" data-label="Besoin">${fmtD(dAdd(o.due))}</td><td data-label="R0">${ck(o,'r0')}</td><td data-label="Phase préc.">${ck(o,'prev')}</td><td data-label="Programme">${ck(o,'prog')}</td><td data-label="Outils">${ck(o,'tools')}</td><td data-label="Matière">${ck(o,'mat')}</td><td data-label="État">${b.length?`<span class="chip bad">Bloqué</span>`:`<span class="chip ok">Prêt</span>`}</td></tr>`}).join('');
+  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr><td class="main" data-label="">${o.of}</td><td data-label="Pièce">${o.p} ${PARTS[o.p].n}</td><td class="num" data-label="Phase">${o.ph}</td><td class="num" data-label="Qté">${o.q}</td><td class="mono" data-label="Besoin">${fmtD(dAdd(o.due))}</td><td data-label="Complexité"><select class="small" data-ofl="${o.of}" aria-label="Niveau requis pour ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Niveau ${n}${n===PARTS[o.p].lv?' (pièce)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="Phase préc.">${ck(o,'prev')}</td><td data-label="Programme">${ck(o,'prog')}</td><td data-label="Outils">${ck(o,'tools')}</td><td data-label="Matière">${ck(o,'mat')}</td><td data-label="État">${b.length?`<span class="chip bad">Bloqué</span>`:`<span class="chip ok">Prêt</span>`}</td></tr>`}).join('');
   // skills
   $('skHead').innerHTML=`<tr><th>Opérateur</th><th>Équipe</th>${MACH.map(m=>`<th>${m.n}</th>`).join('')}</tr>`;
   $('skRows').innerHTML=S.ops.map((o,oi)=>`<tr><td>${o.n}</td><td>${SH.find(s=>s.k===o.s).n}</td>${o.lv.map((v,i)=>`<td><select class="small lv${v}" data-op="${oi}" data-m="${i}" aria-label="Niveau de ${o.n} sur ${MACH[i].n}">${[0,1,2,3].map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
@@ -377,7 +378,8 @@ function render(){
   $('rHs').value=R.hs;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
   $('rOff').innerHTML=MACH.map((m,i)=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-off="${i}" ${R.off[i]?'checked':''}>${m.n}</label>`).join('');
 }
-$('ofRows').onchange=e=>{const x=e.target.closest('input[data-of]');if(!x)return;const o=S.ofs.find(o=>o.of===x.dataset.of);o[x.dataset.k]=x.checked;render()};
+$('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;render();return}
+  const x=e.target.closest('input[data-of]');if(!x)return;const o=S.ofs.find(o=>o.of===x.dataset.of);o[x.dataset.k]=x.checked;render()};
 $('skRows').onchange=e=>{const x=e.target.closest('select[data-op]');if(!x)return;S.ops[+x.dataset.op].lv[+x.dataset.m]=+x.value;render()};
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;render()};
 [['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;render()}));

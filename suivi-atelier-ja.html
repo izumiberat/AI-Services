@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>現場フォロー · IzuTech デモ</title>
+<meta name="description" content="架空データによるデモ：タブレットでの機械停止の記録、工具依頼とアクションのフォロー、適切なレベルへの自動エスカレーション。">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://izutech.fr/suivi-atelier-ja.html">
+<link rel="icon" href="photo/IzuTech-logo.ico">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky header with tabs; one view at a time; andon colours (green / amber / red) carry state */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --muted:#5b6876; --line:#d9dfe5; --soft:#e8edf2;
+  --accent:#1f5f8b; --accent-ink:#ffffff;
+  --ok:#2e7d4f; --ok-bg:#e3f2e8; --warn:#a86400; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --panel:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3541; --soft:#202a35;
+  --accent:#5aa3d6; --accent-ink:#0b1117;
+  --ok:#6cc58f; --ok-bg:#16301f; --warn:#f0b35a; --warn-bg:#352812; --bad:#f08a80; --bad-bg:#3a1b19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --panel:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3541; --soft:#202a35;
+  --accent:#5aa3d6; --accent-ink:#0b1117;
+  --ok:#6cc58f; --ok-bg:#16301f; --warn:#f0b35a; --warn-bg:#352812; --bad:#f08a80; --bad-bg:#3a1b19; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:12px 6px}
+h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
+.demo{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);padding:3px 8px;border-radius:4px}
+.back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}
+.langs{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}.langs a{padding:3px 8px;color:var(--accent);text-decoration:none}.langs a[aria-current]{background:var(--accent);color:var(--accent-ink)}
+.today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+nav a{flex:none;padding:9px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav .count{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:10px;font-size:12px;background:var(--bad-bg);color:var(--bad);text-align:center}
+main{padding-block:20px 48px}
+section[hidden]{display:none}
+h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.kpi .n{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi.bad .n{color:var(--bad)} .kpi.warn .n{color:var(--warn)} .kpi.ok .n{color:var(--ok)}
+.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card h3{font-size:15px;margin:0 0 10px}
+.bar{display:grid;grid-template-columns:150px 1fr 56px;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bar .track{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent)}
+.bar .fill.none{background:var(--bad)}
+.bar .v{font-family:var(--mono);font-size:13px;text-align:right}
+.esc{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.esc:first-of-type{border-top:0}
+.lvl{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.lvl.l1{background:var(--warn-bg);color:var(--warn)} .lvl.l2{background:var(--soft);color:var(--accent)} .lvl.l3{background:var(--bad-bg);color:var(--bad)}
+.esc .t{min-width:0} .esc .s{color:var(--muted);font-size:13px} .esc a{color:var(--accent)}
+.tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;background:var(--soft)}
+tr:last-child td{border-bottom:0}
+td.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.n{background:var(--soft);color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.small{padding:4px 9px;font-size:13px}
+select.small{padding:4px 6px;font-size:13px;max-width:100%}
+/* operator entry (tablet) */
+.entry{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.entry{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.step{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
+.pick{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.pick button{padding:16px 10px;font-size:16px;font-weight:600;text-align:center;min-height:58px}
+.feeds{background:var(--soft);border-left:4px solid var(--accent);border-radius:6px;padding:10px 12px;margin:0 0 14px;font-size:14px;max-width:80ch}.feeds a{color:var(--accent)}
+.stepn{text-transform:none;letter-spacing:0;font-weight:400}
+.pick button .to{display:block;font-size:11px;font-weight:400;opacity:.8;margin-top:3px}
+.durs{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+.durs button{padding:12px 6px;font-size:16px;font-weight:600;min-height:52px}.durs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.exact{margin-top:10px;font-size:14px}.exact summary{cursor:pointer;color:var(--accent)}.exact .times{margin-top:8px}
+.savebar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.big{flex:1 1 220px;padding:14px;font-size:17px}
+.how{margin:-6px 0 12px;font-size:14px;color:var(--muted)}.how summary{cursor:pointer;color:var(--accent);font-weight:600}.how ul{margin:6px 0 0;padding-left:18px}.how li{margin:3px 0}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.filters button{padding:5px 10px;font-size:13px;border-radius:999px}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pr{display:inline-block;font-weight:700;font-size:13px;padding:3px 8px;border-radius:4px}.pr.p1{background:var(--bad-bg);color:var(--bad)}.pr.p2{background:var(--warn-bg);color:var(--warn)}.pr.p3{background:var(--soft);color:var(--muted)}
+.why{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.pick.p3{grid-template-columns:repeat(3,minmax(0,1fr))}.pick button small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
+.pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.times{display:flex;flex-wrap:wrap;gap:12px}
+label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+ul.fb{margin:6px 0 0;padding-left:18px;font-size:14px}ul.fb li{margin:4px 0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
+input[type="time"]{font-family:var(--mono);font-size:18px}
+textarea{width:100%;min-height:60px;resize:vertical}
+.hint{font-size:13px;color:var(--muted)}
+.toast{margin-top:10px;font-size:14px;color:var(--ok);min-height:20px}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}
+.rules{display:grid;gap:12px}
+.rule{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.rule input{width:76px;font-family:var(--mono);text-align:right}
+.rule .who{margin-left:auto}
+.note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
+@media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
+@media (max-width:640px){
+  table.cards thead{display:none}
+  table.cards,table.cards tbody,table.cards tr,table.cards td{display:block;width:100%}
+  table.cards tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.cards tr:last-child{border-bottom:0}
+  table.cards td{border:0;padding:3px 0;display:flex;gap:10px;align-items:baseline}
+  table.cards td::before{content:attr(data-label);font-family:var(--sans);flex:none;width:92px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  table.cards td.main{font-weight:600;font-size:15px}
+  table.cards td.main::before{display:none}
+  table.cards td.main{display:block}
+  table.cards td:empty{display:none}
+}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
+</style>
+</head>
+<body>
+
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>現場フォロー</h1>
+      <span class="demo">デモ · 架空データ</span>
+      <a class="back" href="demo.html">← IzuTech デモ</a>
+      <a class="back" href="planning-atelier-ja.html">翌日計画 →</a>
+      <button class="small" id="reset" type="button" title="このブラウザでの入力を消去し、架空データを再読込します">サンプルデータに戻す</button>
+      <span class="langs" aria-label="言語"><a href="suivi-atelier.html" lang="fr">FR</a><a href="suivi-atelier-en.html" lang="en">EN</a><a href="suivi-atelier-ja.html" aria-current="page" lang="ja">日本語</a></span>
+      <span class="today" id="today"></span>
+    </div>
+    <nav aria-label="表示">
+      <a href="#vue">概要</a>
+      <a href="#arret">停止を記録</a>
+      <a href="#outils">工具依頼</a>
+      <a href="#actions">アクション</a>
+      <a href="#ouverts">未解決事項 <span class="count" id="nOpen"></span></a>
+      <a href="#remontees">エスカレーション <span class="count" id="nEsc"></span></a>
+      <a href="#regles">ルール</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="v-vue">
+  <h2>今週の概要</h2>
+  <p class="lead">工場長がひと目で確認できる内容：停止とその理由、回答待ちの事項、遅れている事項。</p>
+  <div class="grid kpis" id="kpis"></div>
+  <div class="grid two">
+    <div class="card"><h3>理由別の停止時間（過去7日間）</h3><div id="bars"></div></div>
+    <div class="card"><h3>優先度の高い未解決事項</h3><div id="topEsc"></div></div>
+  </div>
+</section>
+
+<section id="v-arret" hidden>
+  <h2>停止を記録</h2>
+  <div class="feeds"><b>記録はすぐに活用されます。</b>明日の計画に反映され（実際の段取り時間、検査待ち、故障）、理由ごとに対応できるチームへ回答期限付きで自動的に届きます。<a href="#ouverts">未解決事項</a>で確認できます。</div>
+  <div class="entry">
+    <div class="card">
+      <p class="step">1. 機械</p>
+      <div class="pick" id="pickM"></div>
+      <div id="palBox" style="margin-top:12px"><p class="step">パレット</p><div class="pick p3" id="pickP"></div></div>
+      <p class="hint" id="ofInfo" style="margin-top:8px"></p>
+      <p class="step" style="margin-top:16px">2. 理由 <span class="stepn">· 各理由の下に連絡先を表示</span></p>
+      <div class="pick" id="pickC"></div>
+      <p class="step" style="margin-top:16px">3. 時間</p>
+      <div class="durs" id="durs"></div>
+      <details class="exact"><summary>正確な時刻</summary>
+      <div class="times">
+        <label for="tStart">開始<input type="time" id="tStart" value="09:40"></label>
+        <label for="tEnd">終了<input type="time" id="tEnd" value="10:15"></label>
+      </div></details>
+      <label for="tCom" id="comBox" style="margin-top:12px" hidden><span id="comWhy">何が起きたか、ひとこと</span><textarea id="tCom" placeholder="例：前工程の部品が公差外のため保留"></textarea></label>
+      <div class="savebar">
+        <button class="primary big" id="save">停止を保存</button>
+        <button id="saveNo">理由なしで保存</button>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+    <div class="card">
+      <h3>最近の停止</h3>
+      <p class="hint">理由のない停止：シフトの終わりに班長が作業者と理由を選びます。</p>
+      <div class="tablebox" style="border:0"><table><thead><tr><th>日時</th><th>機械</th><th>時間</th><th>理由</th></tr></thead><tbody id="stopRows"></tbody></table></div>
+      <h3 style="margin-top:16px">記録によってできたこと</h3>
+      <p class="hint">毎週作業者に共有します。記録を続ける意欲につながります。</p>
+      <ul id="fb" class="fb"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="v-ouverts" hidden>
+  <h2>未解決事項</h2>
+  <p class="lead">回答待ちのすべての事項：停止、工具依頼、アクション。各事項に担当チーム、発生日時、回答期限があります。優先度は自動で計算されます。</p>
+  <details class="how"><summary>優先度の計算方法</summary><ul>
+    <li>機械上の<b>優先部品</b>（R0、WA、遅れOF）：生産に直接影響します。</li>
+    <li><b>繰り返す問題</b>（同じ機械で同じ理由が7日間に複数回）：再び時間を失うおそれがあります。</li>
+    <li>パレット1つではなく<b>機械全体の停止</b>、および失った合計時間。</li>
+    <li><b>回答期限の超過。</b>アクションプランの期限：機械停止なら2時間、もう一方のパレットが稼働中なら当日中、その他は48時間。</li></ul></details>
+  <div class="filters" id="oFilt" role="group" aria-label="チームで絞り込み"></div>
+  <div class="tablebox"><table class="cards"><thead><tr><th>優先度</th><th>事項</th><th>関係する部品</th><th>担当</th><th>発生</th><th>回答期限</th><th>状態</th></tr></thead><tbody id="openRows"></tbody></table></div>
+</section>
+
+<section id="v-outils" hidden>
+  <h2>工具依頼</h2>
+  <p class="lead">修理・購入の依頼にはそれぞれ状態と日付があります。回答のない依頼は自動でエスカレーションされます。</p>
+  <div class="card" style="margin-bottom:12px">
+    <div class="form">
+      <label for="oName">工具<input id="oName" placeholder="例：HSK63 ツールホルダー"></label>
+      <label for="oM">機械<select id="oM"></select></label>
+      <label for="oType">種類<select id="oType"><option>修理</option><option>購入</option></select></label>
+      <label for="oUrg">緊急度<select id="oUrg"><option>普通</option><option>高</option><option>低</option></select></label>
+      <button class="primary" id="oAdd">依頼を追加</button>
+    </div>
+  </div>
+  <div class="tablebox"><table class="cards"><thead><tr><th>依頼日</th><th>工具</th><th>機械</th><th>種類</th><th>緊急度</th><th>待ち</th><th>状態</th><th></th></tr></thead><tbody id="toolRows"></tbody></table></div>
+</section>
+
+<section id="v-actions" hidden>
+  <h2>アクション</h2>
+  <p class="lead">決定したアクション。それぞれに担当者と期限があります。状態をクリックすると進みます。</p>
+  <div class="tablebox"><table class="cards"><thead><tr><th>#</th><th>アクション</th><th>担当</th><th>期限</th><th>状態</th></tr></thead><tbody id="actRows"></tbody></table></div>
+</section>
+
+<section id="v-remontees" hidden>
+  <h2>エスカレーション</h2>
+  <p class="lead">停止・工具依頼・アクションから「ルール」タブの基準で計算します。各エスカレーションには、宛先と理由が表示されます。</p>
+  <div class="card" id="escList"></div>
+</section>
+
+<section id="v-regles" hidden>
+  <h2>エスカレーションのルール</h2>
+  <p class="lead">基準値は提案であり、会社で承認していただくものです。ここで変更すると、エスカレーションがすぐに更新されます。</p>
+  <div class="rules">
+    <div class="rule"><span>理由のない停止が次を超える</span><input type="number" id="r1" min="5" step="5" value="30"><span>min</span><span class="who lvl l1">班長（当日）</span></div>
+    <div class="rule"><span>同じ機械で同じ理由が</span><input type="number" id="r2" min="2" value="3"><span>回／7日</span><span class="who lvl l2">改善担当</span></div>
+    <div class="rule"><span>工具依頼に回答がないまま</span><input type="number" id="r3" min="1" value="5"><span>営業日</span><span class="who lvl l2">購買・保全</span></div>
+    <div class="rule"><span>さらに回答がないまま</span><input type="number" id="r4" min="2" value="10"><span>営業日</span><span class="who lvl l3">工場長</span></div>
+    <div class="rule"><span>期限を過ぎても完了していないアクション</span><span class="who lvl l3">工場長（週次まとめ）</span></div>
+  </div>
+  <p class="note">デモ用のモックアップです。機械・人物・初期の数値は架空です。入力内容はブラウザ内にのみ保存され、送信されません。「サンプルデータに戻す」ですべて消去されます。実際の版は、IT部門が承認したツールで社内に設置します。</p>
+</section>
+
+</main>
+
+<script>
+// Sample data is written around a reference moment, then shifted so it is always relative to now.
+const BASE=new Date(2026,11,9,10,30);
+const TODAY=new Date();
+const OFF=TODAY-BASE;
+const MACH=['機械A','機械B','旋盤C','センタD','研削盤E'];
+const CODES=[
+ {k:'reg',l:'段取り・切替'},{k:'ctl',l:'検査待ち'},{k:'ope',l:'作業者不在'},
+ {k:'nc',l:'前工程の不適合品'},{k:'pan',l:'故障'},{k:'mat',l:'材料・工具待ち'},{k:'aut',l:'その他'}];
+// OF planned for each machine, filled in by planning with the next-day plan (sample)
+const PLAN=[{of:'OF-2401',ph:'20',q:3,r0:true,due:-3},{of:'OF-2404',ph:'30',q:2,wa:true,due:-5},{of:'OF-2411',ph:'20',q:5,r0:true,due:0},{of:'OF-2408',ph:'10',q:15,due:-2},{of:'OF-2413',ph:'40',q:25,wa:true,due:2}];
+// Plan published from planning-atelier.html (same site, same browser), if any
+let PUBP=null;try{PUBP=JSON.parse(localStorage.getItem('izutech-planning-j1-ja')||'null')}catch(e){}
+const CL=k=>k?CODES.find(c=>c.k===k).l:'理由なし';
+// who each reason goes to (same teams as the action plan)
+const OWN={reg:'生産技術',ctl:'品質',ope:'班長',nc:'品質',pan:'保全',mat:'調達',aut:'班長',none:'班長'};
+const TOOLOWN='購買・保全';
+const d=(m,day,h=0,mi=0)=>new Date(2026,m,day,h,mi);
+let stops=[
+ {m:0,s:d(11,7,6,10),e:d(11,7,6,55),c:'reg',pal:2},{m:0,s:d(11,7,9,0),e:d(11,7,9,40),c:'ctl'},
+ {m:1,s:d(11,7,14,20),e:d(11,7,15,30),c:null},{m:1,s:d(11,7,22,0),e:d(11,7,23,10),c:'reg',pal:1},
+ {m:0,s:d(11,8,7,30),e:d(11,8,8,15),c:'ctl'},{m:1,s:d(11,8,10,0),e:d(11,8,10,20),c:'mat'},
+ {m:1,s:d(11,8,13,30),e:d(11,8,14,10),c:'nc'},{m:0,s:d(11,8,15,0),e:d(11,8,16,5),c:'ctl'},
+ {m:1,s:d(11,8,23,30),e:d(11,9,0,40),c:null},{m:0,s:d(11,9,6,0),e:d(11,9,6,25),c:'ope'},
+ {m:1,s:d(11,9,8,10),e:d(11,9,9,0),c:'reg',pal:2},{m:2,s:d(11,9,7,0),e:d(11,9,7,20),c:'pan'}];
+const ST=['依頼済み','受付済み','発注済み','受領済み'];
+let tools=[
+ {n:'HSK63 ツールホルダー – 振れ',m:1,t:'修理',u:'高',d:d(10,25),s:0},
+ {n:'Ø12 超硬エンドミル（5本）',m:0,t:'購入',u:'普通',d:d(11,1),s:0},
+ {n:'タッチプローブ – スタイラス破損',m:0,t:'修理',u:'高',d:d(11,3),s:1},
+ {n:'チャック – 爪の摩耗',m:1,t:'購入',u:'普通',d:d(11,8),s:0},
+ {n:'トルクレンチ 5–25 N·m',m:2,t:'購入',u:'低',d:d(10,20),s:3}];
+const AS=['未着手','進行中','完了'];
+let acts=[
+ {a:'7つの簡単なコードで、すべての停止に理由を記録する',o:'改善担当',d:d(11,4),s:1},
+ {a:'パレット番号によるプログラム自動選択を検討する',o:'生産技術＋グループ支援',d:d(11,11),s:0},
+ {a:'パレット交換時のチェックシート、各パレットにプログラム番号を表示',o:'生産技術',d:d(11,4),s:0},
+ {a:'準備済みの部品のみ計画する（前工程の適合、プログラム、工具、材料）',o:'計画',d:d(11,18),s:0},
+ {a:'停止中の機械をより見やすくする（3つ目の表示灯、配置の改善）',o:'保全',d:d(10,30),s:1},
+ {a:'作業手順書を作成する（まず技術リーダーのノウハウから）',o:'製造',d:d(0,29),s:1},
+ {a:'機械の前で毎日5分の打合せ（工具依頼のフォローを含む）',o:'班長',d:d(11,7),s:2}];
+acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(2027,0,29)});
+const sh=x=>new Date(x.getTime()+OFF);
+stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));
+// Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
+const KEY='izutech-suivi-atelier-v3-ja';
+let ost={}; // open-item status by key: {st:1 taken, done:time resolved}
+const SAMPLE=JSON.stringify({stops,tools,acts,ost});
+function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));return o}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{}}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost}))}catch(e){}}
+function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;ost={};render()}
+
+const $=id=>document.getElementById(id);
+const fmtD=x=>x.toLocaleDateString('ja-JP',{day:'2-digit',month:'2-digit'});
+const fmtT=x=>x.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+const mins=s=>Math.round((s.e-s.s)/60000);
+const hm=m=>m>=60?`${Math.floor(m/60)}時間${String(m%60).padStart(2,'0')}分`:`${m}分`;
+function wdays(a,b){let n=0,x=new Date(a);x.setHours(0,0,0,0);const y=new Date(b);y.setHours(0,0,0,0);while(x<y){x.setDate(x.getDate()+1);const w=x.getDay();if(w&&w!==6)n++}return n}
+const R=()=>({r1:+$('r1').value||30,r2:+$('r2').value||3,r3:+$('r3').value||5,r4:+$('r4').value||10});
+
+function escalations(){
+  const r=R(),out=[];const week=new Date(TODAY);week.setDate(week.getDate()-7);
+  stops.forEach(s=>{if(!s.c&&mins(s)>r.r1)out.push({lv:1,who:'班長',t:`${MACH[s.m]}：理由のない停止 ${hm(mins(s))}`,s:`${fmtD(s.s)} ${fmtT(s.s)}–${fmtT(s.e)} · 基準 ${r.r1}分`,v:'arret'})});
+  const g={};stops.filter(s=>s.c&&s.s>=week).forEach(s=>{const k=s.m+'|'+s.c;(g[k]=g[k]||[]).push(s)});
+  Object.entries(g).forEach(([k,v])=>{if(v.length>=r.r2){const[m,c]=k.split('|');out.push({lv:2,who:'改善担当',t:`${MACH[m]}：「${CL(c)}」が7日間で${v.length}回`,s:`合計 ${hm(v.reduce((a,s)=>a+mins(s),0))} · 基準 ${r.r2}回`,v:'vue'})}});
+  tools.forEach(o=>{if(o.s>=1)return;const w=wdays(o.d,TODAY);
+    if(w>=r.r4)out.push({lv:3,who:'工場長',t:`工具依頼に${w}営業日回答なし`,s:`${o.n} · ${MACH[o.m]} · 緊急度 ${o.u}`,v:'outils'});
+    else if(w>=r.r3)out.push({lv:2,who:'購買・保全',t:`工具依頼に${w}営業日回答なし`,s:`${o.n} · ${MACH[o.m]} · 緊急度 ${o.u}`,v:'outils'})});
+  acts.forEach((a,i)=>{if(a.s<2&&a.d<TODAY)out.push({lv:3,who:'工場長',t:`アクション${i+1}が${wdays(a.d,TODAY)}営業日遅れ`,s:`${a.a} · ${a.o}`,v:'actions'})});
+  return out.sort((a,b)=>b.lv-a.lv);
+}
+const escHTML=e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s} · <a href="#${e.v}">表示</a></div></div></div>`;
+
+// ---- open items: one per machine + reason (recurrences grouped), per open tool request, per unfinished action
+const planned=m=>{const pub=PUBP&&PUBP.m&&PUBP.m[m];return pub&&pub.length?pub[0]:PLAN[m]};
+const endDay=x=>{const y=new Date(x);y.setHours(23,59,0,0);return y};
+function openItems(){const week=new Date(TODAY);week.setDate(week.getDate()-7);const out=[];
+  const g={};stops.filter(x=>x.e>=week).forEach(x=>{const k='S|'+x.m+'|'+(x.c||'none');const st=ost[k];if(st&&st.done&&x.s<=new Date(st.done))return;(g[k]=g[k]||[]).push(x)});
+  Object.entries(g).forEach(([k,L])=>{const[,m,c]=k.split('|');L.sort((a,b)=>a.s-b.s);const first=L[0],last=L[L.length-1];
+    const whole=L.some(x=>!x.pal),n=L.length,tot=L.reduce((a,x)=>a+mins(x),0);
+    const due=c==='none'?endDay(last.e):whole?new Date(last.e.getTime()+2*36e5):endDay(last.e);
+    const p=planned(+m);let sc=0;const why=[];
+    if(p&&p.r0){sc+=2;why.push(`機械上にR0（${p.of}）`)}else if(p&&(p.wa||p.due<0)){sc+=1;why.push(`機械上に${p.wa?'WA':'遅れOF'}（${p.of}）`)}
+    if(n>=3){sc+=3;why.push(`7日間で${n}回目`)}else if(n===2){sc+=1;why.push('7日間で2回目')}
+    if(whole&&c!=='none'){sc+=1;why.push('機械全体が停止')}
+    if(tot>=60){sc+=1;why.push(`${hm(tot)}の損失`)}
+    if(due<TODAY){sc+=1;why.push('期限超過')}
+    out.push({k,sc,why,what:`${MACH[m]}${!whole&&last.pal?' · パレット'+last.pal:''}：${c==='none'?'理由のない停止（要補足）':CL(c)}${n>1?`（${n}回、${hm(tot)}）`:`（${hm(tot)}）`}`,p,own:OWN[c],since:first.s,due,dueTxt:c==='none'?'シフト終了まで':whole?'2時間（機械停止）':'当日中（もう一方のパレット稼働中）',st:ost[k]&&ost[k].st?1:0,kind:'s'})});
+  tools.forEach((o,i)=>{if(o.s>=3)return;const due=new Date(o.d.getTime()+48*36e5);const p=planned(o.m);let sc=0;const why=[];
+    if(o.u==='高'){sc+=2;why.push('緊急度 高')}if(p&&p.r0){sc+=1;why.push(`機械上にR0（${p.of}）`)}if(due<TODAY){sc+=1;why.push('期限超過')}
+    out.push({k:'T|'+i,sc,why,what:`工具：${o.n}（${MACH[o.m]}）`,p,own:TOOLOWN,since:o.d,due,dueTxt:'48 h',st:o.s>=1?1:0,stTxt:ST[o.s],kind:'t',i})});
+  acts.forEach((a,i)=>{if(a.s>=2)return;let sc=1;const why=['アクションプラン'];if(a.d<TODAY){sc+=3;why.push('期限超過')}
+    out.push({k:'A|'+i,sc,why,what:`アクション${i+1}：${a.a}`,p:null,own:a.o,since:null,due:a.d,dueTxt:'期限',st:a.s,stTxt:AS[a.s],kind:'a',i})});
+  out.forEach(x=>x.pr=x.sc>=5?1:x.sc>=3?2:3);
+  return out.sort((a,b)=>a.pr-b.pr||b.sc-a.sc||(a.since||a.due)-(b.since||b.due))}
+let oF='';
+const ago=x=>{const h=Math.round((TODAY-x)/36e5);return h<1?'1時間以内':h<48?`${h}時間前`:`${Math.round(h/24)}日前`};
+const pieceTxt=p=>p?`${p.of}${p.r0?' <span class="chip bad">R0</span>':''}${p.wa?' <span class="chip warn">WA</span>':''}${p.due<0?` <span class="chip bad">${-p.due}日遅れ</span>`:''}`:'—';
+function renderOpen(OI){
+  const owners=[...new Set(OI.map(x=>x.own))];if(oF&&!owners.includes(oF))oF='';
+  $('oFilt').innerHTML=[['','全チーム'],...owners.map(o=>[o,o])].map(([v,l])=>`<button data-f="${v}" aria-pressed="${v===oF}">${l} <span class="hint">${v?OI.filter(x=>x.own===v).length:OI.length}</span></button>`).join('');
+  const L=OI.filter(x=>!oF||x.own===oF);
+  $('openRows').innerHTML=L.map(x=>{const late=x.due<TODAY;
+    const btn=x.kind==='s'?(x.st?`<button class="small" data-ok="${x.k}">解決済みにする</button>`:`<button class="small" data-take="${x.k}">対応する</button>`):`<button class="small" data-adv="${x.k}">→ ${x.kind==='t'?ST[tools[x.i].s+1]:AS[acts[x.i].s+1]}</button>`;
+    return `<tr><td data-label="優先度"><span class="pr p${x.pr}">P${x.pr}</span></td><td class="main" data-label="">${x.what}<span class="why">${x.why.join(' · ')}</span></td><td data-label="関係する部品">${pieceTxt(x.p)}</td><td data-label="担当">${x.own}</td><td class="mono" data-label="発生"><span>${x.since?`${fmtD(x.since)} ${fmtT(x.since)}<span class="why">${ago(x.since)}</span>`:'—'}</span></td><td data-label="回答期限"><span><span class="chip ${late?'bad':'n'}">${late?'超過 · ':''}${fmtD(x.due)} ${fmtT(x.due)}</span><span class="why">${x.dueTxt}</span></span></td><td data-label="状態">${x.kind==='s'?`<span class="chip ${x.st?'warn':'bad'}">${x.st?'対応中':'未対応'}</span>`:`<span class="chip ${x.st?'warn':'bad'}">${x.stTxt}</span>`} ${btn}</td></tr>`}).join('')||'<tr><td colspan="7" class="hint">未解決事項はありません。</td></tr>';
+}
+function render(){
+  persist();
+  $('today').textContent='本日：'+TODAY.toLocaleDateString('ja-JP',{weekday:'long',day:'numeric',month:'long'});
+  const E=escalations();$('nEsc').textContent=E.length;$('nEsc').hidden=!E.length;
+  const OI=openItems();const n1=OI.filter(x=>x.pr===1).length;$('nOpen').textContent=OI.length;$('nOpen').hidden=!OI.length;renderOpen(OI);
+  const week=new Date(TODAY);week.setDate(week.getDate()-7);const ws=stops.filter(s=>s.s>=week);
+  const tot=ws.reduce((a,s)=>a+mins(s),0),withC=ws.filter(s=>s.c).length;
+  const pct=ws.length?Math.round(100*withC/ws.length):0;
+  const openT=tools.filter(o=>o.s===0&&wdays(o.d,TODAY)>=R().r3).length;
+  const late=acts.filter(a=>a.s<2&&a.d<TODAY).length;
+  $('kpis').innerHTML=[
+   ['',`${(tot/60).toFixed(1)} h`,`7日間に記録された停止（${ws.length}件）`],
+   [pct>=90?'ok':pct>=70?'warn':'bad',`${pct} %`,'の停止に理由あり（目標：90 %）'],
+   [openT?'bad':'ok',openT,'基準を超えて待っている工具依頼'],
+   [late?'bad':'ok',late,'遅れているアクション']].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  const by={};ws.forEach(s=>{const k=s.c||'none';by[k]=(by[k]||0)+mins(s)});
+  const mx=Math.max(1,...Object.values(by));
+  $('bars').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${k==='none'?'理由なし':CL(k)}</span><span class="track"><span class="fill ${k==='none'?'none':''}" style="width:${Math.round(100*v/mx)}%;display:block"></span></span><span class="v">${hm(v)}</span></div>`).join('');
+  $('topEsc').innerHTML=OI.slice(0,4).map(x=>`<div class="esc"><span class="pr p${x.pr}">P${x.pr}</span><div class="t"><div>${x.what}</div><div class="s">${x.own} · ${x.why.join(' · ')} · <a href="#ouverts">表示</a></div></div></div>`).join('')||'<p class="hint">対応事項はありません。</p>';
+  $('escList').innerHTML=E.map(escHTML).join('')||'<p class="hint">この基準ではエスカレーションはありません。</p>';
+  $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td class="mono">${MACH[s.m].replace('機械','')}${palTxt(s)}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):`<select class="small" data-s="${stops.indexOf(s)}" aria-label="理由を補足"><option value="">理由なし · 補足…</option>${CODES.map(c=>`<option value="${c.k}">${c.l}</option>`).join('')}</select>`}</td></tr>`).join('');
+  const top=Object.entries(by).filter(([k])=>k!=='none').sort((a,b)=>b[1]-a[1]).slice(0,2);
+  $('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b>：7日間で${hm(v)}。改善担当に報告し、アクションを開始しました。</li>`).join('')+(by.none?`<li><b>理由なし</b>：${hm(by.none)}。改善点がわかるよう、シフトの終わりに補足してください。</li>`:'');
+  $('toolRows').innerHTML=[...tools].sort((a,b)=>a.s-b.s||a.d-b.d).map(o=>{const w=wdays(o.d,TODAY),r=R();
+    const wc=o.s>=1?'n':w>=r.r4?'bad':w>=r.r3?'warn':'n';const sc=['bad','warn','warn','ok'][o.s];
+    return `<tr><td class="mono" data-label="依頼日">${fmtD(o.d)}</td><td class="main" data-label="工具">${o.n}</td><td data-label="機械">${MACH[o.m].replace('機械','')}</td><td data-label="種類">${o.t}</td><td data-label="緊急度">${o.u}</td><td data-label="待ち"><span class="chip ${wc}">${o.s>=1?'—':w+'営業日'}</span></td><td data-label="状態"><span class="chip ${sc}">${ST[o.s]}</span></td><td data-label="">${o.s<3?`<button class="small" data-t="${tools.indexOf(o)}">→ ${ST[o.s+1]}</button>`:''}</td></tr>`}).join('');
+  $('actRows').innerHTML=acts.map((a,i)=>{const lateA=a.s<2&&a.d<TODAY;const sc=a.s===2?'ok':lateA?'bad':a.s===1?'warn':'n';
+    return `<tr><td class="num" data-label="アクション">${i+1}</td><td class="main" data-label="">${a.a}</td><td data-label="担当">${a.o}</td><td class="mono" data-label="期限">${a.d.toLocaleDateString('ja-JP')}</td><td data-label="状態"><button class="small" data-a="${i}" aria-label="状態を変更"><span class="chip ${sc}">${lateA?'遅れ · ':''}${AS[a.s]}</span></button></td></tr>`}).join('');
+}
+
+// operator entry
+let selM=0,selC=null,selP=0; // selP: 0 = whole machine, 1 or 2 = pallet (2-pallet centres A and B)
+const PAL2=[0,1];const PALL=[['機械全体',''],['パレット1','T1–T49'],['パレット2','T50–T99']];
+const palTxt=s=>s.pal?`·P${s.pal}`:'';
+$('pickM').innerHTML=MACH.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===0}">${m}</button>`).join('');
+$('pickC').innerHTML=CODES.map(c=>`<button data-c="${c.k}" aria-pressed="false">${c.l}<span class="to">→ ${OWN[c.k]}</span></button>`).join('');
+function palPick(){const on=PAL2.includes(selM);$('palBox').hidden=!on;if(!on){selP=0;return}
+  $('pickP').innerHTML=PALL.map(([l,t],i)=>`<button data-p="${i}" aria-pressed="${i===selP}">${l}${t?`<small>工具 ${t}</small>`:''}</button>`).join('')}
+$('pickP').onclick=e=>{const b=e.target.closest('button');if(!b)return;selP=+b.dataset.p;[...$('pickP').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+const ofInfo=()=>{const pub=PUBP&&PUBP.m&&PUBP.m[selM];
+  if(pub&&pub.length){const p=pub[0];$('ofInfo').innerHTML=`予定OF（<a href="planning-atelier-ja.html">計画配布</a> ${new Date(PUBP.at).toLocaleDateString('ja-JP',{day:'2-digit',month:'2-digit'})} ${new Date(PUBP.at).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}）：${p.of} · ${p.p} ${p.n} · 工程${p.ph} · 目標${p.q}個${p.pal?` · パレット${p.pal}`:''}${pub.length>1?` · 次 ${pub.slice(1,3).map(x=>x.of).join(', ')}${pub.length>3?'…':''}`:''}`;return}
+  const p=PLAN[selM];$('ofInfo').innerHTML=`予定OF（<a href="planning-atelier-ja.html">翌日計画</a>より）：${p.of} · 工程${p.ph} · 目標${p.q}個`};ofInfo();
+$('pickM').onclick=e=>{const b=e.target.closest('button');if(!b)return;selM=+b.dataset.m;[...$('pickM').children].forEach(x=>x.setAttribute('aria-pressed',x===b));const pub=PUBP&&PUBP.m&&PUBP.m[selM];selP=pub&&pub[0]&&pub[0].pal?pub[0].pal:0;palPick();ofInfo()};
+palPick();
+$('pickC').onclick=e=>{const b=e.target.closest('button');if(!b)return;selC=b.dataset.c;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed',x===b));comVis()};
+const DURS=[10,20,30,45,60,90];let selD=30;
+const p2=n=>String(n).padStart(2,'0');
+function setDur(d){selD=d;const e=new Date(),a=new Date(e.getTime()-d*60000);$('tEnd').value=p2(e.getHours())+':'+p2(e.getMinutes());$('tStart').value=p2(a.getHours())+':'+p2(a.getMinutes());
+  [...$('durs').children].forEach(x=>x.setAttribute('aria-pressed',+x.dataset.d===d));comVis()}
+$('durs').innerHTML=DURS.map(d=>`<button data-d="${d}" aria-pressed="false">${d<60?d+'分':d===60?'1時間':'1時間30分'}</button>`).join('');
+$('durs').onclick=e=>{const b=e.target.closest('button[data-d]');if(b)setDur(+b.dataset.d)};
+['tStart','tEnd'].forEach(id=>$(id).addEventListener('input',()=>{selD=null;[...$('durs').children].forEach(x=>x.setAttribute('aria-pressed','false'));comVis()}));
+function curMins(){const[sh,sm]=$('tStart').value.split(':').map(Number),[eh,em]=$('tEnd').value.split(':').map(Number);let m=(eh*60+em)-(sh*60+sm);if(m<=0)m+=1440;return m}
+function comVis(){const need=selC==='aut'||curMins()>30;$('comBox').hidden=!need;$('comWhy').textContent=selC==='aut'?'何が起きたか、ひとこと（「その他」は必須）':'何が起きたか、ひとこと（30分超の停止、任意）'}
+function addStop(code){
+  const[sh,sm]=$('tStart').value.split(':').map(Number),[eh,em]=$('tEnd').value.split(':').map(Number);
+  const s=new Date(TODAY);s.setHours(sh,sm,0,0);const e=new Date(TODAY);e.setHours(eh,em,0,0);if(e<=s)e.setDate(e.getDate()+1);
+  stops.push(selP&&PAL2.includes(selM)?{m:selM,s,e,c:code,pal:selP}:{m:selM,s,e,c:code});
+  $('toast').textContent=`停止を保存しました：${MACH[selM]}${selP&&PAL2.includes(selM)?'、パレット'+selP:''}、${hm(Math.round((e-s)/60000))}、${CL(code)}。`;
+  $('toast').textContent+=`連絡先：${OWN[code||'none']}。未解決事項に表示され、計画にも反映されます。`;
+  selC=null;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed','false'));$('tCom').value='';setDur(30);render();
+}
+$('save').onclick=()=>{if(!selC){$('toast').textContent='理由を選ぶか、「理由なしで保存」を使ってください。';return}
+  if(selC==='aut'&&!$('tCom').value.trim()){$('toast').textContent='「その他」の場合は、ひとことコメントを入れてください。';$('tCom').focus();return}addStop(selC)};
+$('stopRows').onchange=e=>{const x=e.target.closest('select[data-s]');if(!x||!x.value)return;stops[+x.dataset.s].c=x.value;render()};
+$('saveNo').onclick=()=>addStop(null);
+$('oFilt').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;oF=b.dataset.f;render()};
+$('openRows').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.take){ost[b.dataset.take]={st:1};render()}
+  else if(b.dataset.ok){ost[b.dataset.ok]={done:new Date().toISOString()};render()}
+  else if(b.dataset.adv){const[t,i]=b.dataset.adv.split('|');if(t==='T')tools[+i].s++;else acts[+i].s=Math.min(2,acts[+i].s+1);render()}};
+// tools
+$('oM').innerHTML=MACH.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+$('oAdd').onclick=()=>{const n=$('oName').value.trim();if(!n){$('oName').focus();return}
+  tools.push({n,m:+$('oM').value,t:$('oType').value,u:$('oUrg').value,d:new Date(TODAY),s:0});$('oName').value='';render()};
+$('toolRows').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;tools[+b.dataset.t].s++;render()};
+$('actRows').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=acts[+b.dataset.a];a.s=(a.s+1)%3;render()};
+['r1','r2','r3','r4'].forEach(id=>$(id).addEventListener('input',render));
+// routing
+const VIEWS=['vue','arret','ouverts','outils','actions','remontees','regles'];
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue';
+  VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const cur=document.querySelector('nav a[aria-current]');if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest',inline:'nearest'});}
+window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+setDur(30);
+$('reset').onclick=resetDemo;
+render();route();
+</script>
+
+</body>
+</html>

@@ -6,7 +6,7 @@
 <title>翌日計画 · IzuTech デモ</title>
 <meta name="description" content="架空データによるデモ：工場の全機械の翌日計画（準備済みOF、R0優先、連続加工、2パレット、スキル、三次元測定）。停止記録と連携。">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="https://izutech.fr/planning-atelier.html">
+<link rel="canonical" href="https://izutech.fr/planning-atelier-ja.html">
 <link rel="icon" href="photo/IzuTech-logo.ico">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -194,7 +194,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <h1>翌日計画</h1>
       <span class="demo">デモ · 架空データ</span>
       <a class="back" href="demo.html">← IzuTech デモ</a>
-      <a class="back" href="suivi-atelier.html#arret">停止記録（仏語）→</a>
+      <a class="back" href="suivi-atelier-ja.html#arret">停止記録 →</a>
       <button class="small" id="reset" type="button" title="このブラウザでの取込・変更を消去し、架空データを再読込します">サンプルデータに戻す</button>
       <span class="langs" aria-label="言語"><a href="planning-atelier.html" lang="fr">FR</a><a href="planning-atelier-en.html" lang="en">EN</a><a href="planning-atelier-ja.html" aria-current="page" lang="ja">日本語</a></span>
       <span class="today" id="today"></span>
@@ -344,7 +344,7 @@ const SAMPLE={
   {n:'Tom',s:'A',lv:[3,2,0,1,0]},{n:'Inès',s:'A',lv:[1,1,2,2,3]},{n:'Sami（新人）',s:'A',lv:[1,2,0,0,0]},
   {n:'Paul',s:'N',lv:[2,2,1,1,1]},{n:'Yanis（新人）',s:'N',lv:[1,1,2,0,0]}],
  rules:{pri:'r0late',hs:7.5,mr:10,mx:2,lg:2,off:[false,false,false,false,false]}};
-const KEY='izutech-planning-v1-ja',PUB='izutech-planning-j1',STOPS='izutech-suivi-atelier-v3';
+const KEY='izutech-planning-v1-ja',PUB='izutech-planning-j1-ja',STOPS='izutech-suivi-atelier-v3-ja';
 let S=JSON.parse(JSON.stringify(SAMPLE));
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
 function fill(){if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
@@ -490,12 +490,12 @@ function render(recalc){
   A.sort((a,b)=>b.lv-a.lv);
   $('alerts').innerHTML=A.map(e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s}</div></div></div>`).join('')||'<p class="hint">対応事項はありません。</p>';
   // stops from the shop-floor entry page (same browser)
-  if(!ST){$('stops').innerHTML=`<p class="hint">このブラウザでは停止の記録がありません。<a href="suivi-atelier.html#arret">停止記録</a>（仏語）を開くと、2つの画面の連携を確認できます。</p>`}
+  if(!ST){$('stops').innerHTML=`<p class="hint">このブラウザでは停止の記録がありません。<a href="suivi-atelier-ja.html#arret">停止記録</a>を開くと、2つの画面の連携を確認できます。</p>`}
   else{const wk=new Date(TODAY.getTime()-7*864e5);
     $('stops').innerHTML=MACH.map((m,i)=>{const L=ST.filter(x=>x.m===i&&x.s>=wk);const tot=L.reduce((a,x)=>a+(x.e-x.s)/36e5,0);
       const by={};L.forEach(x=>{const k=x.c||'none';by[k]=(by[k]||0)+(x.e-x.s)/36e5});const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
       return `<div class="bar"><span>${m.n}</span><span class="track"><span class="fill${top&&top[0]==='none'?' none':''}" style="width:${Math.min(100,100*tot/12)}%;display:block"></span></span><span class="v">${h1(tot)} h</span></div>${top?`<div class="hint" style="margin:-2px 0 6px">主な要因：${top[0]==='none'?'理由なし':CODEL[top[0]]||top[0]}</div>`:''}`}).join('')+
-      `<p class="hint"><a href="suivi-atelier.html#arret">停止記録</a>より。検査待ちや不適合品の情報は、検査時間の設定と前工程への連絡に役立ちます。</p>`}
+      `<p class="hint"><a href="suivi-atelier-ja.html#arret">停止記録</a>より。検査待ちや不適合品の情報は、検査時間の設定と前工程への連絡に役立ちます。</p>`}
   // missing information: estimated or absent values, with who should provide them
   const EST={tp:['段取り時間（TP）が推定値','生産技術'],tu:['1個あたり加工時間（TU）が推定値','生産技術'],c3:['三次元測定時間が推定値','品質'],lv:['必要レベルが未確認','生産技術・班長'],m:['加工可能な機械が未入力（全機械を仮定）','生産技術']};
   const usedP=new Set(S.ofs.map(o=>o.p));const miss=[];
@@ -548,9 +548,9 @@ $('recalc').onclick=()=>render(true);
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
 [['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
-$('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op})))};
+$('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op,r0:!!x.o.r0,wa:!!x.o.wa,due:x.o.due})))};
   let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
-  $('pubInfo').innerHTML=ok?`${new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}に配布しました。<a href="suivi-atelier.html#arret">停止記録画面</a>（仏語）に予定OFが自動入力されています。`:'このブラウザに保存できません（プライベートモード？）。'};
+  $('pubInfo').innerHTML=ok?`${new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}に配布しました。<a href="suivi-atelier-ja.html#arret">停止記録画面</a>に予定OFが自動入力されています。`:'このブラウザに保存できません（プライベートモード？）。'};
 // --- drag and drop / manual moves
 function curList(i){return LAST.lists[i].map(o=>o.of)}
 function moveOF(of,m,beforeOf){const o=S.ofs.find(x=>x.of===of);if(!o||!PARTS[o.p].m.includes(m)||S.rules.off[m])return;

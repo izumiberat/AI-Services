@@ -38,6 +38,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
 .demo{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);padding:3px 8px;border-radius:4px}
 .back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}
+.langs{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}.langs a{padding:3px 8px;color:var(--accent);text-decoration:none}.langs a[aria-current]{background:var(--accent);color:var(--accent-ink)}
 .today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
 nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
 nav a{flex:none;padding:9px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
@@ -85,6 +86,18 @@ select.small{padding:4px 6px;font-size:13px;max-width:100%}
 .step{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
 .pick{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .pick button{padding:16px 10px;font-size:16px;font-weight:600;text-align:center;min-height:58px}
+.feeds{background:var(--soft);border-left:4px solid var(--accent);border-radius:6px;padding:10px 12px;margin:0 0 14px;font-size:14px;max-width:80ch}.feeds a{color:var(--accent)}
+.stepn{text-transform:none;letter-spacing:0;font-weight:400}
+.pick button .to{display:block;font-size:11px;font-weight:400;opacity:.8;margin-top:3px}
+.durs{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+.durs button{padding:12px 6px;font-size:16px;font-weight:600;min-height:52px}.durs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.exact{margin-top:10px;font-size:14px}.exact summary{cursor:pointer;color:var(--accent)}.exact .times{margin-top:8px}
+.savebar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.big{flex:1 1 220px;padding:14px;font-size:17px}
+.how{margin:-6px 0 12px;font-size:14px;color:var(--muted)}.how summary{cursor:pointer;color:var(--accent);font-weight:600}.how ul{margin:6px 0 0;padding-left:18px}.how li{margin:3px 0}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.filters button{padding:5px 10px;font-size:13px;border-radius:999px}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pr{display:inline-block;font-weight:700;font-size:13px;padding:3px 8px;border-radius:4px}.pr.p1{background:var(--bad-bg);color:var(--bad)}.pr.p2{background:var(--warn-bg);color:var(--warn)}.pr.p3{background:var(--soft);color:var(--muted)}
+.why{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.pick.p3{grid-template-columns:repeat(3,minmax(0,1fr))}.pick button small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
 .pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .times{display:flex;flex-wrap:wrap;gap:12px}
 label{font-size:13px;color:var(--muted);display:grid;gap:4px}
@@ -110,6 +123,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
   table.cards td::before{content:attr(data-label);font-family:var(--sans);flex:none;width:92px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
   table.cards td.main{font-weight:600;font-size:15px}
   table.cards td.main::before{display:none}
+  table.cards td.main{display:block}
   table.cards td:empty{display:none}
 }
 @media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
@@ -125,7 +139,8 @@ textarea{width:100%;min-height:60px;resize:vertical}
       <span class="demo">Maquette · données fictives</span>
       <a class="back" href="demo.html">← Démos IzuTech</a>
       <a class="back" href="planning-atelier.html">Planning J+1 →</a>
-      <button class="small" id="reset" type="button">Revenir aux exemples</button>
+      <button class="small" id="reset" type="button" title="Efface vos saisies dans ce navigateur et recharge les données fictives">Recharger les données d'exemple</button>
+      <span class="langs" aria-label="Langue"><a href="suivi-atelier.html" aria-current="page" lang="fr">FR</a><a href="suivi-atelier-en.html" lang="en">EN</a><a href="suivi-atelier-ja.html" lang="ja">日本語</a></span>
       <span class="today" id="today"></span>
     </div>
     <nav aria-label="Vues">
@@ -133,6 +148,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
       <a href="#arret">Saisir un arrêt</a>
       <a href="#outils">Demandes d'outils</a>
       <a href="#actions">Actions</a>
+      <a href="#ouverts">Points ouverts <span class="count" id="nOpen"></span></a>
       <a href="#remontees">Remontées <span class="count" id="nEsc"></span></a>
       <a href="#regles">Règles</a>
     </nav>
@@ -147,28 +163,31 @@ textarea{width:100%;min-height:60px;resize:vertical}
   <div class="grid kpis" id="kpis"></div>
   <div class="grid two">
     <div class="card"><h3>Heures d'arrêt par motif (7 derniers jours)</h3><div id="bars"></div></div>
-    <div class="card"><h3>À traiter en priorité</h3><div id="topEsc"></div></div>
+    <div class="card"><h3>Points ouverts les plus prioritaires</h3><div id="topEsc"></div></div>
   </div>
 </section>
 
 <section id="v-arret" hidden>
   <h2>Saisir un arrêt</h2>
-  <p class="lead">Écran pensé pour une tablette au pupitre, pour que l'opérateur garde son attention sur la qualité : l'OF est déjà rempli par le planning, il choisit la machine, le motif et les heures de début et de fin, sans cocher chaque quart d'heure. En fin d'équipe, le chef d'équipe complète avec lui les arrêts sans motif.</p>
+  <div class="feeds"><b>Ce que vous notez sert tout de suite.</b> Le planning de demain en tient compte (vrais temps de réglage, attentes contrôle, pannes), et chaque motif part automatiquement à l'équipe qui peut agir, avec un délai de réponse. Vous le voyez dans <a href="#ouverts">Points ouverts</a>.</div>
   <div class="entry">
     <div class="card">
       <p class="step">1. Machine</p>
       <div class="pick" id="pickM"></div>
+      <div id="palBox" style="margin-top:12px"><p class="step">Palette</p><div class="pick p3" id="pickP"></div></div>
       <p class="hint" id="ofInfo" style="margin-top:8px"></p>
-      <p class="step" style="margin-top:16px">2. Motif</p>
+      <p class="step" style="margin-top:16px">2. Motif <span class="stepn">· la personne prévenue est indiquée sous chaque motif</span></p>
       <div class="pick" id="pickC"></div>
-      <p class="step" style="margin-top:16px">3. Heures</p>
+      <p class="step" style="margin-top:16px">3. Durée</p>
+      <div class="durs" id="durs"></div>
+      <details class="exact"><summary>Heures exactes</summary>
       <div class="times">
         <label for="tStart">Début<input type="time" id="tStart" value="09:40"></label>
         <label for="tEnd">Fin<input type="time" id="tEnd" value="10:15"></label>
-      </div>
-      <label for="tCom" style="margin-top:12px">Commentaire (seulement pour « Autre » ou un arrêt de plus de 30 min)<textarea id="tCom" placeholder="Ex. : pièce de la phase précédente hors tolérance, mise de côté"></textarea></label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="primary" id="save">Enregistrer l'arrêt</button>
+      </div></details>
+      <label for="tCom" id="comBox" style="margin-top:12px" hidden><span id="comWhy">Un mot sur ce qui s'est passé</span><textarea id="tCom" placeholder="Ex. : pièce de la phase précédente hors tolérance, mise de côté"></textarea></label>
+      <div class="savebar">
+        <button class="primary big" id="save">Enregistrer l'arrêt</button>
         <button id="saveNo">Enregistrer sans motif</button>
       </div>
       <div class="toast" id="toast" role="status"></div>
@@ -182,6 +201,18 @@ textarea{width:100%;min-height:60px;resize:vertical}
       <ul id="fb" class="fb"></ul>
     </div>
   </div>
+</section>
+
+<section id="v-ouverts" hidden>
+  <h2>Points ouverts</h2>
+  <p class="lead">Tout ce qui attend une réponse : arrêts, demandes d'outils et actions. Chaque point a une équipe responsable, une date de départ et un délai de réponse. La priorité est calculée automatiquement.</p>
+  <details class="how"><summary>Comment la priorité est calculée</summary><ul>
+    <li><b>Pièce prioritaire</b> sur la machine (OF R0, WA ou en retard) : la production est directement touchée.</li>
+    <li><b>Problème qui revient</b> (même motif, même machine, plusieurs fois en 7 jours) : il risque de refaire perdre du temps.</li>
+    <li><b>Machine entière arrêtée</b> plutôt qu'une seule palette, et durée totale perdue.</li>
+    <li><b>Délai de réponse dépassé.</b> Délais du plan d'action : 2 h si la machine est arrêtée, le jour même si l'autre palette tourne, 48 h pour le reste.</li></ul></details>
+  <div class="filters" id="oFilt" role="group" aria-label="Filtrer par équipe"></div>
+  <div class="tablebox"><table class="cards"><thead><tr><th>Priorité</th><th>Point</th><th>Pièce en jeu</th><th>Attribué à</th><th>Depuis</th><th>Réponse attendue</th><th>Statut</th></tr></thead><tbody id="openRows"></tbody></table></div>
 </section>
 
 <section id="v-outils" hidden>
@@ -221,7 +252,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
     <div class="rule"><span>Puis, sans réponse après</span><input type="number" id="r4" min="2" value="10"><span>jours ouvrés</span><span class="who lvl l3">Direction du site</span></div>
     <div class="rule"><span>Action non terminée après son échéance</span><span class="who lvl l3">Direction du site, résumé hebdo</span></div>
   </div>
-  <p class="note">Maquette de démonstration : les machines, les personnes et les chiffres de départ sont inventés. Vos saisies restent uniquement dans votre navigateur (rien n'est envoyé) ; le bouton « Revenir aux exemples » efface tout. Une version réelle serait hébergée chez l'entreprise, sur ses outils validés par l'informatique.</p>
+  <p class="note">Maquette de démonstration : les machines, les personnes et les chiffres de départ sont inventés. Vos saisies restent uniquement dans votre navigateur (rien n'est envoyé) ; le bouton « Recharger les données d'exemple » efface tout. Une version réelle serait hébergée chez l'entreprise, sur ses outils validés par l'informatique.</p>
 </section>
 
 </main>
@@ -236,18 +267,21 @@ const CODES=[
  {k:'reg',l:'Réglage / changement'},{k:'ctl',l:'Attente contrôle'},{k:'ope',l:"Pas d'opérateur"},
  {k:'nc',l:'Pièce non conforme (amont)'},{k:'pan',l:'Panne'},{k:'mat',l:'Attente matière / outil'},{k:'aut',l:'Autre'}];
 // OF planned for each machine, filled in by planning with the next-day plan (sample)
-const PLAN=[{of:'OF-2401',ph:'20',q:3},{of:'OF-2404',ph:'30',q:2},{of:'OF-2411',ph:'20',q:5},{of:'OF-2408',ph:'10',q:15},{of:'OF-2413',ph:'40',q:25}];
+const PLAN=[{of:'OF-2401',ph:'20',q:3,r0:true,due:-3},{of:'OF-2404',ph:'30',q:2,wa:true,due:-5},{of:'OF-2411',ph:'20',q:5,r0:true,due:0},{of:'OF-2408',ph:'10',q:15,due:-2},{of:'OF-2413',ph:'40',q:25,wa:true,due:2}];
 // Plan published from planning-atelier.html (same site, same browser), if any
 let PUBP=null;try{PUBP=JSON.parse(localStorage.getItem('izutech-planning-j1')||'null')}catch(e){}
 const CL=k=>k?CODES.find(c=>c.k===k).l:'Sans motif';
+// who each reason goes to (same teams as the action plan)
+const OWN={reg:'Méthodes',ctl:'Qualité',ope:"Chef d'équipe",nc:'Qualité',pan:'Maintenance',mat:'Approvisionnement',aut:"Chef d'équipe",none:"Chef d'équipe"};
+const TOOLOWN='Achats / maintenance';
 const d=(m,day,h=0,mi=0)=>new Date(2026,m,day,h,mi);
 let stops=[
- {m:0,s:d(11,7,6,10),e:d(11,7,6,55),c:'reg'},{m:0,s:d(11,7,9,0),e:d(11,7,9,40),c:'ctl'},
- {m:1,s:d(11,7,14,20),e:d(11,7,15,30),c:null},{m:1,s:d(11,7,22,0),e:d(11,7,23,10),c:'reg'},
+ {m:0,s:d(11,7,6,10),e:d(11,7,6,55),c:'reg',pal:2},{m:0,s:d(11,7,9,0),e:d(11,7,9,40),c:'ctl'},
+ {m:1,s:d(11,7,14,20),e:d(11,7,15,30),c:null},{m:1,s:d(11,7,22,0),e:d(11,7,23,10),c:'reg',pal:1},
  {m:0,s:d(11,8,7,30),e:d(11,8,8,15),c:'ctl'},{m:1,s:d(11,8,10,0),e:d(11,8,10,20),c:'mat'},
  {m:1,s:d(11,8,13,30),e:d(11,8,14,10),c:'nc'},{m:0,s:d(11,8,15,0),e:d(11,8,16,5),c:'ctl'},
  {m:1,s:d(11,8,23,30),e:d(11,9,0,40),c:null},{m:0,s:d(11,9,6,0),e:d(11,9,6,25),c:'ope'},
- {m:1,s:d(11,9,8,10),e:d(11,9,9,0),c:'reg'},{m:2,s:d(11,9,7,0),e:d(11,9,7,20),c:'pan'}];
+ {m:1,s:d(11,9,8,10),e:d(11,9,9,0),c:'reg',pal:2},{m:2,s:d(11,9,7,0),e:d(11,9,7,20),c:'pan'}];
 const ST=['Demandée','Acceptée','Commandée','Reçue'];
 let tools=[
  {n:'Porte-outil HSK63 – faux-rond',m:1,t:'Réparation',u:'Haute',d:d(10,25),s:0},
@@ -269,11 +303,12 @@ const sh=x=>new Date(x.getTime()+OFF);
 stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));
 // Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
 const KEY='izutech-suivi-atelier-v3';
-const SAMPLE=JSON.stringify({stops,tools,acts});
+let ost={}; // open-item status by key: {st:1 taken, done:time resolved}
+const SAMPLE=JSON.stringify({stops,tools,acts,ost});
 function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));return o}
-try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts}}catch(e){}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts}))}catch(e){}}
-function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;render()}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{}}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost}))}catch(e){}}
+function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;ost={};render()}
 
 const $=id=>document.getElementById(id);
 const fmtD=x=>x.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
@@ -296,10 +331,44 @@ function escalations(){
 }
 const escHTML=e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s} · <a href="#${e.v}">voir</a></div></div></div>`;
 
+// ---- open items: one per machine + reason (recurrences grouped), per open tool request, per unfinished action
+const planned=m=>{const pub=PUBP&&PUBP.m&&PUBP.m[m];return pub&&pub.length?pub[0]:PLAN[m]};
+const endDay=x=>{const y=new Date(x);y.setHours(23,59,0,0);return y};
+function openItems(){const week=new Date(TODAY);week.setDate(week.getDate()-7);const out=[];
+  const g={};stops.filter(x=>x.e>=week).forEach(x=>{const k='S|'+x.m+'|'+(x.c||'none');const st=ost[k];if(st&&st.done&&x.s<=new Date(st.done))return;(g[k]=g[k]||[]).push(x)});
+  Object.entries(g).forEach(([k,L])=>{const[,m,c]=k.split('|');L.sort((a,b)=>a.s-b.s);const first=L[0],last=L[L.length-1];
+    const whole=L.some(x=>!x.pal),n=L.length,tot=L.reduce((a,x)=>a+mins(x),0);
+    const due=c==='none'?endDay(last.e):whole?new Date(last.e.getTime()+2*36e5):endDay(last.e);
+    const p=planned(+m);let sc=0;const why=[];
+    if(p&&p.r0){sc+=2;why.push(`R0 sur la machine (${p.of})`)}else if(p&&(p.wa||p.due<0)){sc+=1;why.push(`${p.wa?'WA':'OF en retard'} sur la machine (${p.of})`)}
+    if(n>=3){sc+=3;why.push(`${n}e fois en 7 jours`)}else if(n===2){sc+=1;why.push('2e fois en 7 jours')}
+    if(whole&&c!=='none'){sc+=1;why.push('machine entière arrêtée')}
+    if(tot>=60){sc+=1;why.push(`${hm(tot)} perdues`)}
+    if(due<TODAY){sc+=1;why.push('délai dépassé')}
+    out.push({k,sc,why,what:`${MACH[m]}${!whole&&last.pal?' · palette '+last.pal:''} : ${c==='none'?'arrêt sans motif à compléter':CL(c)}${n>1?` (${n} fois, ${hm(tot)})`:` (${hm(tot)})`}`,p,own:OWN[c],since:first.s,due,dueTxt:c==='none'?'fin d\'équipe':whole?'2 h (machine arrêtée)':'le jour même (autre palette en marche)',st:ost[k]&&ost[k].st?1:0,kind:'s'})});
+  tools.forEach((o,i)=>{if(o.s>=3)return;const due=new Date(o.d.getTime()+48*36e5);const p=planned(o.m);let sc=0;const why=[];
+    if(o.u==='Haute'){sc+=2;why.push('urgence haute')}if(p&&p.r0){sc+=1;why.push(`R0 sur la machine (${p.of})`)}if(due<TODAY){sc+=1;why.push('délai dépassé')}
+    out.push({k:'T|'+i,sc,why,what:`Outil : ${o.n} (${MACH[o.m]})`,p,own:TOOLOWN,since:o.d,due,dueTxt:'48 h',st:o.s>=1?1:0,stTxt:ST[o.s],kind:'t',i})});
+  acts.forEach((a,i)=>{if(a.s>=2)return;let sc=1;const why=["plan d'action"];if(a.d<TODAY){sc+=3;why.push('échéance dépassée')}
+    out.push({k:'A|'+i,sc,why,what:`Action ${i+1} : ${a.a}`,p:null,own:a.o,since:null,due:a.d,dueTxt:'échéance',st:a.s,stTxt:AS[a.s],kind:'a',i})});
+  out.forEach(x=>x.pr=x.sc>=5?1:x.sc>=3?2:3);
+  return out.sort((a,b)=>a.pr-b.pr||b.sc-a.sc||(a.since||a.due)-(b.since||b.due))}
+let oF='';
+const ago=x=>{const h=Math.round((TODAY-x)/36e5);return h<1?'moins d\'1 h':h<48?`il y a ${h} h`:`il y a ${Math.round(h/24)} j`};
+const pieceTxt=p=>p?`${p.of}${p.r0?' <span class="chip bad">R0</span>':''}${p.wa?' <span class="chip warn">WA</span>':''}${p.due<0?` <span class="chip bad">retard ${-p.due} j</span>`:''}`:'—';
+function renderOpen(OI){
+  const owners=[...new Set(OI.map(x=>x.own))];if(oF&&!owners.includes(oF))oF='';
+  $('oFilt').innerHTML=[['','Toutes les équipes'],...owners.map(o=>[o,o])].map(([v,l])=>`<button data-f="${v}" aria-pressed="${v===oF}">${l} <span class="hint">${v?OI.filter(x=>x.own===v).length:OI.length}</span></button>`).join('');
+  const L=OI.filter(x=>!oF||x.own===oF);
+  $('openRows').innerHTML=L.map(x=>{const late=x.due<TODAY;
+    const btn=x.kind==='s'?(x.st?`<button class="small" data-ok="${x.k}">Marquer résolu</button>`:`<button class="small" data-take="${x.k}">Prendre en charge</button>`):`<button class="small" data-adv="${x.k}">→ ${x.kind==='t'?ST[tools[x.i].s+1]:AS[acts[x.i].s+1]}</button>`;
+    return `<tr><td data-label="Priorité"><span class="pr p${x.pr}">P${x.pr}</span></td><td class="main" data-label="">${x.what}<span class="why">${x.why.join(' · ')}</span></td><td data-label="Pièce en jeu">${pieceTxt(x.p)}</td><td data-label="Attribué à">${x.own}</td><td class="mono" data-label="Depuis"><span>${x.since?`${fmtD(x.since)} ${fmtT(x.since)}<span class="why">${ago(x.since)}</span>`:'—'}</span></td><td data-label="Réponse attendue"><span><span class="chip ${late?'bad':'n'}">${late?'Dépassé · ':''}${fmtD(x.due)} ${fmtT(x.due)}</span><span class="why">${x.dueTxt}</span></span></td><td data-label="Statut">${x.kind==='s'?`<span class="chip ${x.st?'warn':'bad'}">${x.st?'Pris en charge':'Ouvert'}</span>`:`<span class="chip ${x.st?'warn':'bad'}">${x.stTxt}</span>`} ${btn}</td></tr>`}).join('')||'<tr><td colspan="7" class="hint">Aucun point ouvert.</td></tr>';
+}
 function render(){
   persist();
   $('today').textContent='Aujourd\'hui : '+TODAY.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const E=escalations();$('nEsc').textContent=E.length;$('nEsc').hidden=!E.length;
+  const OI=openItems();const n1=OI.filter(x=>x.pr===1).length;$('nOpen').textContent=OI.length;$('nOpen').hidden=!OI.length;renderOpen(OI);
   const week=new Date(TODAY);week.setDate(week.getDate()-7);const ws=stops.filter(s=>s.s>=week);
   const tot=ws.reduce((a,s)=>a+mins(s),0),withC=ws.filter(s=>s.c).length;
   const pct=ws.length?Math.round(100*withC/ws.length):0;
@@ -313,9 +382,9 @@ function render(){
   const by={};ws.forEach(s=>{const k=s.c||'none';by[k]=(by[k]||0)+mins(s)});
   const mx=Math.max(1,...Object.values(by));
   $('bars').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${k==='none'?'Sans motif':CL(k)}</span><span class="track"><span class="fill ${k==='none'?'none':''}" style="width:${Math.round(100*v/mx)}%;display:block"></span></span><span class="v">${hm(v)}</span></div>`).join('');
-  $('topEsc').innerHTML=E.slice(0,4).map(escHTML).join('')||'<p class="hint">Rien à traiter.</p>';
+  $('topEsc').innerHTML=OI.slice(0,4).map(x=>`<div class="esc"><span class="pr p${x.pr}">P${x.pr}</span><div class="t"><div>${x.what}</div><div class="s">${x.own} · ${x.why.join(' · ')} · <a href="#ouverts">voir</a></div></div></div>`).join('')||'<p class="hint">Rien à traiter.</p>';
   $('escList').innerHTML=E.map(escHTML).join('')||'<p class="hint">Aucune remontée avec ces seuils.</p>';
-  $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td>${MACH[s.m].replace('Machine ','')}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):`<select class="small" data-s="${stops.indexOf(s)}" aria-label="Compléter le motif"><option value="">Sans motif · compléter…</option>${CODES.map(c=>`<option value="${c.k}">${c.l}</option>`).join('')}</select>`}</td></tr>`).join('');
+  $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td class="mono">${MACH[s.m].replace('Machine ','')}${palTxt(s)}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):`<select class="small" data-s="${stops.indexOf(s)}" aria-label="Compléter le motif"><option value="">Sans motif · compléter…</option>${CODES.map(c=>`<option value="${c.k}">${c.l}</option>`).join('')}</select>`}</td></tr>`).join('');
   const top=Object.entries(by).filter(([k])=>k!=='none').sort((a,b)=>b[1]-a[1]).slice(0,2);
   $('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b> : ${hm(v)} sur 7 jours, remonté à l'amélioration continue, une action est ouverte.</li>`).join('')+(by.none?`<li><b>Sans motif</b> : ${hm(by.none)}, à compléter en fin d'équipe pour savoir quoi améliorer.</li>`:'');
   $('toolRows').innerHTML=[...tools].sort((a,b)=>a.s-b.s||a.d-b.d).map(o=>{const w=wdays(o.d,TODAY),r=R();
@@ -326,25 +395,46 @@ function render(){
 }
 
 // operator entry
-let selM=0,selC=null;
+let selM=0,selC=null,selP=0; // selP: 0 = whole machine, 1 or 2 = pallet (2-pallet centres A and B)
+const PAL2=[0,1];const PALL=[['Machine entière',''],['Palette 1','T1–T49'],['Palette 2','T50–T99']];
+const palTxt=s=>s.pal?`·P${s.pal}`:'';
 $('pickM').innerHTML=MACH.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===0}">${m}</button>`).join('');
-$('pickC').innerHTML=CODES.map(c=>`<button data-c="${c.k}" aria-pressed="false">${c.l}</button>`).join('');
+$('pickC').innerHTML=CODES.map(c=>`<button data-c="${c.k}" aria-pressed="false">${c.l}<span class="to">→ ${OWN[c.k]}</span></button>`).join('');
+function palPick(){const on=PAL2.includes(selM);$('palBox').hidden=!on;if(!on){selP=0;return}
+  $('pickP').innerHTML=PALL.map(([l,t],i)=>`<button data-p="${i}" aria-pressed="${i===selP}">${l}${t?`<small>outils ${t}</small>`:''}</button>`).join('')}
+$('pickP').onclick=e=>{const b=e.target.closest('button');if(!b)return;selP=+b.dataset.p;[...$('pickP').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
 const ofInfo=()=>{const pub=PUBP&&PUBP.m&&PUBP.m[selM];
   if(pub&&pub.length){const p=pub[0];$('ofInfo').innerHTML=`OF prévu (<a href="planning-atelier.html">planning diffusé</a> le ${new Date(PUBP.at).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})} à ${new Date(PUBP.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}) : ${p.of} · ${p.p} ${p.n} · phase ${p.ph} · objectif ${p.q} pièces${p.pal?` · palette ${p.pal}`:''}${pub.length>1?` · puis ${pub.slice(1,3).map(x=>x.of).join(', ')}${pub.length>3?'…':''}`:''}`;return}
   const p=PLAN[selM];$('ofInfo').innerHTML=`OF prévu (rempli par le <a href="planning-atelier.html">planning J+1</a>) : ${p.of} · phase ${p.ph} · objectif ${p.q} pièces`};ofInfo();
-$('pickM').onclick=e=>{const b=e.target.closest('button');if(!b)return;selM=+b.dataset.m;[...$('pickM').children].forEach(x=>x.setAttribute('aria-pressed',x===b));ofInfo()};
-$('pickC').onclick=e=>{const b=e.target.closest('button');if(!b)return;selC=b.dataset.c;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('pickM').onclick=e=>{const b=e.target.closest('button');if(!b)return;selM=+b.dataset.m;[...$('pickM').children].forEach(x=>x.setAttribute('aria-pressed',x===b));const pub=PUBP&&PUBP.m&&PUBP.m[selM];selP=pub&&pub[0]&&pub[0].pal?pub[0].pal:0;palPick();ofInfo()};
+palPick();
+$('pickC').onclick=e=>{const b=e.target.closest('button');if(!b)return;selC=b.dataset.c;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed',x===b));comVis()};
+const DURS=[10,20,30,45,60,90];let selD=30;
+const p2=n=>String(n).padStart(2,'0');
+function setDur(d){selD=d;const e=new Date(),a=new Date(e.getTime()-d*60000);$('tEnd').value=p2(e.getHours())+':'+p2(e.getMinutes());$('tStart').value=p2(a.getHours())+':'+p2(a.getMinutes());
+  [...$('durs').children].forEach(x=>x.setAttribute('aria-pressed',+x.dataset.d===d));comVis()}
+$('durs').innerHTML=DURS.map(d=>`<button data-d="${d}" aria-pressed="false">${d<60?d+' min':d===60?'1 h':'1 h 30'}</button>`).join('');
+$('durs').onclick=e=>{const b=e.target.closest('button[data-d]');if(b)setDur(+b.dataset.d)};
+['tStart','tEnd'].forEach(id=>$(id).addEventListener('input',()=>{selD=null;[...$('durs').children].forEach(x=>x.setAttribute('aria-pressed','false'));comVis()}));
+function curMins(){const[sh,sm]=$('tStart').value.split(':').map(Number),[eh,em]=$('tEnd').value.split(':').map(Number);let m=(eh*60+em)-(sh*60+sm);if(m<=0)m+=1440;return m}
+function comVis(){const need=selC==='aut'||curMins()>30;$('comBox').hidden=!need;$('comWhy').textContent=selC==='aut'?'Un mot sur ce qui s\'est passé (obligatoire pour « Autre »)':'Un mot sur ce qui s\'est passé (arrêt de plus de 30 min, facultatif)'}
 function addStop(code){
   const[sh,sm]=$('tStart').value.split(':').map(Number),[eh,em]=$('tEnd').value.split(':').map(Number);
   const s=new Date(TODAY);s.setHours(sh,sm,0,0);const e=new Date(TODAY);e.setHours(eh,em,0,0);if(e<=s)e.setDate(e.getDate()+1);
-  stops.push({m:selM,s,e,c:code});
-  $('toast').textContent=`Arrêt enregistré : ${MACH[selM]}, ${hm(Math.round((e-s)/60000))}, ${CL(code)}.`;
-  selC=null;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed','false'));$('tCom').value='';render();
+  stops.push(selP&&PAL2.includes(selM)?{m:selM,s,e,c:code,pal:selP}:{m:selM,s,e,c:code});
+  $('toast').textContent=`Arrêt enregistré : ${MACH[selM]}${selP&&PAL2.includes(selM)?', palette '+selP:''}, ${hm(Math.round((e-s)/60000))}, ${CL(code)}.`;
+  $('toast').textContent+=` Envoyé à : ${OWN[code||'none']}. Visible dans Points ouverts et pris en compte par le planning.`;
+  selC=null;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed','false'));$('tCom').value='';setDur(30);render();
 }
 $('save').onclick=()=>{if(!selC){$('toast').textContent='Choisissez un motif, ou utilisez « Enregistrer sans motif ».';return}
   if(selC==='aut'&&!$('tCom').value.trim()){$('toast').textContent='Pour « Autre », ajoutez un mot de commentaire.';$('tCom').focus();return}addStop(selC)};
 $('stopRows').onchange=e=>{const x=e.target.closest('select[data-s]');if(!x||!x.value)return;stops[+x.dataset.s].c=x.value;render()};
 $('saveNo').onclick=()=>addStop(null);
+$('oFilt').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;oF=b.dataset.f;render()};
+$('openRows').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.take){ost[b.dataset.take]={st:1};render()}
+  else if(b.dataset.ok){ost[b.dataset.ok]={done:new Date().toISOString()};render()}
+  else if(b.dataset.adv){const[t,i]=b.dataset.adv.split('|');if(t==='T')tools[+i].s++;else acts[+i].s=Math.min(2,acts[+i].s+1);render()}};
 // tools
 $('oM').innerHTML=MACH.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
 $('oAdd').onclick=()=>{const n=$('oName').value.trim();if(!n){$('oName').focus();return}
@@ -353,13 +443,13 @@ $('toolRows').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)retur
 $('actRows').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=acts[+b.dataset.a];a.s=(a.s+1)%3;render()};
 ['r1','r2','r3','r4'].forEach(id=>$(id).addEventListener('input',render));
 // routing
-const VIEWS=['vue','arret','outils','actions','remontees','regles'];
+const VIEWS=['vue','arret','ouverts','outils','actions','remontees','regles'];
 function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue';
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const cur=document.querySelector('nav a[aria-current]');if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest',inline:'nearest'});}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
-{const p=n=>String(n).padStart(2,'0');const a=new Date(TODAY-60*60000),b=new Date(TODAY-25*60000);$('tStart').value=p(a.getHours())+':'+p(a.getMinutes());$('tEnd').value=p(b.getHours())+':'+p(b.getMinutes());}
+setDur(30);
 $('reset').onclick=resetDemo;
 render();route();
 </script>

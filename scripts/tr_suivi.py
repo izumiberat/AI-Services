@@ -209,6 +209,18 @@ T = [
 ("${hm(Math.round((e-s)/60000))}, ${CL(code)}.`", "${hm(Math.round((e-s)/60000))}, ${CL(code)}.`", "${hm(Math.round((e-s)/60000))}、${CL(code)}。`"),
 ("'Choisissez un motif, ou utilisez « Enregistrer sans motif ».'", "'Pick a reason, or use « Save without a reason ».'", "'理由を選ぶか、「理由なしで保存」を使ってください。'"),
 ("'Pour « Autre », ajoutez un mot de commentaire.'", "'For « Other », add a word of comment.'", "'「その他」の場合は、ひとことコメントを入れてください。'"),
+("Historique : ce qui a été traité", "History: what has been handled", "履歴：対応済みの内容"),
+("Chaque changement de statut est gardé ici avec l'heure. Une erreur de clic ? « Annuler » remet le point comme avant, et il revient dans la liste.", "Every status change is kept here with the time. Clicked by mistake? “Undo” puts the item back as it was, and it returns to the list.", "ステータスの変更はすべて時刻付きでここに残ります。押し間違えたら「元に戻す」で前の状態に戻り、一覧にも戻ります。"),
+("<th>Quand</th><th>Point</th><th>Changement</th><th>Équipe</th>", "<th>When</th><th>Item</th><th>Change</th><th>Team</th>", "<th>日時</th><th>項目</th><th>変更</th><th>担当チーム</th>"),
+('data-label="Quand"', 'data-label="When"', 'data-label="日時"'),
+('data-label="Changement"', 'data-label="Change"', 'data-label="変更"'),
+('data-label="Équipe"', 'data-label="Team"', 'data-label="担当チーム"'),
+("(!v?'Ouvert':v.done?'Résolu':'Pris en charge')", "(!v?'Open':v.done?'Resolved':'Taken on')", "(!v?'未対応':v.done?'解決済み':'対応中')"),
+("`Annulé : « ${h.what} » revient à « ${h.fr} ».`", "`Undone: “${h.what}” is back to “${h.fr}”.`", "`元に戻しました：「${h.what}」は「${h.fr}」に戻りました。`"),
+("`<span class=\"chip n\">annulé à ${fmtT(new Date(h.u))}</span>`", "`<span class=\"chip n\">undone at ${fmtT(new Date(h.u))}</span>`", "`<span class=\"chip n\">${fmtT(new Date(h.u))}に取り消し</span>`"),
+(">Annuler</button>", ">Undo</button>", ">元に戻す</button>"),
+("Rien encore. Quand un point est pris en charge, avancé ou résolu, il apparaît ici.", "Nothing yet. When an item is taken on, moved forward or resolved, it shows up here.", "まだありません。項目を対応中・進行・解決にすると、ここに表示されます。"),
+("`« ${it?it.what:k} » : ${labS(k,next)}.${gone?' Il sort de la liste et reste dans l\\'historique ci-dessous.':''}", "`“${it?it.what:k}”: ${labS(k,next)}.${gone?' It leaves the list and stays in the history below.':''}", "`「${it?it.what:k}」：${labS(k,next)}。${gone?'一覧から外れ、下の履歴に残ります。':''}"),
 ]
 LANG = {'en': 1, 'ja': 2}
 def build(lang):

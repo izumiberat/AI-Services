@@ -78,6 +78,7 @@ td.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-spa
 button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 button.small{padding:4px 9px;font-size:13px}
+select.small{padding:4px 6px;font-size:13px;max-width:100%}
 /* operator entry (tablet) */
 .entry{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:860px){.entry{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
@@ -87,6 +88,7 @@ button.small{padding:4px 9px;font-size:13px}
 .pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .times{display:flex;flex-wrap:wrap;gap:12px}
 label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+ul.fb{margin:6px 0 0;padding-left:18px;font-size:14px}ul.fb li{margin:4px 0}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
 input[type="time"]{font-family:var(--mono);font-size:18px}
 textarea{width:100%;min-height:60px;resize:vertical}
@@ -150,11 +152,12 @@ textarea{width:100%;min-height:60px;resize:vertical}
 
 <section id="v-arret" hidden>
   <h2>Saisir un arrêt</h2>
-  <p class="lead">Écran pensé pour une tablette au pupitre : trois touches et c'est noté. Le motif peut être complété plus tard par le chef d'équipe.</p>
+  <p class="lead">Écran pensé pour une tablette au pupitre, pour que l'opérateur garde son attention sur la qualité : l'OF est déjà rempli par le planning, il choisit la machine, le motif et les heures de début et de fin, sans cocher chaque quart d'heure. En fin d'équipe, le chef d'équipe complète avec lui les arrêts sans motif.</p>
   <div class="entry">
     <div class="card">
       <p class="step">1. Machine</p>
       <div class="pick" id="pickM"></div>
+      <p class="hint" id="ofInfo" style="margin-top:8px"></p>
       <p class="step" style="margin-top:16px">2. Motif</p>
       <div class="pick" id="pickC"></div>
       <p class="step" style="margin-top:16px">3. Heures</p>
@@ -162,7 +165,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
         <label for="tStart">Début<input type="time" id="tStart" value="09:40"></label>
         <label for="tEnd">Fin<input type="time" id="tEnd" value="10:15"></label>
       </div>
-      <label for="tCom" style="margin-top:12px">Commentaire (facultatif)<textarea id="tCom" placeholder="Ex. : attente du 1er article au contrôle"></textarea></label>
+      <label for="tCom" style="margin-top:12px">Commentaire (seulement pour « Autre » ou un arrêt de plus de 30 min)<textarea id="tCom" placeholder="Ex. : pièce de la phase précédente hors tolérance, mise de côté"></textarea></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="primary" id="save">Enregistrer l'arrêt</button>
         <button id="saveNo">Enregistrer sans motif</button>
@@ -171,7 +174,11 @@ textarea{width:100%;min-height:60px;resize:vertical}
     </div>
     <div class="card">
       <h3>Derniers arrêts</h3>
+      <p class="hint">Arrêt sans motif : le chef d'équipe choisit le motif avec l'opérateur en fin d'équipe.</p>
       <div class="tablebox" style="border:0"><table><thead><tr><th>Quand</th><th>Mach.</th><th>Durée</th><th>Motif</th></tr></thead><tbody id="stopRows"></tbody></table></div>
+      <h3 style="margin-top:16px">Ce que vos relevés ont permis</h3>
+      <p class="hint">Montré chaque semaine aux opérateurs : c'est ce qui donne envie de continuer à noter.</p>
+      <ul id="fb" class="fb"></ul>
     </div>
   </div>
 </section>
@@ -226,14 +233,16 @@ const OFF=TODAY-BASE;
 const MACH=['Machine A','Machine B','Tour C'];
 const CODES=[
  {k:'reg',l:'Réglage / changement'},{k:'ctl',l:'Attente contrôle'},{k:'ope',l:"Pas d'opérateur"},
- {k:'pan',l:'Panne'},{k:'mat',l:'Attente matière / outil'},{k:'aut',l:'Autre'}];
+ {k:'nc',l:'Pièce non conforme (amont)'},{k:'pan',l:'Panne'},{k:'mat',l:'Attente matière / outil'},{k:'aut',l:'Autre'}];
+// OF planned for each machine, filled in by planning with the next-day plan (sample)
+const PLAN=[{of:'OF-2417',ph:'20',q:12},{of:'OF-2398',ph:'40',q:3},{of:'OF-2425',ph:'10',q:40}];
 const CL=k=>k?CODES.find(c=>c.k===k).l:'Sans motif';
 const d=(m,day,h=0,mi=0)=>new Date(2026,m,day,h,mi);
 let stops=[
  {m:0,s:d(11,7,6,10),e:d(11,7,6,55),c:'reg'},{m:0,s:d(11,7,9,0),e:d(11,7,9,40),c:'ctl'},
  {m:1,s:d(11,7,14,20),e:d(11,7,15,30),c:null},{m:1,s:d(11,7,22,0),e:d(11,7,23,10),c:'reg'},
  {m:0,s:d(11,8,7,30),e:d(11,8,8,15),c:'ctl'},{m:1,s:d(11,8,10,0),e:d(11,8,10,20),c:'mat'},
- {m:1,s:d(11,8,13,30),e:d(11,8,14,10),c:'reg'},{m:0,s:d(11,8,15,0),e:d(11,8,16,5),c:'ctl'},
+ {m:1,s:d(11,8,13,30),e:d(11,8,14,10),c:'nc'},{m:0,s:d(11,8,15,0),e:d(11,8,16,5),c:'ctl'},
  {m:1,s:d(11,8,23,30),e:d(11,9,0,40),c:null},{m:0,s:d(11,9,6,0),e:d(11,9,6,25),c:'ope'},
  {m:1,s:d(11,9,8,10),e:d(11,9,9,0),c:'reg'},{m:2,s:d(11,9,7,0),e:d(11,9,7,20),c:'pan'}];
 const ST=['Demandée','Acceptée','Commandée','Reçue'];
@@ -245,7 +254,7 @@ let tools=[
  {n:'Clé dynamométrique 5–25 N·m',m:2,t:'Achat',u:'Basse',d:d(10,20),s:3}];
 const AS=['À faire','En cours','Fait'];
 let acts=[
- {a:"Noter un motif pour chaque arrêt avec 6 codes simples",o:'Amélioration continue',d:d(11,4),s:1},
+ {a:"Noter un motif pour chaque arrêt avec 7 codes simples",o:'Amélioration continue',d:d(11,4),s:1},
  {a:'Étudier le choix automatique du programme selon le n° de palette',o:'Méthodes + support groupe',d:d(11,11),s:0},
  {a:"Fiche de contrôle au changement de palette, n° de programme sur chaque palette",o:'Méthodes',d:d(11,4),s:0},
  {a:"Ne planifier que des pièces prêtes (phase précédente conforme, programme, outils, matière)",o:'Planification',d:d(11,18),s:0},
@@ -256,7 +265,7 @@ acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(20
 const sh=x=>new Date(x.getTime()+OFF);
 stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));
 // Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
-const KEY='izutech-suivi-atelier-v2';
+const KEY='izutech-suivi-atelier-v3';
 const SAMPLE=JSON.stringify({stops,tools,acts});
 function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));return o}
 try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts}}catch(e){}
@@ -303,7 +312,9 @@ function render(){
   $('bars').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${k==='none'?'Sans motif':CL(k)}</span><span class="track"><span class="fill ${k==='none'?'none':''}" style="width:${Math.round(100*v/mx)}%;display:block"></span></span><span class="v">${hm(v)}</span></div>`).join('');
   $('topEsc').innerHTML=E.slice(0,4).map(escHTML).join('')||'<p class="hint">Rien à traiter.</p>';
   $('escList').innerHTML=E.map(escHTML).join('')||'<p class="hint">Aucune remontée avec ces seuils.</p>';
-  $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td>${MACH[s.m].replace('Machine ','')}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):'<span class="chip bad">Sans motif</span>'}</td></tr>`).join('');
+  $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td>${MACH[s.m].replace('Machine ','')}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):`<select class="small" data-s="${stops.indexOf(s)}" aria-label="Compléter le motif"><option value="">Sans motif · compléter…</option>${CODES.map(c=>`<option value="${c.k}">${c.l}</option>`).join('')}</select>`}</td></tr>`).join('');
+  const top=Object.entries(by).filter(([k])=>k!=='none').sort((a,b)=>b[1]-a[1]).slice(0,2);
+  $('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b> : ${hm(v)} sur 7 jours, remonté à l'amélioration continue, une action est ouverte.</li>`).join('')+(by.none?`<li><b>Sans motif</b> : ${hm(by.none)}, à compléter en fin d'équipe pour savoir quoi améliorer.</li>`:'');
   $('toolRows').innerHTML=[...tools].sort((a,b)=>a.s-b.s||a.d-b.d).map(o=>{const w=wdays(o.d,TODAY),r=R();
     const wc=o.s>=1?'n':w>=r.r4?'bad':w>=r.r3?'warn':'n';const sc=['bad','warn','warn','ok'][o.s];
     return `<tr><td class="mono" data-label="Demandé le">${fmtD(o.d)}</td><td class="main" data-label="Outil">${o.n}</td><td data-label="Machine">${MACH[o.m].replace('Machine ','')}</td><td data-label="Type">${o.t}</td><td data-label="Urgence">${o.u}</td><td data-label="Attente"><span class="chip ${wc}">${o.s>=1?'—':w+' j ouvrés'}</span></td><td data-label="Statut"><span class="chip ${sc}">${ST[o.s]}</span></td><td data-label="">${o.s<3?`<button class="small" data-t="${tools.indexOf(o)}">→ ${ST[o.s+1]}</button>`:''}</td></tr>`}).join('');
@@ -315,7 +326,8 @@ function render(){
 let selM=0,selC=null;
 $('pickM').innerHTML=MACH.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===0}">${m}</button>`).join('');
 $('pickC').innerHTML=CODES.map(c=>`<button data-c="${c.k}" aria-pressed="false">${c.l}</button>`).join('');
-$('pickM').onclick=e=>{const b=e.target.closest('button');if(!b)return;selM=+b.dataset.m;[...$('pickM').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+const ofInfo=()=>{const p=PLAN[selM];$('ofInfo').textContent=`OF prévu (rempli par le planning) : ${p.of} · phase ${p.ph} · objectif ${p.q} pièces`};ofInfo();
+$('pickM').onclick=e=>{const b=e.target.closest('button');if(!b)return;selM=+b.dataset.m;[...$('pickM').children].forEach(x=>x.setAttribute('aria-pressed',x===b));ofInfo()};
 $('pickC').onclick=e=>{const b=e.target.closest('button');if(!b)return;selC=b.dataset.c;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
 function addStop(code){
   const[sh,sm]=$('tStart').value.split(':').map(Number),[eh,em]=$('tEnd').value.split(':').map(Number);
@@ -324,7 +336,9 @@ function addStop(code){
   $('toast').textContent=`Arrêt enregistré : ${MACH[selM]}, ${hm(Math.round((e-s)/60000))}, ${CL(code)}.`;
   selC=null;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed','false'));$('tCom').value='';render();
 }
-$('save').onclick=()=>{if(!selC){$('toast').textContent='Choisissez un motif, ou utilisez « Enregistrer sans motif ».';return}addStop(selC)};
+$('save').onclick=()=>{if(!selC){$('toast').textContent='Choisissez un motif, ou utilisez « Enregistrer sans motif ».';return}
+  if(selC==='aut'&&!$('tCom').value.trim()){$('toast').textContent='Pour « Autre », ajoutez un mot de commentaire.';$('tCom').focus();return}addStop(selC)};
+$('stopRows').onchange=e=>{const x=e.target.closest('select[data-s]');if(!x||!x.value)return;stops[+x.dataset.s].c=x.value;render()};
 $('saveNo').onclick=()=>addStop(null);
 // tools
 $('oM').innerHTML=MACH.map((m,i)=>`<option value="${i}">${m}</option>`).join('');

@@ -124,6 +124,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
       <h1>Suivi atelier</h1>
       <span class="demo">Maquette · données fictives</span>
       <a class="back" href="demo.html">← Démos IzuTech</a>
+      <a class="back" href="planning-atelier.html">Planning J+1 →</a>
       <button class="small" id="reset" type="button">Revenir aux exemples</button>
       <span class="today" id="today"></span>
     </div>
@@ -230,12 +231,14 @@ textarea{width:100%;min-height:60px;resize:vertical}
 const BASE=new Date(2026,11,9,10,30);
 const TODAY=new Date();
 const OFF=TODAY-BASE;
-const MACH=['Machine A','Machine B','Tour C'];
+const MACH=['Machine A','Machine B','Tour C','Centre D','Rectifieuse E'];
 const CODES=[
  {k:'reg',l:'Réglage / changement'},{k:'ctl',l:'Attente contrôle'},{k:'ope',l:"Pas d'opérateur"},
  {k:'nc',l:'Pièce non conforme (amont)'},{k:'pan',l:'Panne'},{k:'mat',l:'Attente matière / outil'},{k:'aut',l:'Autre'}];
 // OF planned for each machine, filled in by planning with the next-day plan (sample)
-const PLAN=[{of:'OF-2417',ph:'20',q:12},{of:'OF-2398',ph:'40',q:3},{of:'OF-2425',ph:'10',q:40}];
+const PLAN=[{of:'OF-2401',ph:'20',q:3},{of:'OF-2404',ph:'30',q:2},{of:'OF-2411',ph:'20',q:5},{of:'OF-2408',ph:'10',q:15},{of:'OF-2413',ph:'40',q:25}];
+// Plan published from planning-atelier.html (same site, same browser), if any
+let PUBP=null;try{PUBP=JSON.parse(localStorage.getItem('izutech-planning-j1')||'null')}catch(e){}
 const CL=k=>k?CODES.find(c=>c.k===k).l:'Sans motif';
 const d=(m,day,h=0,mi=0)=>new Date(2026,m,day,h,mi);
 let stops=[
@@ -326,7 +329,9 @@ function render(){
 let selM=0,selC=null;
 $('pickM').innerHTML=MACH.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===0}">${m}</button>`).join('');
 $('pickC').innerHTML=CODES.map(c=>`<button data-c="${c.k}" aria-pressed="false">${c.l}</button>`).join('');
-const ofInfo=()=>{const p=PLAN[selM];$('ofInfo').textContent=`OF prévu (rempli par le planning) : ${p.of} · phase ${p.ph} · objectif ${p.q} pièces`};ofInfo();
+const ofInfo=()=>{const pub=PUBP&&PUBP.m&&PUBP.m[selM];
+  if(pub&&pub.length){const p=pub[0];$('ofInfo').innerHTML=`OF prévu (<a href="planning-atelier.html">planning diffusé</a> le ${new Date(PUBP.at).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})} à ${new Date(PUBP.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}) : ${p.of} · ${p.p} ${p.n} · phase ${p.ph} · objectif ${p.q} pièces${p.pal?` · palette ${p.pal}`:''}${pub.length>1?` · puis ${pub.slice(1,3).map(x=>x.of).join(', ')}${pub.length>3?'…':''}`:''}`;return}
+  const p=PLAN[selM];$('ofInfo').innerHTML=`OF prévu (rempli par le <a href="planning-atelier.html">planning J+1</a>) : ${p.of} · phase ${p.ph} · objectif ${p.q} pièces`};ofInfo();
 $('pickM').onclick=e=>{const b=e.target.closest('button');if(!b)return;selM=+b.dataset.m;[...$('pickM').children].forEach(x=>x.setAttribute('aria-pressed',x===b));ofInfo()};
 $('pickC').onclick=e=>{const b=e.target.closest('button');if(!b)return;selC=b.dataset.c;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
 function addStop(code){

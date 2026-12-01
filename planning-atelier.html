@@ -179,6 +179,11 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 .calcbar.dirty button{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}}
 @media (prefers-reduced-motion:reduce){.calcbar.dirty button{animation:none}}
+.how{margin:-4px 0 12px;font-size:14px;color:var(--muted)}.how summary{cursor:pointer;color:var(--accent);font-weight:600}.how p{margin:6px 0 0;max-width:72ch}
+.keyline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:-4px 0 10px}.keyline .route{margin:0}
+.dethd{margin:24px 0 4px;font-size:15px}
+.det{margin-top:8px;padding-block:10px}.det summary{cursor:pointer}.det[open] summary{margin-bottom:8px}
+@media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi:last-child{grid-column:1/-1}}
 .prio{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}.prio select{max-width:100%}.prio .hint{flex-basis:100%}
 </style>
 </head>
@@ -202,15 +207,15 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <a href="#regles">Règles</a>
     </nav>
   </div>
-  <div class="calcbar" id="calcbar"><div class="wrap"><span class="calcst" id="calcSt"></span><button type="button" id="recalc">↻ Recalculer le plan</button></div></div>
+  <div class="calcbar" id="calcbar"><div class="wrap"><span class="calcst" id="calcSt" aria-live="polite"></span><button type="button" id="recalc">↻ Recalculer le plan</button></div></div>
 </header>
 <main class="wrap">
 <p class="netnote"><b>Démonstration en ligne.</b> Chez le client, l'outil est installé sur son propre réseau (serveur ou PC de l'atelier) : les OF viennent de l'ERP, les arrêts de la saisie atelier, et aucune donnée ne sort de l'entreprise.</p>
 
 <section id="v-plan">
   <h2>Plan du <span id="dPlan"></span>, à diffuser à 16 h</h2>
-  <p class="lead">Le plan est calculé automatiquement à partir des données, sans saisie. Après une modification (OF, pièces, compétences, règles), le bouton « Recalculer le plan » en haut le met à jour. Il prend en compte : OF prêts seulement, rangés selon l'ordre de priorité choisi ci-dessous, OF identiques enchaînés, réglage préparé sur l'autre palette, cycles longs et courts associés quand un opérateur tient 2 machines, opérateurs qualifiés, temps de contrôle 3D compté, marge gardée pour les R0 de dernière minute.</p>
-  <div class="prio"><label for="rPri"><b>Ordre de priorité</b></label><select id="rPri">
+  <p class="lead">Le plan se calcule tout seul à partir des OF, des pièces, des compétences et des règles. Le planificateur vérifie, ajuste si besoin et diffuse.</p>
+  <details class="how"><summary>Comment le plan est calculé</summary><p>OF prêts seulement, rangés selon l'ordre de priorité choisi ci-dessous, OF identiques enchaînés, réglage préparé sur l'autre palette, cycles longs et courts associés quand un opérateur tient 2 machines, opérateurs qualifiés, temps de contrôle 3D compté, marge gardée pour les R0 de dernière minute. Après une modification (OF, pièces, compétences, règles), le bouton « Recalculer le plan » en haut le met à jour.</p></details>  <div class="prio"><label for="rPri"><b>Ordre de priorité</b></label><select id="rPri">
     <option value="r0late">R0, puis retard en jours (le plus en retard d'abord), puis WA, puis FIFO</option>
     <option value="r0wa-due">R0, puis WA, puis date de besoin, puis FIFO</option>
     <option value="r0wa-fifo">R0, puis WA, puis FIFO (premier entré, premier servi)</option>
@@ -223,9 +228,24 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <li><b>Ajuster puis diffuser</b><span>Glisser les OF d'une machine à l'autre si besoin, puis « Diffuser le plan » avant 16 h.</span></li>
   </ol>
   <div class="grid kpis" id="kpis"></div>
-  <div class="card" style="margin-top:16px" id="missCard">
-    <h3>Ce qui manque pour un plan juste</h3>
-    <div id="miss"></div>
+  <div class="card" style="margin-top:16px">
+    <h3>Répartition des OF par machine</h3>
+    <p class="hint" style="margin-top:-4px">Glisser un OF vers une autre machine possible (les autres sont grisées) ou sur un autre OF pour le placer avant ; sur téléphone, le menu et les flèches. Un retard (arrêt, OF qui déborde) se saisit en haut de la colonne : le plan se réorganise tout seul.</p>
+    <p class="keyline"><span class="route"><span class="done">10 ✓</span><span class="cur">20</span><span>30</span></span> gamme : phase faite, à planifier, à venir · <b>OP1 → OP2</b> : même pièce sur les 2 palettes</p>
+    <div id="autobar" class="autobar"></div><div id="chgs"></div>
+    <div class="board" id="board"></div>
+    <div style="margin-top:10px"><button class="small" id="auto" type="button">Revenir à la répartition automatique</button> <span class="hint" id="manInfo"></span></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0">
+    <button class="primary" id="publish" type="button">Diffuser le plan</button>
+    <span class="hint" id="pubInfo">Le plan diffusé pré-remplit l'OF prévu sur l'écran de saisie des arrêts.</span>
+  </div>
+  <div class="grid two">
+    <div class="card"><h3>À faire avant 16 h</h3><div id="alerts"></div></div>
+    <div class="card" id="missCard">
+      <h3>Ce qui manque pour un plan juste</h3>
+      <div id="miss"></div>
+    </div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Charge par machine et par équipe</h3>
@@ -233,20 +253,9 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="tl" id="tl"></div>
   </div>
   <div class="grid two">
-    <div class="card"><h3>À faire avant 16 h</h3><div id="alerts"></div></div>
     <div class="card"><h3>Arrêts saisis à l'atelier (7 jours)</h3><div id="stops"></div></div>
   </div>
-  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0">
-    <button class="primary" id="publish" type="button">Diffuser le plan</button>
-    <span class="hint" id="pubInfo">Le plan diffusé pré-remplit l'OF prévu sur l'écran de saisie des arrêts.</span>
-  </div>
-  <div class="card" style="margin-top:4px">
-    <h3>Répartition des OF par machine</h3>
-    <p class="hint" style="margin-top:-4px">Glisser un OF vers une autre machine possible pour cette pièce (les autres sont grisées), ou le déposer sur un autre OF pour le placer avant. Sur téléphone : le menu et les flèches de chaque OF. Sur les centres à 2 palettes, chaque palette a sa file ; une pièce usinée en OP1 puis OP2 sur la même machine occupe les deux. Sous chaque OF, sa gamme : ✓ phase faite, ◐ en cours, en bleu la phase à planifier. Un retard sur une machine (arrêt, OF en cours qui déborde) se saisit en haut de sa colonne : le plan se réorganise tout seul pour tenir les besoins.</p>
-    <div id="autobar" class="autobar"></div><div id="chgs"></div>
-    <div class="board" id="board"></div>
-    <div style="margin-top:10px"><button class="small" id="auto" type="button">Revenir à la répartition automatique</button> <span class="hint" id="manInfo"></span></div>
-  </div>
+  <h3 class="dethd">Détail par machine</h3>
   <div id="detail"></div>
 </section>
 
@@ -518,8 +527,8 @@ function render(recalc){
   $('manInfo').textContent=nMan?'Les OF déplacés à la main restent épinglés ; le reste suit le calcul automatique.':'';
   // detail per machine
   $('detail').innerHTML=MACH.map((m,i)=>{const r=P.res[i];if(!r.rows.length)return '';
-    return `<div class="card" style="margin-top:12px"><h3>${m.n} <span class="hint">· ${m.t}${m.pal===2?' · 2 palettes, outils dédiés par palette':''}</span></h3><div class="tablebox" style="border:0"><table class="cards"><thead><tr><th>#</th><th>OF</th><th>Pièce · phase</th><th>Qté</th><th>Réglage</th><th>Usinage</th><th>Contrôle 3D</th>${m.pal===2?'<th>Palette</th>':''}<th>Opérateur</th></tr></thead><tbody>`+
-      r.rows.map((x,k)=>`<tr><td class="num" data-label="Ordre">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finit J+2</span>':''}</td><td data-label="Pièce">${x.o.p} ${x.P.n} · ph. ${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">niv. ${LV(x.o)}</span></td><td class="num" data-label="Qté">${x.o.q}</td><td data-label="Réglage">${x.setNote}${x.setNote==='réglage'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Usinage">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Palette">${x.pal===0?'1 (OP1) + 2 (OP2)':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="Opérateur">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></div>`}).join('');
+    return `<details class="card det"><summary><b>${m.n}</b> <span class="hint">· ${m.t}${m.pal===2?' · 2 palettes, outils dédiés par palette':''} · ${r.rows.length} OF · ${h1(r.used)} h</span></summary><div class="tablebox" style="border:0"><table class="cards"><thead><tr><th>#</th><th>OF</th><th>Pièce · phase</th><th>Qté</th><th>Réglage</th><th>Usinage</th><th>Contrôle 3D</th>${m.pal===2?'<th>Palette</th>':''}<th>Opérateur</th></tr></thead><tbody>`+
+      r.rows.map((x,k)=>`<tr><td class="num" data-label="Ordre">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finit J+2</span>':''}</td><td data-label="Pièce">${x.o.p} ${x.P.n} · ph. ${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">niv. ${LV(x.o)}</span></td><td class="num" data-label="Qté">${x.o.q}</td><td data-label="Réglage">${x.setNote}${x.setNote==='réglage'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Usinage">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Palette">${x.pal===0?'1 (OP1) + 2 (OP2)':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="Opérateur">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></details>`}).join('');
   // OF table
   const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
   $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr><td class="main" data-label="">${o.of}</td><td data-label="Pièce">${o.p} ${PARTS[o.p].n}</td><td data-label="Phase">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="Qté">${o.q}</td><td class="mono" data-label="Besoin">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="Complexité"><select class="small" data-ofl="${o.of}" aria-label="Niveau requis pour ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Niveau ${n}${n===PARTS[o.p].lv?' (pièce)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="Entré le">${fmtD(dSub(o.ent||0))}</td><td data-label="Phase préc.">${ck(o,'prev')}</td><td data-label="Programme">${ck(o,'prog')}</td><td data-label="Outils">${ck(o,'tools')}</td><td data-label="Matière">${ck(o,'mat')}</td><td data-label="État">${b.length?`<span class="chip bad">Bloqué</span>`:`<span class="chip ok">Prêt</span>`}</td></tr>`}).join('');
@@ -576,7 +585,8 @@ function importRows(rows){if(!rows.length)throw new Error('Fichier vide');
   let hi=rows.findIndex(r=>r.some(c=>colOf(c)==='of')&&r.some(c=>colOf(c)==='p'));if(hi<0)throw new Error('Colonnes « OF » et « Pièce » (ou « Article ») introuvables');
   const map=rows[hi].map(colOf);const ofs=[];let skipped=0,added=0;
   rows.slice(hi+1).forEach(r=>{const g={};map.forEach((f,j)=>{if(f&&g[f]==null)g[f]=r[j]});
-    const of=String(g.of||'').trim(),code=String(g.p||'').trim(),q=num(g.q);if(!of||!code||!(q>0)){if(r.some(c=>String(c).trim()))skipped++;return}
+    const clean=v=>String(v==null?'':v).replace(/[<>"'&`]/g,'').trim().slice(0,60); // imported text is shown in the page: keep it plain
+    const of=clean(g.of),code=clean(g.p),q=num(g.q);g.n=g.n?clean(g.n):g.n;g.ph=g.ph!=null?clean(g.ph):g.ph;if(!of||!code||!(q>0)){if(r.some(c=>String(c).trim()))skipped++;return}
     const ms=machinesOf(g.m);let pt=PARTS[code];
     if(!pt){const est=[];if(!(num(g.tp)>=0))est.push('tp');if(!(num(g.tu)>0))est.push('tu');if(!(num(g.c3)>=0))est.push('c3');if(![1,2,3].includes(num(g.lv)))est.push('lv');if(!ms.length)est.push('m');
       pt=PARTS[code]={n:String(g.n||code),m:ms.length?ms:MACH.map((x,i)=>i),tp:num(g.tp)>=0?num(g.tp):1,tu:num(g.tu)>0?num(g.tu):0.5,c3:num(g.c3)>=0?num(g.c3):0.2,lv:[1,2,3].includes(num(g.lv))?num(g.lv):1,est};added++}

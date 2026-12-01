@@ -179,6 +179,11 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 .calcbar.dirty button{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}}
 @media (prefers-reduced-motion:reduce){.calcbar.dirty button{animation:none}}
+.how{margin:-4px 0 12px;font-size:14px;color:var(--muted)}.how summary{cursor:pointer;color:var(--accent);font-weight:600}.how p{margin:6px 0 0;max-width:72ch}
+.keyline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:-4px 0 10px}.keyline .route{margin:0}
+.dethd{margin:24px 0 4px;font-size:15px}
+.det{margin-top:8px;padding-block:10px}.det summary{cursor:pointer}.det[open] summary{margin-bottom:8px}
+@media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi:last-child{grid-column:1/-1}}
 .prio{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}.prio select{max-width:100%}.prio .hint{flex-basis:100%}
 </style>
 </head>
@@ -202,15 +207,15 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <a href="#regles">Rules</a>
     </nav>
   </div>
-  <div class="calcbar" id="calcbar"><div class="wrap"><span class="calcst" id="calcSt"></span><button type="button" id="recalc">↻ Recalculate plan</button></div></div>
+  <div class="calcbar" id="calcbar"><div class="wrap"><span class="calcst" id="calcSt" aria-live="polite"></span><button type="button" id="recalc">↻ Recalculate plan</button></div></div>
 </header>
 <main class="wrap">
 <p class="netnote"><b>Online demo.</b> At the customer's site, the tool is installed on their own network (server or shop-floor PC): work orders come from the ERP, stops from the shop-floor log, and no data leaves the company.</p>
 
 <section id="v-plan">
   <h2>Plan for <span id="dPlan"></span>, to share at 4 pm</h2>
-  <p class="lead">The plan is calculated automatically from the data, with no typing. After a change (orders, parts, skills, rules), the « Recalculate plan » button at the top updates it. It takes into account: ready orders only, sorted by the priority order chosen below, identical orders chained, setup prepared on the other pallet, long and short cycles paired when one operator runs 2 machines, qualified operators, 3D inspection time, and a margin kept for last-minute R0 orders.</p>
-  <div class="prio"><label for="rPri"><b>Priority order</b></label><select id="rPri">
+  <p class="lead">The plan calculates itself from the orders, parts, skills and rules. The planner checks it, adjusts if needed and shares it.</p>
+  <details class="how"><summary>How the plan is calculated</summary><p>Ready orders only, sorted by the priority order chosen below, identical orders chained, setup prepared on the other pallet, long and short cycles paired when one operator runs 2 machines, qualified operators, 3D inspection time counted, a margin kept for last-minute R0 orders. After a change (orders, parts, skills, rules), the « Recalculate plan » button at the top updates it.</p></details>  <div class="prio"><label for="rPri"><b>Priority order</b></label><select id="rPri">
     <option value="r0late">R0, then days late (latest first), then WA, then FIFO</option>
     <option value="r0wa-due">R0, then WA, then due date, then FIFO</option>
     <option value="r0wa-fifo">R0, then WA, then FIFO (first in, first out)</option>
@@ -223,9 +228,24 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <li><b>Adjust, then share</b><span>Drag orders between machines if needed, then « Share the plan » before 4 pm.</span></li>
   </ol>
   <div class="grid kpis" id="kpis"></div>
-  <div class="card" style="margin-top:16px" id="missCard">
-    <h3>What is missing for an accurate plan</h3>
-    <div id="miss"></div>
+  <div class="card" style="margin-top:16px">
+    <h3>Orders by machine</h3>
+    <p class="hint" style="margin-top:-4px">Drag an order to another possible machine (the others are greyed out) or onto another order to place it before; on a phone, use the menu and arrows. A delay (stop, order running over) is entered at the top of the column: the plan reorganises itself.</p>
+    <p class="keyline"><span class="route"><span class="done">10 ✓</span><span class="cur">20</span><span>30</span></span> routing: phase done, to plan, to come · <b>OP1 → OP2</b>: same part on both pallets</p>
+    <div id="autobar" class="autobar"></div><div id="chgs"></div>
+    <div class="board" id="board"></div>
+    <div style="margin-top:10px"><button class="small" id="auto" type="button">Back to automatic allocation</button> <span class="hint" id="manInfo"></span></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0">
+    <button class="primary" id="publish" type="button">Share the plan</button>
+    <span class="hint" id="pubInfo">The shared plan pre-fills the planned order on the stop log screen.</span>
+  </div>
+  <div class="grid two">
+    <div class="card"><h3>To do before 4 pm</h3><div id="alerts"></div></div>
+    <div class="card" id="missCard">
+      <h3>What is missing for an accurate plan</h3>
+      <div id="miss"></div>
+    </div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Load by machine and shift</h3>
@@ -233,20 +253,9 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="tl" id="tl"></div>
   </div>
   <div class="grid two">
-    <div class="card"><h3>To do before 4 pm</h3><div id="alerts"></div></div>
     <div class="card"><h3>Stops logged on the shop floor (7 days)</h3><div id="stops"></div></div>
   </div>
-  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0">
-    <button class="primary" id="publish" type="button">Share the plan</button>
-    <span class="hint" id="pubInfo">The shared plan pre-fills the planned order on the stop log screen.</span>
-  </div>
-  <div class="card" style="margin-top:4px">
-    <h3>Orders by machine</h3>
-    <p class="hint" style="margin-top:-4px">Drag an order to another machine that can run this part (the others are greyed out), or drop it on another order to place it before. On a phone: each order's menu and arrows. On 2-pallet centres, each pallet has its own queue; a part machined in OP1 then OP2 on the same machine uses both. Under each order, its routing: ✓ phase done, ◐ in progress, in blue the phase to plan. A delay on a machine (stop, current order running over) is entered at the top of its column: the plan reorganises itself to meet the due dates.</p>
-    <div id="autobar" class="autobar"></div><div id="chgs"></div>
-    <div class="board" id="board"></div>
-    <div style="margin-top:10px"><button class="small" id="auto" type="button">Back to automatic allocation</button> <span class="hint" id="manInfo"></span></div>
-  </div>
+  <h3 class="dethd">Detail by machine</h3>
   <div id="detail"></div>
 </section>
 
@@ -518,8 +527,8 @@ function render(recalc){
   $('manInfo').textContent=nMan?'Orders moved by hand stay pinned; the rest follows the automatic calculation.':'';
   // detail per machine
   $('detail').innerHTML=MACH.map((m,i)=>{const r=P.res[i];if(!r.rows.length)return '';
-    return `<div class="card" style="margin-top:12px"><h3>${m.n} <span class="hint">· ${m.t}${m.pal===2?' · 2 pallets, tools dedicated per pallet':''}</span></h3><div class="tablebox" style="border:0"><table class="cards"><thead><tr><th>#</th><th>Order</th><th>Part · phase</th><th>Qty</th><th>Setup</th><th>Machining</th><th>3D inspection</th>${m.pal===2?'<th>Pallet</th>':''}<th>Operator</th></tr></thead><tbody>`+
-      r.rows.map((x,k)=>`<tr><td class="num" data-label="Order">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finishes D+2</span>':''}</td><td data-label="Part">${x.o.p} ${x.P.n} · ph. ${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">lvl ${LV(x.o)}</span></td><td class="num" data-label="Qty">${x.o.q}</td><td data-label="Setup">${x.setNote}${x.setNote==='setup'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Machining">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="3D inspection">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Pallet">${x.pal===0?'1 (OP1) + 2 (OP2)':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="Operator">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></div>`}).join('');
+    return `<details class="card det"><summary><b>${m.n}</b> <span class="hint">· ${m.t}${m.pal===2?' · 2 pallets, tools dedicated per pallet':''} · ${r.rows.length} orders · ${h1(r.used)} h</span></summary><div class="tablebox" style="border:0"><table class="cards"><thead><tr><th>#</th><th>Order</th><th>Part · phase</th><th>Qty</th><th>Setup</th><th>Machining</th><th>3D inspection</th>${m.pal===2?'<th>Pallet</th>':''}<th>Operator</th></tr></thead><tbody>`+
+      r.rows.map((x,k)=>`<tr><td class="num" data-label="Order">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finishes D+2</span>':''}</td><td data-label="Part">${x.o.p} ${x.P.n} · ph. ${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">lvl ${LV(x.o)}</span></td><td class="num" data-label="Qty">${x.o.q}</td><td data-label="Setup">${x.setNote}${x.setNote==='setup'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Machining">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="3D inspection">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Pallet">${x.pal===0?'1 (OP1) + 2 (OP2)':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="Operator">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></details>`}).join('');
   // OF table
   const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
   $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr><td class="main" data-label="">${o.of}</td><td data-label="Part">${o.p} ${PARTS[o.p].n}</td><td data-label="Phase">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="Qty">${o.q}</td><td class="mono" data-label="Due">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="Complexity"><select class="small" data-ofl="${o.of}" aria-label="Required level for ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Level ${n}${n===PARTS[o.p].lv?' (part)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="Entered">${fmtD(dSub(o.ent||0))}</td><td data-label="Prev. phase">${ck(o,'prev')}</td><td data-label="Program">${ck(o,'prog')}</td><td data-label="Tools">${ck(o,'tools')}</td><td data-label="Material">${ck(o,'mat')}</td><td data-label="Status">${b.length?`<span class="chip bad">Blocked</span>`:`<span class="chip ok">Ready</span>`}</td></tr>`}).join('');
@@ -576,7 +585,8 @@ function importRows(rows){if(!rows.length)throw new Error('Empty file');
   let hi=rows.findIndex(r=>r.some(c=>colOf(c)==='of')&&r.some(c=>colOf(c)==='p'));if(hi<0)throw new Error('Columns « Order » (or « OF ») and « Part » not found');
   const map=rows[hi].map(colOf);const ofs=[];let skipped=0,added=0;
   rows.slice(hi+1).forEach(r=>{const g={};map.forEach((f,j)=>{if(f&&g[f]==null)g[f]=r[j]});
-    const of=String(g.of||'').trim(),code=String(g.p||'').trim(),q=num(g.q);if(!of||!code||!(q>0)){if(r.some(c=>String(c).trim()))skipped++;return}
+    const clean=v=>String(v==null?'':v).replace(/[<>"'&`]/g,'').trim().slice(0,60); // imported text is shown in the page: keep it plain
+    const of=clean(g.of),code=clean(g.p),q=num(g.q);g.n=g.n?clean(g.n):g.n;g.ph=g.ph!=null?clean(g.ph):g.ph;if(!of||!code||!(q>0)){if(r.some(c=>String(c).trim()))skipped++;return}
     const ms=machinesOf(g.m);let pt=PARTS[code];
     if(!pt){const est=[];if(!(num(g.tp)>=0))est.push('tp');if(!(num(g.tu)>0))est.push('tu');if(!(num(g.c3)>=0))est.push('c3');if(![1,2,3].includes(num(g.lv)))est.push('lv');if(!ms.length)est.push('m');
       pt=PARTS[code]={n:String(g.n||code),m:ms.length?ms:MACH.map((x,i)=>i),tp:num(g.tp)>=0?num(g.tp):1,tu:num(g.tu)>0?num(g.tu):0.5,c3:num(g.c3)>=0?num(g.c3):0.2,lv:[1,2,3].includes(num(g.lv))?num(g.lv):1,est};added++}

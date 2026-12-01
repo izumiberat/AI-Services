@@ -179,6 +179,11 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 .calcbar.dirty button{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}}
 @media (prefers-reduced-motion:reduce){.calcbar.dirty button{animation:none}}
+.how{margin:-4px 0 12px;font-size:14px;color:var(--muted)}.how summary{cursor:pointer;color:var(--accent);font-weight:600}.how p{margin:6px 0 0;max-width:72ch}
+.keyline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:-4px 0 10px}.keyline .route{margin:0}
+.dethd{margin:24px 0 4px;font-size:15px}
+.det{margin-top:8px;padding-block:10px}.det summary{cursor:pointer}.det[open] summary{margin-bottom:8px}
+@media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi:last-child{grid-column:1/-1}}
 .prio{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}.prio select{max-width:100%}.prio .hint{flex-basis:100%}
 </style>
 </head>
@@ -202,15 +207,15 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <a href="#regles">ルール</a>
     </nav>
   </div>
-  <div class="calcbar" id="calcbar"><div class="wrap"><span class="calcst" id="calcSt"></span><button type="button" id="recalc">↻ 計画を再計算</button></div></div>
+  <div class="calcbar" id="calcbar"><div class="wrap"><span class="calcst" id="calcSt" aria-live="polite"></span><button type="button" id="recalc">↻ 計画を再計算</button></div></div>
 </header>
 <main class="wrap">
 <p class="netnote"><b>オンラインデモです。</b>実際には顧客の社内ネットワーク（サーバーまたは工場のPC）に設置します。OFはERPから、停止は現場の記録から取り込み、データは社外に出ません。</p>
 
 <section id="v-plan">
   <h2><span id="dPlan"></span>の計画（16時に配布）</h2>
-  <p class="lead">計画はデータから自動で計算され、手入力は不要です。OF・部品・スキル・ルールを変更したら、上の「計画を再計算」ボタンで更新します。考慮する点：準備済みのOFのみ、下で選んだ優先順位で並べる、同一OFは連続加工、もう一方のパレットで段取り、1人で2台持つ場合は長サイクルと短サイクルを組み合わせ、有資格の作業者、三次元測定時間、直前のR0用の余裕。</p>
-  <div class="prio"><label for="rPri"><b>優先順位</b></label><select id="rPri">
+  <p class="lead">計画はOF・部品・スキル・ルールから自動で計算されます。計画担当者は確認し、必要なら調整して配布します。</p>
+  <details class="how"><summary>計画の計算方法</summary><p>準備済みのOFのみ、下で選んだ優先順位で並べる、同一OFは連続加工、もう一方のパレットで段取り、1人で2台持つ場合は長サイクルと短サイクルを組み合わせ、有資格の作業者、三次元測定時間、直前のR0用の余裕。OF・部品・スキル・ルールを変更したら、上の「計画を再計算」ボタンで更新します。</p></details>  <div class="prio"><label for="rPri"><b>優先順位</b></label><select id="rPri">
     <option value="r0late">R0 → 遅れ日数（遅れの大きい順）→ WA → FIFO</option>
     <option value="r0wa-due">R0 → WA → 納期 → FIFO</option>
     <option value="r0wa-fifo">R0 → WA → FIFO（先入れ先出し）</option>
@@ -223,9 +228,24 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <li><b>調整して配布</b><span>必要ならOFを別の機械へドラッグし、16時までに「計画を配布」。</span></li>
   </ol>
   <div class="grid kpis" id="kpis"></div>
-  <div class="card" style="margin-top:16px" id="missCard">
-    <h3>正確な計画に不足している情報</h3>
-    <div id="miss"></div>
+  <div class="card" style="margin-top:16px">
+    <h3>機械別のOF割り当て</h3>
+    <p class="hint" style="margin-top:-4px">OFを加工可能な別の機械へ（不可はグレー表示）、または別のOFの上へドラッグするとその前に入ります。スマホではメニューと矢印を使います。遅れ（停止、OFの超過）は列の上で入力すると、計画が自動で組み直されます。</p>
+    <p class="keyline"><span class="route"><span class="done">10 ✓</span><span class="cur">20</span><span>30</span></span> 工程表：完了、計画対象、今後 · <b>OP1 → OP2</b>：同じ部品を2つのパレットで</p>
+    <div id="autobar" class="autobar"></div><div id="chgs"></div>
+    <div class="board" id="board"></div>
+    <div style="margin-top:10px"><button class="small" id="auto" type="button">自動割り当てに戻す</button> <span class="hint" id="manInfo"></span></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0">
+    <button class="primary" id="publish" type="button">計画を配布</button>
+    <span class="hint" id="pubInfo">配布した計画は、停止記録画面の予定OFに自動入力されます。</span>
+  </div>
+  <div class="grid two">
+    <div class="card"><h3>16時までにやること</h3><div id="alerts"></div></div>
+    <div class="card" id="missCard">
+      <h3>正確な計画に不足している情報</h3>
+      <div id="miss"></div>
+    </div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>機械・シフト別の負荷</h3>
@@ -233,20 +253,9 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="tl" id="tl"></div>
   </div>
   <div class="grid two">
-    <div class="card"><h3>16時までにやること</h3><div id="alerts"></div></div>
     <div class="card"><h3>現場で記録された停止（7日間）</h3><div id="stops"></div></div>
   </div>
-  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0">
-    <button class="primary" id="publish" type="button">計画を配布</button>
-    <span class="hint" id="pubInfo">配布した計画は、停止記録画面の予定OFに自動入力されます。</span>
-  </div>
-  <div class="card" style="margin-top:4px">
-    <h3>機械別のOF割り当て</h3>
-    <p class="hint" style="margin-top:-4px">OFを、この部品を加工できる別の機械へドラッグします（不可の機械はグレー表示）。別のOFの上に置くとその前に入ります。スマホでは各OFのメニューと矢印を使います。2パレットのマシニングセンタはパレットごとに列があり、同じ機械でOP1→OP2を行う部品は両方を使います。各OFの下に工程表：✓ 完了、◐ 進行中、青が計画する工程。機械の遅れ（停止、現行OFの超過）は列の上で入力すると、納期を守るよう計画が自動で組み直されます。</p>
-    <div id="autobar" class="autobar"></div><div id="chgs"></div>
-    <div class="board" id="board"></div>
-    <div style="margin-top:10px"><button class="small" id="auto" type="button">自動割り当てに戻す</button> <span class="hint" id="manInfo"></span></div>
-  </div>
+  <h3 class="dethd">機械別の詳細</h3>
   <div id="detail"></div>
 </section>
 
@@ -518,8 +527,8 @@ function render(recalc){
   $('manInfo').textContent=nMan?'手動で移動したOFは固定され、それ以外は自動計算に従います。':'';
   // detail per machine
   $('detail').innerHTML=MACH.map((m,i)=>{const r=P.res[i];if(!r.rows.length)return '';
-    return `<div class="card" style="margin-top:12px"><h3>${m.n} <span class="hint">· ${m.t}${m.pal===2?' · 2パレット、パレットごとの専用工具':''}</span></h3><div class="tablebox" style="border:0"><table class="cards"><thead><tr><th>#</th><th>OF</th><th>部品 · 工程</th><th>数量</th><th>段取り</th><th>加工</th><th>三次元測定</th>${m.pal===2?'<th>パレット</th>':''}<th>作業者</th></tr></thead><tbody>`+
-      r.rows.map((x,k)=>`<tr><td class="num" data-label="順番">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">翌々日に完了</span>':''}</td><td data-label="部品">${x.o.p} ${x.P.n} · 工程${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">Lv${LV(x.o)}</span></td><td class="num" data-label="数量">${x.o.q}</td><td data-label="段取り">${x.setNote}${x.setNote==='段取り'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="加工">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="三次元測定">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="パレット">${x.pal===0?'1（OP1）+ 2（OP2）':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="作業者">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></div>`}).join('');
+    return `<details class="card det"><summary><b>${m.n}</b> <span class="hint">· ${m.t}${m.pal===2?' · 2パレット、パレットごとの専用工具':''} · OF ${r.rows.length}件 · ${h1(r.used)} h</span></summary><div class="tablebox" style="border:0"><table class="cards"><thead><tr><th>#</th><th>OF</th><th>部品 · 工程</th><th>数量</th><th>段取り</th><th>加工</th><th>三次元測定</th>${m.pal===2?'<th>パレット</th>':''}<th>作業者</th></tr></thead><tbody>`+
+      r.rows.map((x,k)=>`<tr><td class="num" data-label="順番">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">翌々日に完了</span>':''}</td><td data-label="部品">${x.o.p} ${x.P.n} · 工程${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">Lv${LV(x.o)}</span></td><td class="num" data-label="数量">${x.o.q}</td><td data-label="段取り">${x.setNote}${x.setNote==='段取り'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="加工">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="三次元測定">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="パレット">${x.pal===0?'1（OP1）+ 2（OP2）':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="作業者">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></details>`}).join('');
   // OF table
   const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
   $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr><td class="main" data-label="">${o.of}</td><td data-label="部品">${o.p} ${PARTS[o.p].n}</td><td data-label="工程">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="数量">${o.q}</td><td class="mono" data-label="納期">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="難易度"><select class="small" data-ofl="${o.of}" aria-label="${o.of}の必要レベル">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>レベル${n}${n===PARTS[o.p].lv?'（部品）':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="受付日">${fmtD(dSub(o.ent||0))}</td><td data-label="前工程">${ck(o,'prev')}</td><td data-label="プログラム">${ck(o,'prog')}</td><td data-label="工具">${ck(o,'tools')}</td><td data-label="材料">${ck(o,'mat')}</td><td data-label="状態">${b.length?`<span class="chip bad">未準備</span>`:`<span class="chip ok">準備済み</span>`}</td></tr>`}).join('');
@@ -576,7 +585,8 @@ function importRows(rows){if(!rows.length)throw new Error('ファイルが空で
   let hi=rows.findIndex(r=>r.some(c=>colOf(c)==='of')&&r.some(c=>colOf(c)==='p'));if(hi<0)throw new Error('「OF」と「Part」（または「Pièce」）の列が見つかりません');
   const map=rows[hi].map(colOf);const ofs=[];let skipped=0,added=0;
   rows.slice(hi+1).forEach(r=>{const g={};map.forEach((f,j)=>{if(f&&g[f]==null)g[f]=r[j]});
-    const of=String(g.of||'').trim(),code=String(g.p||'').trim(),q=num(g.q);if(!of||!code||!(q>0)){if(r.some(c=>String(c).trim()))skipped++;return}
+    const clean=v=>String(v==null?'':v).replace(/[<>"'&`]/g,'').trim().slice(0,60); // imported text is shown in the page: keep it plain
+    const of=clean(g.of),code=clean(g.p),q=num(g.q);g.n=g.n?clean(g.n):g.n;g.ph=g.ph!=null?clean(g.ph):g.ph;if(!of||!code||!(q>0)){if(r.some(c=>String(c).trim()))skipped++;return}
     const ms=machinesOf(g.m);let pt=PARTS[code];
     if(!pt){const est=[];if(!(num(g.tp)>=0))est.push('tp');if(!(num(g.tu)>0))est.push('tu');if(!(num(g.c3)>=0))est.push('c3');if(![1,2,3].includes(num(g.lv)))est.push('lv');if(!ms.length)est.push('m');
       pt=PARTS[code]={n:String(g.n||code),m:ms.length?ms:MACH.map((x,i)=>i),tp:num(g.tp)>=0?num(g.tp):1,tu:num(g.tu)>0?num(g.tu):0.5,c3:num(g.c3)>=0?num(g.c3):0.2,lv:[1,2,3].includes(num(g.lv))?num(g.lv):1,est};added++}

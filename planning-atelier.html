@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planning J+1 · maquette IzuTech</title>
+<meta name="description" content="Maquette sur données fictives : planning du lendemain pour toutes les machines de l'atelier (OF prêts, priorités R0, enchaînement, 2 palettes, compétences, contrôle 3D), relié à la saisie des arrêts.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://izutech.fr/planning-atelier.html">
+<link rel="icon" href="photo/IzuTech-logo.ico">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky header with tabs; one view at a time; andon colours (green / amber / red) carry state */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --muted:#5b6876; --line:#d9dfe5; --soft:#e8edf2;
+  --accent:#1f5f8b; --accent-ink:#ffffff;
+  --ok:#2e7d4f; --ok-bg:#e3f2e8; --warn:#a86400; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --panel:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3541; --soft:#202a35;
+  --accent:#5aa3d6; --accent-ink:#0b1117;
+  --ok:#6cc58f; --ok-bg:#16301f; --warn:#f0b35a; --warn-bg:#352812; --bad:#f08a80; --bad-bg:#3a1b19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --panel:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3541; --soft:#202a35;
+  --accent:#5aa3d6; --accent-ink:#0b1117;
+  --ok:#6cc58f; --ok-bg:#16301f; --warn:#f0b35a; --warn-bg:#352812; --bad:#f08a80; --bad-bg:#3a1b19; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:12px 6px}
+h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
+.demo{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);padding:3px 8px;border-radius:4px}
+.back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}
+.today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+nav a{flex:none;padding:9px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav .count{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:10px;font-size:12px;background:var(--bad-bg);color:var(--bad);text-align:center}
+main{padding-block:20px 48px}
+section[hidden]{display:none}
+h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.kpi .n{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi.bad .n{color:var(--bad)} .kpi.warn .n{color:var(--warn)} .kpi.ok .n{color:var(--ok)}
+.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card h3{font-size:15px;margin:0 0 10px}
+.bar{display:grid;grid-template-columns:150px 1fr 56px;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bar .track{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent)}
+.bar .fill.none{background:var(--bad)}
+.bar .v{font-family:var(--mono);font-size:13px;text-align:right}
+.esc{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.esc:first-of-type{border-top:0}
+.lvl{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.lvl.l1{background:var(--warn-bg);color:var(--warn)} .lvl.l2{background:var(--soft);color:var(--accent)} .lvl.l3{background:var(--bad-bg);color:var(--bad)}
+.esc .t{min-width:0} .esc .s{color:var(--muted);font-size:13px} .esc a{color:var(--accent)}
+.tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;background:var(--soft)}
+tr:last-child td{border-bottom:0}
+td.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.n{background:var(--soft);color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.small{padding:4px 9px;font-size:13px}
+select.small{padding:4px 6px;font-size:13px;max-width:100%}
+/* operator entry (tablet) */
+.entry{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.entry{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.step{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
+.pick{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.pick button{padding:16px 10px;font-size:16px;font-weight:600;text-align:center;min-height:58px}
+.pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.times{display:flex;flex-wrap:wrap;gap:12px}
+label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+ul.fb{margin:6px 0 0;padding-left:18px;font-size:14px}ul.fb li{margin:4px 0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
+input[type="time"]{font-family:var(--mono);font-size:18px}
+textarea{width:100%;min-height:60px;resize:vertical}
+.hint{font-size:13px;color:var(--muted)}
+.toast{margin-top:10px;font-size:14px;color:var(--ok);min-height:20px}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}
+.rules{display:grid;gap:12px}
+.rule{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.rule input{width:76px;font-family:var(--mono);text-align:right}
+.rule .who{margin-left:auto}
+.note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
+@media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
+@media (max-width:640px){
+  table.cards thead{display:none}
+  table.cards,table.cards tbody,table.cards tr,table.cards td{display:block;width:100%}
+  table.cards tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.cards tr:last-child{border-bottom:0}
+  table.cards td{border:0;padding:3px 0;display:flex;gap:10px;align-items:baseline}
+  table.cards td::before{content:attr(data-label);font-family:var(--sans);flex:none;width:92px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  table.cards td.main{font-weight:600;font-size:15px}
+  table.cards td.main::before{display:none}
+  table.cards td:empty{display:none}
+}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
+
+.netnote{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;font-size:14px;margin:0 0 18px;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-bottom:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:10px;border-radius:2px}
+.tl{overflow-x:auto}
+.tlh,.tlr{display:grid;grid-template-columns:150px repeat(3,minmax(150px,1fr));gap:8px;min-width:640px}
+.tlh span{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.tlh small{display:block;text-transform:none;letter-spacing:0;font-weight:400}
+.tlr{padding:8px 0;border-top:1px solid var(--line)}
+.tlm b{display:block;font-size:14px}.tlm small{color:var(--muted);font-size:12px}
+.cell .op{font-size:12px;color:var(--ink);margin-bottom:4px}.cell .op.none{color:var(--bad)}
+.bar8{display:flex;height:18px;background:var(--soft);border-radius:3px;overflow:hidden}
+.sg{display:block;height:100%;border-right:1px solid var(--panel)}
+.sg.set,.sw.set{background:#8a96a3}.sg.L,.sw.L{background:var(--accent)}.sg.M,.sw.M{background:#4f9a8f}.sg.C,.sw.C{background:#9cc25a}
+.sg.ctl,.sw.ctl{background:repeating-linear-gradient(45deg,var(--warn) 0 3px,var(--warn-bg) 3px 6px)}
+.sg.r0,.sw.r0{background:repeating-linear-gradient(-45deg,var(--line) 0 2px,transparent 2px 6px)}
+select.lv0{color:var(--muted)}select.lv3{font-weight:700}
+input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>Planning J+1</h1>
+      <span class="demo">Maquette · données fictives</span>
+      <a class="back" href="demo.html">← Démos IzuTech</a>
+      <a class="back" href="suivi-atelier.html#arret">Saisie des arrêts →</a>
+      <button class="small" id="reset" type="button">Revenir aux exemples</button>
+      <span class="today" id="today"></span>
+    </div>
+    <nav aria-label="Vues">
+      <a href="#plan">Plan J+1</a>
+      <a href="#of">OF à planifier <span class="count" id="nBlk"></span></a>
+      <a href="#competences">Compétences</a>
+      <a href="#pieces">Pièces</a>
+      <a href="#regles">Règles</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+<p class="netnote"><b>Démonstration en ligne.</b> Chez le client, l'outil est installé sur son propre réseau (serveur ou PC de l'atelier) : les OF viennent de l'ERP, les arrêts de la saisie atelier, et aucune donnée ne sort de l'entreprise.</p>
+
+<section id="v-plan">
+  <h2>Plan du <span id="dPlan"></span>, à diffuser à 16 h</h2>
+  <p class="lead">Le plan est recalculé à chaque changement : OF prêts seulement, R0 d'abord, OF identiques enchaînés, réglage préparé sur l'autre palette, cycles longs et courts associés quand un opérateur tient 2 machines, opérateurs qualifiés, temps de contrôle 3D compté, marge gardée pour les R0 de dernière minute.</p>
+  <div class="grid kpis" id="kpis"></div>
+  <div class="card" style="margin-top:16px">
+    <h3>Charge par machine et par équipe</h3>
+    <div class="legend"><span><i class="sw set"></i>Réglage machine arrêtée</span><span><i class="sw L"></i>Usinage cycle long</span><span><i class="sw M"></i>Cycle moyen</span><span><i class="sw C"></i>Cycle court</span><span><i class="sw ctl"></i>Contrôle 3D</span><span><i class="sw r0"></i>Marge R0</span></div>
+    <div class="tl" id="tl"></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h3>À faire avant 16 h</h3><div id="alerts"></div></div>
+    <div class="card"><h3>Arrêts saisis à l'atelier (7 jours)</h3><div id="stops"></div></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0">
+    <button class="primary" id="publish" type="button">Diffuser le plan</button>
+    <span class="hint" id="pubInfo">Le plan diffusé pré-remplit l'OF prévu sur l'écran de saisie des arrêts.</span>
+  </div>
+  <div id="detail"></div>
+</section>
+
+<section id="v-of" hidden>
+  <h2>OF à planifier</h2>
+  <p class="lead">Un OF n'entre dans le plan que s'il est prêt : phase précédente entièrement terminée (règle qualité), programme validé, outils et matière disponibles. Cocher ou décocher pour voir le plan changer.</p>
+  <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>Pièce</th><th>Phase</th><th>Qté</th><th>Besoin</th><th>R0</th><th>Phase préc. finie</th><th>Programme</th><th>Outils</th><th>Matière</th><th>État</th></tr></thead><tbody id="ofRows"></tbody></table></div>
+</section>
+
+<section id="v-competences" hidden>
+  <h2>Compétences par machine</h2>
+  <p class="lead">Niveau 0 à 3 par opérateur et par machine (0 = non formé, 3 = autonome sur toutes les pièces). Chaque pièce demande un niveau minimum : un opérateur n'est planifié que sur les pièces qu'il sait faire.</p>
+  <div class="tablebox"><table><thead id="skHead"></thead><tbody id="skRows"></tbody></table></div>
+</section>
+
+<section id="v-pieces" hidden>
+  <h2>Pièces</h2>
+  <p class="lead">Données par pièce et par phase, reprises de l'ERP : réglage par OF (TP), usinage par pièce (TU), temps de contrôle 3D par lot, niveau requis et machines possibles.</p>
+  <div class="tablebox"><table class="cards"><thead><tr><th>Pièce</th><th>Désignation</th><th>Machines</th><th>Réglage TP (h)</th><th>Usinage TU (h/pce)</th><th>Cycle</th><th>Contrôle 3D (h)</th><th>Niveau requis</th></tr></thead><tbody id="ptRows"></tbody></table></div>
+</section>
+
+<section id="v-regles" hidden>
+  <h2>Règles</h2>
+  <p class="lead">Les réglages qui guident le calcul. Ils se changent ici, sans toucher au programme.</p>
+  <div class="rules">
+    <div class="rule"><span>Heures utiles par équipe</span><input type="number" id="rHs" min="4" max="8" step="0.5"><span>h</span></div>
+    <div class="rule"><span>Marge gardée pour les R0 de dernière minute</span><input type="number" id="rMr" min="0" max="40" step="5"><span>%</span></div>
+    <div class="rule"><span>Machines au plus par opérateur</span><input type="number" id="rMx" min="1" max="3" step="1"></div>
+    <div class="rule"><span>Cycle long à partir de</span><input type="number" id="rLg" min="1" max="6" step="0.5"><span>h par pièce</span></div>
+    <div class="rule"><span>Machines indisponibles demain</span><span id="rOff" style="display:flex;flex-wrap:wrap;gap:10px"></span></div>
+  </div>
+  <p class="note">Sur une machine à 2 palettes, le réglage de l'OF suivant se fait sur la palette libre pendant que l'autre usine : seule la part qui dépasse l'usinage en cours arrête la machine. Les outils sont dédiés à chaque palette (ex. T1–T49 palette 1, T50–T99 palette 2), ce qui permet d'enchaîner les palettes et de suivre l'usure des outils.</p>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const MACH=[{n:'Machine A',t:'Centre 5 axes',pal:2},{n:'Machine B',t:'Centre 5 axes',pal:2},{n:'Tour C',t:'Tour CN',pal:1},{n:'Centre D',t:'Centre 3 axes',pal:1},{n:'Rectifieuse E',t:'Rectifieuse',pal:1}];
+const SH=[{k:'M',n:'Matin',h:'5 h – 13 h'},{k:'A',n:'Après-midi',h:'13 h – 21 h'},{k:'N',n:'Nuit',h:'21 h – 5 h'}];
+const PARTS={
+ 'P-101':{n:'Bride de fixation',m:[0,1],tp:1.0,tu:0.4,c3:0.3,lv:1},
+ 'P-114':{n:'Carter arrière',m:[0,1],tp:2.0,tu:3.5,c3:0.8,lv:3},
+ 'P-120':{n:'Support moteur',m:[0,1,3],tp:1.5,tu:1.2,c3:0.5,lv:2},
+ 'P-133':{n:'Couvercle',m:[3],tp:0.8,tu:0.3,c3:0.2,lv:1},
+ 'P-140':{n:'Axe épaulé',m:[2],tp:0.7,tu:0.25,c3:0.1,lv:1},
+ 'P-152':{n:'Bague',m:[2],tp:0.5,tu:0.15,c3:0.1,lv:1},
+ 'P-160':{n:'Boîtier',m:[0,1],tp:2.5,tu:2.2,c3:0.6,lv:2},
+ 'P-171':{n:'Platine',m:[3,0,1],tp:1.0,tu:0.6,c3:0.3,lv:1},
+ 'P-185':{n:'Raccord coudé',m:[2],tp:1.0,tu:0.8,c3:0.2,lv:2},
+ 'P-190':{n:'Entretoise',m:[4],tp:0.5,tu:0.2,c3:0.1,lv:1},
+ 'P-195':{n:'Tige guidée',m:[4],tp:0.6,tu:0.5,c3:0.1,lv:2},
+ 'P-205':{n:'Flasque',m:[0,1],tp:1.2,tu:0.9,c3:0.4,lv:2}};
+const SAMPLE={
+ ofs:[
+  {of:'OF-2401',p:'P-114',ph:20,q:3,due:1,r0:true,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2402',p:'P-101',ph:10,q:12,due:2,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2403',p:'P-101',ph:10,q:8,due:3,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2404',p:'P-160',ph:30,q:2,due:2,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2405',p:'P-120',ph:20,q:4,due:1,r0:true,prev:false,prog:true,tools:true,mat:true},
+  {of:'OF-2406',p:'P-205',ph:20,q:6,due:2,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2407',p:'P-171',ph:10,q:10,due:3,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2408',p:'P-133',ph:10,q:15,due:2,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2409',p:'P-140',ph:10,q:20,due:1,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2410',p:'P-152',ph:10,q:30,due:2,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2411',p:'P-185',ph:20,q:5,due:1,r0:true,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2412',p:'P-140',ph:10,q:12,due:3,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2413',p:'P-190',ph:40,q:25,due:2,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2414',p:'P-195',ph:40,q:8,due:2,r0:false,prev:true,prog:false,tools:true,mat:true},
+  {of:'OF-2415',p:'P-114',ph:20,q:2,due:3,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2416',p:'P-160',ph:30,q:2,due:3,r0:false,prev:false,prog:true,tools:true,mat:true},
+  {of:'OF-2417',p:'P-120',ph:20,q:3,due:3,r0:false,prev:true,prog:true,tools:true,mat:false},
+  {of:'OF-2418',p:'P-171',ph:10,q:6,due:2,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2419',p:'P-205',ph:20,q:4,due:3,r0:false,prev:true,prog:true,tools:false,mat:true},
+  {of:'OF-2420',p:'P-133',ph:10,q:10,due:3,r0:false,prev:true,prog:true,tools:true,mat:true}],
+ ops:[
+  {n:'Léa',s:'M',lv:[3,3,1,2,0]},{n:'Hugo',s:'M',lv:[2,1,0,3,1]},{n:'Nadia',s:'M',lv:[0,0,3,1,2]},
+  {n:'Tom',s:'A',lv:[3,2,0,1,0]},{n:'Inès',s:'A',lv:[1,1,2,2,3]},{n:'Sami (nouveau)',s:'A',lv:[1,2,0,0,0]},
+  {n:'Paul',s:'N',lv:[2,2,1,1,1]},{n:'Yanis (nouveau)',s:'N',lv:[1,1,2,0,0]}],
+ rules:{hs:7.5,mr:10,mx:2,lg:2,off:[false,false,false,false,false]}};
+const KEY='izutech-planning-v1',PUB='izutech-planning-j1',STOPS='izutech-suivi-atelier-v3';
+let S=JSON.parse(JSON.stringify(SAMPLE));
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const TODAY=new Date();
+function nextWorkday(d){const x=new Date(d);do{x.setDate(x.getDate()+1)}while(x.getDay()===0||x.getDay()===6);return x}
+const D1=nextWorkday(TODAY);
+const dAdd=n=>{let x=new Date(TODAY);for(let i=0;i<n;i++)x=nextWorkday(x);return x};
+const fmtD=x=>x.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'});
+const h1=x=>(Math.round(x*10)/10).toFixed(1).replace('.',',');
+const cls=tu=>tu>=S.rules.lg?'L':tu<1?'C':'M';
+const CLN={L:'long',M:'moyen',C:'court'};
+const okey=o=>o.p+'|'+o.ph;
+function blockers(o){const r=[];
+  if(!o.prev)r.push({t:'Phase précédente pas entièrement terminée',who:'Planning → phase précédente'});
+  if(!o.prog)r.push({t:'Programme non validé',who:'Méthodes / programmation'});
+  if(!o.tools)r.push({t:'Outils non disponibles',who:'Outillage / achats'});
+  if(!o.mat)r.push({t:'Matière non disponible',who:'Approvisionnement'});
+  return r}
+
+function plan(){
+  const R=S.rules,cap=R.hs,res=R.mr/100;
+  const avail=MACH.map((m,i)=>!R.off[i]);
+  const ready=S.ofs.filter(o=>!blockers(o).length).sort((a,b)=>(b.r0-a.r0)||(a.due-b.due)||okey(a).localeCompare(okey(b))||a.of.localeCompare(b.of));
+  const lists=MACH.map(()=>[]),load=MACH.map(()=>0),later=[];
+  const est=o=>{const P=PARTS[o.p];return P.tp+P.tu*o.q+P.c3};
+  ready.forEach(o=>{const P=PARTS[o.p];const ms=P.m.filter(i=>avail[i]);
+    if(!ms.length){later.push({o,why:'Aucune machine possible disponible'});return}
+    let m=ms.find(i=>lists[i].some(x=>okey(x)===okey(o)));
+    if(m===undefined)m=ms.reduce((a,b)=>load[b]<load[a]?b:a);
+    lists[m].push(o);load[m]+=est(o)});
+  // group identical OFs together, R0 groups first (list is already in priority order)
+  lists.forEach((L,i)=>{const out=[];L.forEach(o=>{if(out.includes(o))return;L.forEach(x=>{if(okey(x)===okey(o)&&!out.includes(x))out.push(x)})});lists[i]=out});
+  const mcls=lists.map(L=>{const q=L.reduce((a,o)=>a+o.q,0);if(!q)return null;return cls(L.reduce((a,o)=>a+PARTS[o.p].tu*o.q,0)/q)});
+  // operators: each shift, each machine with work gets the best qualified operator; one operator can hold up to R.mx machines, preferring a long + short pair
+  const asg=SH.map(()=>MACH.map(()=>null));
+  SH.forEach((s,si)=>{const ops=S.ops.filter(o=>o.s===s.k),cnt=new Map(),held=new Map();
+    const need=MACH.map((m,i)=>i).filter(i=>lists[i].length).sort((a,b)=>Math.max(...lists[b].map(o=>PARTS[o.p].lv))-Math.max(...lists[a].map(o=>PARTS[o.p].lv)));
+    need.forEach(i=>{const req=Math.min(...lists[i].map(o=>PARTS[o.p].lv));
+      const c=ops.filter(o=>(cnt.get(o)||0)<R.mx&&o.lv[i]>=req);if(!c.length)return;
+      const score=o=>{const n=cnt.get(o)||0;const h=held.get(o)||[];const pair=h.some(j=>(mcls[j]==='L'&&mcls[i]!=='L')||(mcls[j]!=='L'&&mcls[i]==='L'));return (n===0?20:pair?10:0)+o.lv[i]};
+      const best=c.sort((a,b)=>score(b)-score(a))[0];cnt.set(best,(cnt.get(best)||0)+1);held.set(best,[...(held.get(best)||[]),i]);asg[si][i]=best})});
+  // sequencing through the shifts
+  const res2=MACH.map((m,i)=>{const L=[...lists[i]],segs=SH.map(()=>[]),rows=[];let last=null,pal=1,prevUsi=0,hidden=0,saved=0;
+    let cur=null; // {o,tasks,row}
+    SH.forEach((s,si)=>{const op=asg[si][i];if(!op)return;let room=cap*(1-res);
+      while(room>1e-6){
+        if(!cur){
+          const can=L.filter(o=>PARTS[o.p].lv<=op.lv[i]);if(!can.length)break;
+          const o=(last&&can.find(x=>okey(x)===last))||can[0];L.splice(L.indexOf(o),1);
+          const P=PARTS[o.p],chained=last===okey(o);let setM=0,setNote='';
+          if(chained){saved+=P.tp;setNote='enchaîné, pas de réglage'}
+          else if(MACH[i].pal===2&&last){pal=pal===1?2:1;setM=Math.max(0,P.tp-prevUsi);hidden+=P.tp-setM;setNote=setM?`réglé sur palette ${pal} pendant l'usinage, ${h1(setM)} h machine arrêtée`:`réglé sur palette ${pal} pendant l'usinage`}
+          else{setM=P.tp;setNote='réglage'}
+          const row={o,P,pal:MACH[i].pal===2?pal:null,setNote,usi:P.tu*o.q,ctl:P.c3,op:[],start:si};rows.push(row);
+          cur={row,tasks:[{k:'set',h:setM},{k:cls(P.tu),h:P.tu*o.q},{k:'ctl',h:P.c3}].filter(t=>t.h>0)};last=okey(o);prevUsi=P.tu*o.q}
+        if(!cur.row.op.includes(op.n))cur.row.op.push(op.n);
+        const t=cur.tasks[0],d=Math.min(t.h,room);segs[si].push({k:t.k,h:d,of:cur.row.o.of});t.h-=d;room-=d;
+        if(t.h<=1e-6)cur.tasks.shift();
+        if(!cur.tasks.length){cur.row.end=si;cur=null}}
+      if(res>0)segs[si].push({k:'r0',h:cap*res})});
+    if(cur){cur.row.end='J+2';cur.row.partial=true}
+    L.forEach(o=>{const lvReq=PARTS[o.p].lv;const anyOp=SH.some((s,si)=>asg[si][i]&&asg[si][i].lv[i]>=lvReq);later.push({o,m:i,why:anyOp?'Capacité de la machine atteinte':`Pas d'opérateur de niveau ${lvReq} sur ${MACH[i].n}`})});
+    const used=segs.flat().filter(x=>x.k!=='r0').reduce((a,x)=>a+x.h,0),capT=SH.filter((s,si)=>asg[si][i]).length*cap;
+    return {segs,rows,used,capT,hidden,saved}});
+  return {lists,asg,res:res2,later,ready,mcls}
+}
+
+function readStops(){try{const raw=localStorage.getItem(STOPS);if(!raw)return null;const o=JSON.parse(raw);return o.stops.map(x=>({m:x.m,s:new Date(x.s),e:new Date(x.e),c:x.c}))}catch(e){return null}}
+const CODEL={reg:'Réglage / changement',ctl:'Attente contrôle',ope:"Pas d'opérateur",nc:'Pièce non conforme (amont)',pan:'Panne',mat:'Attente matière / outil',aut:'Autre'};
+
+let LAST=null;
+function render(){
+  persist();const R=S.rules;
+  $('today').textContent="Aujourd'hui : "+TODAY.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  $('dPlan').textContent=D1.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const P=plan();LAST=P;
+  const blk=S.ofs.filter(o=>blockers(o).length);$('nBlk').textContent=blk.length;$('nBlk').hidden=!blk.length;
+  const used=P.res.reduce((a,r)=>a+r.used,0),capT=P.res.reduce((a,r)=>a+r.capT,0);
+  const saved=P.res.reduce((a,r)=>a+r.saved,0),hid=P.res.reduce((a,r)=>a+r.hidden,0);
+  const r0h=P.res.reduce((a,r)=>a+r.capT,0)*R.mr/100;
+  $('kpis').innerHTML=[
+   [used/capT>0.95?'warn':'',`${capT?Math.round(100*used/capT):0} %`,`de la capacité planifiée (${h1(used)} h sur ${h1(capT)} h avec opérateur)`],
+   ['ok',`${h1(saved+hid)} h`,`de réglage évitées : ${h1(saved)} h en enchaînant les OF identiques, ${h1(hid)} h préparées sur l'autre palette`],
+   [blk.length?'bad':'ok',blk.length,'OF bloqués (pas prêts) : à débloquer avant 16 h'],
+   [P.later.length?'warn':'ok',P.later.length,'OF prêts reportés à J+2'],
+   ['',`${h1(r0h)} h`,`gardées pour les R0 de dernière minute (${R.mr} %)`]].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  // timeline
+  $('tl').innerHTML=`<div class="tlh"><span></span>${SH.map(s=>`<span>${s.n}<small>${s.h}</small></span>`).join('')}</div>`+MACH.map((m,i)=>{const r=P.res[i];
+    const lab=`<div class="tlm"><b>${m.n}</b><small>${m.t}${m.pal===2?' · 2 palettes':''}${R.off[i]?' · <span class="chip bad">indisponible</span>':''}${P.mcls[i]?` · cycles ${CLN[P.mcls[i]]}s`:''}</small></div>`;
+    const cells=SH.map((s,si)=>{const op=P.asg[si][i];const seg=r.segs[si];
+      const pair=op?MACH.map((x,j)=>j).filter(j=>j!==i&&P.asg[si][j]===op).map(j=>MACH[j].n):[];
+      const head=op?`<div class="op">${op.n} (niv. ${op.lv[i]})${pair.length?` · aussi ${pair.join(', ')}`:''}</div>`:`<div class="op none">${r.rows.length||P.lists[i].length?'Pas d\'opérateur':'—'}</div>`;
+      return `<div class="cell">${head}<div class="bar8">${seg.map(x=>`<span class="sg ${x.k}" style="width:${100*x.h/R.hs}%" title="${x.of?x.of+' · ':''}${x.k==='r0'?'Marge R0':x.k==='set'?'Réglage':x.k==='ctl'?'Contrôle 3D':'Usinage'} · ${h1(x.h)} h"></span>`).join('')}</div></div>`}).join('');
+    return `<div class="tlr">${lab}${cells}</div>`}).join('');
+  // alerts
+  const A=[];
+  blk.forEach(o=>blockers(o).forEach(b=>A.push({lv:o.r0?3:2,who:b.who,t:`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} : ${b.t.toLowerCase()}`,s:b.t.startsWith('Phase')?`Prévenir la phase précédente : la pièce est attendue pour le ${fmtD(dAdd(o.due))}.`:`Besoin le ${fmtD(dAdd(o.due))}.`})));
+  P.later.forEach(x=>A.push({lv:x.o.r0?3:1,who:'Planning',t:`${x.o.of} · ${x.o.p} reporté à J+2`,s:x.why+(x.m!==undefined?` (${MACH[x.m].n})`:'')}));
+  SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i])A.push({lv:1,who:"Chef d'équipe",t:`${m.n} sans opérateur qualifié en équipe ${s.n.toLowerCase()}`,s:'La machine ne tourne pas sur cette équipe : voir la matrice de compétences.'})}));
+  const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
+  if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])A.push({lv:2,who:'Maintenance',t:`Panne déclarée sur ${MACH[x.m].n} le ${fmtD(x.s)}`,s:'Confirmer que la machine est disponible demain, sinon la marquer indisponible dans les règles.'})});
+  A.sort((a,b)=>b.lv-a.lv);
+  $('alerts').innerHTML=A.map(e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s}</div></div></div>`).join('')||'<p class="hint">Rien à traiter.</p>';
+  // stops from the shop-floor entry page (same browser)
+  if(!ST){$('stops').innerHTML=`<p class="hint">Aucun arrêt saisi dans ce navigateur. <a href="suivi-atelier.html#arret">Ouvrir la saisie des arrêts</a> pour voir le lien entre les deux écrans.</p>`}
+  else{const wk=new Date(TODAY.getTime()-7*864e5);
+    $('stops').innerHTML=MACH.map((m,i)=>{const L=ST.filter(x=>x.m===i&&x.s>=wk);const tot=L.reduce((a,x)=>a+(x.e-x.s)/36e5,0);
+      const by={};L.forEach(x=>{const k=x.c||'none';by[k]=(by[k]||0)+(x.e-x.s)/36e5});const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
+      return `<div class="bar"><span>${m.n}</span><span class="track"><span class="fill${top&&top[0]==='none'?' none':''}" style="width:${Math.min(100,100*tot/12)}%;display:block"></span></span><span class="v">${h1(tot)} h</span></div>${top?`<div class="hint" style="margin:-2px 0 6px">surtout : ${top[0]==='none'?'sans motif':CODEL[top[0]]||top[0]}</div>`:''}`}).join('')+
+      `<p class="hint">Repris de la <a href="suivi-atelier.html#arret">saisie des arrêts</a>. Les attentes contrôle et les pièces non conformes aident à fixer les temps de contrôle et à prévenir la phase précédente.</p>`}
+  // detail per machine
+  $('detail').innerHTML=MACH.map((m,i)=>{const r=P.res[i];if(!r.rows.length)return '';
+    return `<div class="card" style="margin-top:12px"><h3>${m.n} <span class="hint">· ${m.t}${m.pal===2?' · 2 palettes, outils dédiés par palette':''}</span></h3><div class="tablebox" style="border:0"><table class="cards"><thead><tr><th>#</th><th>OF</th><th>Pièce · phase</th><th>Qté</th><th>Réglage</th><th>Usinage</th><th>Contrôle 3D</th>${m.pal===2?'<th>Palette</th>':''}<th>Opérateur</th></tr></thead><tbody>`+
+      r.rows.map((x,k)=>`<tr><td class="num" data-label="Ordre">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finit J+2</span>':''}</td><td data-label="Pièce">${x.o.p} ${x.P.n} · ph. ${x.o.ph}</td><td class="num" data-label="Qté">${x.o.q}</td><td data-label="Réglage">${x.setNote}${x.setNote==='réglage'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Usinage">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Palette">${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span></td>`:''}<td data-label="Opérateur">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></div>`}).join('');
+  // OF table
+  const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
+  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr><td class="main" data-label="">${o.of}</td><td data-label="Pièce">${o.p} ${PARTS[o.p].n}</td><td class="num" data-label="Phase">${o.ph}</td><td class="num" data-label="Qté">${o.q}</td><td class="mono" data-label="Besoin">${fmtD(dAdd(o.due))}</td><td data-label="R0">${ck(o,'r0')}</td><td data-label="Phase préc.">${ck(o,'prev')}</td><td data-label="Programme">${ck(o,'prog')}</td><td data-label="Outils">${ck(o,'tools')}</td><td data-label="Matière">${ck(o,'mat')}</td><td data-label="État">${b.length?`<span class="chip bad">Bloqué</span>`:`<span class="chip ok">Prêt</span>`}</td></tr>`}).join('');
+  // skills
+  $('skHead').innerHTML=`<tr><th>Opérateur</th><th>Équipe</th>${MACH.map(m=>`<th>${m.n}</th>`).join('')}</tr>`;
+  $('skRows').innerHTML=S.ops.map((o,oi)=>`<tr><td>${o.n}</td><td>${SH.find(s=>s.k===o.s).n}</td>${o.lv.map((v,i)=>`<td><select class="small lv${v}" data-op="${oi}" data-m="${i}" aria-label="Niveau de ${o.n} sur ${MACH[i].n}">${[0,1,2,3].map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
+  $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr><td class="main" data-label="">${k}</td><td data-label="Désignation">${p.n}</td><td data-label="Machines">${p.m.map(i=>MACH[i].n).join(', ')}</td><td class="num" data-label="Réglage TP">${h1(p.tp)}</td><td class="num" data-label="Usinage TU">${h1(p.tu)}</td><td data-label="Cycle"><span class="chip n">${CLN[cls(p.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${h1(p.c3)}</td><td class="num" data-label="Niveau">${p.lv}</td></tr>`).join('');
+  $('rHs').value=R.hs;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
+  $('rOff').innerHTML=MACH.map((m,i)=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-off="${i}" ${R.off[i]?'checked':''}>${m.n}</label>`).join('');
+}
+$('ofRows').onchange=e=>{const x=e.target.closest('input[data-of]');if(!x)return;const o=S.ofs.find(o=>o.of===x.dataset.of);o[x.dataset.k]=x.checked;render()};
+$('skRows').onchange=e=>{const x=e.target.closest('select[data-op]');if(!x)return;S.ops[+x.dataset.op].lv[+x.dataset.m]=+x.value;render()};
+$('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;render()};
+[['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;render()}));
+$('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));try{localStorage.removeItem(KEY)}catch(e){}render()};
+$('publish').onclick=()=>{const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op})))};
+  let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
+  $('pubInfo').innerHTML=ok?`Plan diffusé à ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}. <a href="suivi-atelier.html#arret">Voir l'écran de saisie</a> : l'OF prévu y est pré-rempli.`:'Impossible d\'enregistrer dans ce navigateur (mode privé ?).'};
+const VIEWS=['plan','of','competences','pieces','regles'];
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'plan';VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+window.addEventListener('hashchange',route);
+render();route();
+</script>
+</body>
+</html>

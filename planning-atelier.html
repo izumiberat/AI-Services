@@ -158,6 +158,15 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 .filebtn{display:inline-block;cursor:pointer;background:var(--accent);color:var(--accent-ink);font-weight:600;border-radius:6px;padding:7px 12px;font-size:14px}
 .filebtn input{position:absolute;width:1px;height:1px;opacity:0}
 .filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.calcbar{border-top:1px solid var(--line);background:var(--soft)}
+.calcbar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-block:7px;font-size:13px}
+.calcbar .calcst{flex:1;min-width:200px}
+.calcbar button{font-weight:600}
+.calcbar.dirty{background:var(--warn-bg)}
+@media (max-width:600px){.calcbar .lg{display:none}.calcbar .calcst{min-width:0}.calcbar .wrap{flex-wrap:nowrap}.calcbar button{white-space:nowrap;padding:5px 9px}}
+.calcbar.dirty button{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}}
+@media (prefers-reduced-motion:reduce){.calcbar.dirty button{animation:none}}
 .prio{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}.prio select{max-width:100%}.prio .hint{flex-basis:100%}
 </style>
 </head>
@@ -180,13 +189,14 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <a href="#regles">Règles</a>
     </nav>
   </div>
+  <div class="calcbar" id="calcbar"><div class="wrap"><span class="calcst" id="calcSt"></span><button type="button" id="recalc">↻ Recalculer le plan</button></div></div>
 </header>
 <main class="wrap">
 <p class="netnote"><b>Démonstration en ligne.</b> Chez le client, l'outil est installé sur son propre réseau (serveur ou PC de l'atelier) : les OF viennent de l'ERP, les arrêts de la saisie atelier, et aucune donnée ne sort de l'entreprise.</p>
 
 <section id="v-plan">
   <h2>Plan du <span id="dPlan"></span>, à diffuser à 16 h</h2>
-  <p class="lead">Le plan est calculé automatiquement à partir des données, sans saisie : OF prêts seulement, rangés selon l'ordre de priorité choisi ci-dessous, OF identiques enchaînés, réglage préparé sur l'autre palette, cycles longs et courts associés quand un opérateur tient 2 machines, opérateurs qualifiés, temps de contrôle 3D compté, marge gardée pour les R0 de dernière minute.</p>
+  <p class="lead">Le plan est calculé automatiquement à partir des données, sans saisie. Après une modification (OF, pièces, compétences, règles), le bouton « Recalculer le plan » en haut le met à jour. Il prend en compte : OF prêts seulement, rangés selon l'ordre de priorité choisi ci-dessous, OF identiques enchaînés, réglage préparé sur l'autre palette, cycles longs et courts associés quand un opérateur tient 2 machines, opérateurs qualifiés, temps de contrôle 3D compté, marge gardée pour les R0 de dernière minute.</p>
   <div class="prio"><label for="rPri"><b>Ordre de priorité</b></label><select id="rPri">
     <option value="r0wa-due">R0, puis WA, puis date de besoin, puis FIFO</option>
     <option value="r0wa-fifo">R0, puis WA, puis FIFO (premier entré, premier servi)</option>
@@ -407,11 +417,16 @@ function readStops(){try{const raw=localStorage.getItem(STOPS);if(!raw)return nu
 const CODEL={reg:'Réglage / changement',ctl:'Attente contrôle',ope:"Pas d'opérateur",nc:'Pièce non conforme (amont)',pan:'Panne',mat:'Attente matière / outil',aut:'Autre'};
 
 let LAST=null;
-function render(){
+let DIRTY=false,CALC=null;
+function edit(){DIRTY=true;render()}
+function render(recalc){
   persist();const R=S.rules;
   $('today').textContent="Aujourd'hui : "+TODAY.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   $('dPlan').textContent=D1.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  const P=plan();LAST=P;
+  if(recalc||!LAST){LAST=plan();CALC=new Date();DIRTY=false}const P=LAST;
+  const hm=CALC.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  $('calcbar').classList.toggle('dirty',DIRTY);
+  $('calcSt').innerHTML=DIRTY?`<b>Valeurs modifiées depuis le calcul de ${hm}.</b><span class="lg"> Le plan affiché n'en tient pas encore compte.</span>`:`<b>↻ Plan calculé automatiquement</b><span class="lg"> à partir des OF, pièces, compétences et règles</span> · dernier calcul <span class="lg">aujourd'hui </span>à <b>${hm}</b>`;
   const blk=S.ofs.filter(o=>blockers(o).length);$('nBlk').textContent=blk.length;$('nBlk').hidden=!blk.length;
   const used=P.res.reduce((a,r)=>a+r.used,0),capT=P.res.reduce((a,r)=>a+r.capT,0);
   const saved=P.res.reduce((a,r)=>a+r.saved,0),hid=P.res.reduce((a,r)=>a+r.hidden,0);
@@ -459,7 +474,7 @@ function render(){
   const laterSet=new Set(P.later.map(x=>x.o.of)),lateMap=new Map(P.late.map(x=>[x.o.of,x])),chgMap=new Map(P.chg.map(x=>[x.of,x.t]));
   const PRL={'r0wa-due':'R0 → WA → date de besoin → FIFO','r0wa-fifo':'R0 → WA → FIFO','fifo':'FIFO','due':'date de besoin'}[R.pri];
   const nManB=Object.keys(S.man).length+Object.values(S.ord).filter(x=>x&&x.length).length;
-  $('autobar').hidden=false;$('autobar').innerHTML=`<span class="pill">↻ AUTO</span><span>Rangé automatiquement : <b>${PRL}</b> · recalculé à ${P.when.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span>${nManB?`<span class="pill man">${nManB} déplacé${nManB>1?'s':''} à la main</span>`:''}${P.late.length?`<span class="chip bad">${P.late.length} OF en retard sur le besoin</span>`:'<span class="chip ok">Tous les besoins de demain tenus</span>'}`;
+  $('autobar').hidden=false;$('autobar').innerHTML=`<span class="pill">↻ AUTO</span><span>Rangé automatiquement : <b>${PRL}</b> · calcul de ${hm}</span>${nManB?`<span class="pill man">${nManB} déplacé${nManB>1?'s':''} à la main</span>`:''}${P.late.length?`<span class="chip bad">${P.late.length} OF en retard sur le besoin</span>`:'<span class="chip ok">Tous les besoins de demain tenus</span>'}`;
   $('chgs').innerHTML=P.chg.length?`<div class="chgs"><b>Réorganisé automatiquement pour tenir les besoins</b><ul>${P.chg.map(x=>`<li>${x.of} ${x.t}${lateMap.has(x.of)?' : encore en retard':' : à l\'heure'}</li>`).join('')}</ul></div>`:'';
   $('board').innerHTML=MACH.map((m,i)=>{const dv=+S.delay[i]||0;return `<div class="col${dv?' dly':''}" data-m="${i}"><h4>${m.n}<small>${R.off[i]?'indisponible':m.t}</small><select data-dly="${i}" aria-label="Retard sur ${m.n}">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`Retard ${h===R.hs?'1 équipe':h===2*R.hs?'2 équipes':h1(h)+' h'}`:'Pas de retard'}</option>`).join('')}</select></h4>`+P.lists[i].map((o,k)=>{const pt=PARTS[o.p];const hh=pt.tp+pt.tu*o.q+pt.c3;const lt=lateMap.get(o.of),mv=chgMap.get(o.of);
     return `<div class="ofc${laterSet.has(o.of)?' later':''}${lt?' late':''}${mv?' moved':''}${S.man[o.of]!=null||(S.ord[i]&&S.ord[i].length)?' man':''}" draggable="true" data-of="${o.of}"${mv?` title="Réorganisé automatiquement : ${mv}"`:''}><span class="rk" title="Rang dans la file">${k+1}</span><b>${o.of}</b>${mv?' <span class="chip n">↻ auto</span>':''}${o.r0?' <span class="chip bad">R0</span>':''}${o.wa?' <span class="chip warn">WA</span>':''}${laterSet.has(o.of)&&!lt?' <span class="chip warn">J+2</span>':''}${lt?`<div class="ltx">⚠ Retard : besoin le ${fmtD(dAdd(o.due))}, ${lt.k==='part'?'finit':'reporté à'} J+2</div>`:''}<div class="meta">${o.p} ${pt.n} · ph. ${o.ph} · ${o.q} pce · ${h1(hh)} h · niv. ${LV(o)}</div>
@@ -480,15 +495,16 @@ function render(){
   $('rHs').value=R.hs;$('rPri').value=R.pri;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
   $('rOff').innerHTML=MACH.map((m,i)=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-off="${i}" ${R.off[i]?'checked':''}>${m.n}</label>`).join('');
 }
-$('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;render();return}
-  const x=e.target.closest('input[data-of]');if(!x)return;const o=S.ofs.find(o=>o.of===x.dataset.of);o[x.dataset.k]=x.checked;render()};
-$('skRows').onchange=e=>{const x=e.target.closest('select[data-op]');if(!x)return;S.ops[+x.dataset.op].lv[+x.dataset.m]=+x.value;render()};
-$('ptRows').onchange=e=>{const x=e.target.closest('[data-pt]');if(!x)return;const pt=PARTS[x.dataset.pt],f=x.dataset.f,v=parseFloat(x.value);if(!(v>=0))return;pt[f]=f==='lv'?Math.round(v):v;pt.est=(pt.est||[]).filter(y=>y!==f);render()};
-$('rPri').onchange=()=>{S.rules.pri=$('rPri').value;render()};
-$('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;render()};
-[['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;render()}));
-$('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render()};
-$('publish').onclick=()=>{const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op})))};
+$('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;edit();return}
+  const x=e.target.closest('input[data-of]');if(!x)return;const o=S.ofs.find(o=>o.of===x.dataset.of);o[x.dataset.k]=x.checked;edit()};
+$('skRows').onchange=e=>{const x=e.target.closest('select[data-op]');if(!x)return;S.ops[+x.dataset.op].lv[+x.dataset.m]=+x.value;edit()};
+$('ptRows').onchange=e=>{const x=e.target.closest('[data-pt]');if(!x)return;const pt=PARTS[x.dataset.pt],f=x.dataset.f,v=parseFloat(x.value);if(!(v>=0))return;pt[f]=f==='lv'?Math.round(v):v;pt.est=(pt.est||[]).filter(y=>y!==f);edit()};
+$('rPri').onchange=()=>{S.rules.pri=$('rPri').value;render(true)};
+$('recalc').onclick=()=>render(true);
+$('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
+[['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
+$('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
+$('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op})))};
   let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
   $('pubInfo').innerHTML=ok?`Plan diffusé à ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}. <a href="suivi-atelier.html#arret">Voir l'écran de saisie</a> : l'OF prévu y est pré-rempli.`:'Impossible d\'enregistrer dans ce navigateur (mode privé ?).'};
 // --- drag and drop / manual moves
@@ -496,7 +512,7 @@ function curList(i){return LAST.lists[i].map(o=>o.of)}
 function moveOF(of,m,beforeOf){const o=S.ofs.find(x=>x.of===of);if(!o||!PARTS[o.p].m.includes(m)||S.rules.off[m])return;
   MACH.forEach((x,i)=>{if(S.ord[i])S.ord[i]=S.ord[i].filter(y=>y!==of)});
   const L=curList(m).filter(y=>y!==of);const k=beforeOf&&L.includes(beforeOf)?L.indexOf(beforeOf):L.length;L.splice(k,0,of);
-  S.man[of]=m;S.ord[m]=L;render()}
+  S.man[of]=m;S.ord[m]=L;render(true)}
 let dragOf=null;
 $('board').addEventListener('dragstart',e=>{const c=e.target.closest('.ofc');if(!c)return;dragOf=c.dataset.of;c.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragOf)}catch(x){}
   const o=S.ofs.find(x=>x.of===dragOf);document.querySelectorAll('#board .col').forEach(col=>{const m=+col.dataset.m;col.classList.add(PARTS[o.p].m.includes(m)&&!S.rules.off[m]?'okdrop':'nodrop')})});
@@ -505,9 +521,9 @@ $('board').addEventListener('dragover',e=>{const col=e.target.closest('.col');if
 $('board').addEventListener('drop',e=>{const col=e.target.closest('.col');if(!col||!dragOf)return;e.preventDefault();const t=e.target.closest('.ofc');moveOF(dragOf,+col.dataset.m,t&&t.dataset.of!==dragOf?t.dataset.of:null)});
 $('board').addEventListener('change',e=>{const x=e.target.closest('select[data-mv]');if(x)moveOF(x.dataset.mv,+x.value,null)});
 $('board').addEventListener('click',e=>{const u=e.target.closest('button[data-up],button[data-dn]');if(!u)return;const of=u.dataset.up||u.dataset.dn;
-  const i=LAST.lists.findIndex(L=>L.some(o=>o.of===of));const L=curList(i);const k=L.indexOf(of);const j=u.dataset.up?k-1:k+1;if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];S.ord[i]=L;S.man[of]=i;render()});
-$('auto').onclick=()=>{S.man={};S.ord={};render()};
-$('board').addEventListener('change',e=>{const x=e.target.closest('select[data-dly]');if(!x)return;S.delay[+x.dataset.dly]=+x.value;render()});
+  const i=LAST.lists.findIndex(L=>L.some(o=>o.of===of));const L=curList(i);const k=L.indexOf(of);const j=u.dataset.up?k-1:k+1;if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];S.ord[i]=L;S.man[of]=i;render(true)});
+$('auto').onclick=()=>{S.man={};S.ord={};render(true)};
+$('board').addEventListener('change',e=>{const x=e.target.closest('select[data-dly]');if(!x)return;S.delay[+x.dataset.dly]=+x.value;render(true)});
 // --- import of the planning spreadsheet (read locally, never uploaded)
 const norm=x=>String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const COLS={of:['of','ordre','ordredefabrication','numof','nof','numeroof','ofop','ofope'],p:['piece','article','codearticle','reference','ref','codepiece'],n:['designation','libelle','description','nom'],ph:['phase','operation','op'],
@@ -535,7 +551,7 @@ function importRows(rows){if(!rows.length)throw new Error('Fichier vide');
       prev:yes(g.prev)!==false,prog:yes(g.prog)!==false,tools:yes(g.tools)!==false,mat:yes(g.mat)!==false})});
   if(!ofs.length)throw new Error('Aucune ligne avec OF, pièce et quantité');
   ofs.forEach(o=>{if(o.ent==null)o.ent=ofs.length-o._i;delete o._i}); // no entry date: file order = arrival order
-  S.ofs=ofs;S.man={};S.ord={};render();
+  S.ofs=ofs;S.man={};S.ord={};render(true);
   $('impInfo').textContent=`${ofs.length} OF importés${added?`, ${added} ${added>1?'pièces ajoutées':'pièce ajoutée'} (valeurs manquantes estimées, listées dans « Ce qui manque »)`:''}${skipped?`, ${skipped} lignes ignorées (OF, pièce ou quantité manquant)`:''}. Le plan est recalculé.`}
 function parseCSV(t){t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0]||'';const sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?';':(first.includes('\t')?'\t':',');
   const rows=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];

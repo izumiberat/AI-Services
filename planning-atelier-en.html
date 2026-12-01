@@ -6,7 +6,7 @@
 <title>D+1 planning · IzuTech mock-up</title>
 <meta name="description" content="Mock-up on fictitious data: next-day planning for every machine in the shop (ready work orders, R0 priorities, chaining, 2 pallets, skills, 3D inspection), linked to the stop log.">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="https://izutech.fr/planning-atelier.html">
+<link rel="canonical" href="https://izutech.fr/planning-atelier-en.html">
 <link rel="icon" href="photo/IzuTech-logo.ico">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -194,7 +194,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <h1>D+1 planning</h1>
       <span class="demo">Mock-up · fictitious data</span>
       <a class="back" href="demo.html">← IzuTech demos</a>
-      <a class="back" href="suivi-atelier.html#arret">Stop log (FR) →</a>
+      <a class="back" href="suivi-atelier-en.html#arret">Stop log →</a>
       <button class="small" id="reset" type="button" title="Clears your imports and changes in this browser and reloads the fictitious data">Reload sample data</button>
       <span class="langs" aria-label="Language"><a href="planning-atelier.html" lang="fr">FR</a><a href="planning-atelier-en.html" aria-current="page" lang="en">EN</a><a href="planning-atelier-ja.html" lang="ja">日本語</a></span>
       <span class="today" id="today"></span>
@@ -344,7 +344,7 @@ const SAMPLE={
   {n:'Tom',s:'A',lv:[3,2,0,1,0]},{n:'Inès',s:'A',lv:[1,1,2,2,3]},{n:'Sami (new)',s:'A',lv:[1,2,0,0,0]},
   {n:'Paul',s:'N',lv:[2,2,1,1,1]},{n:'Yanis (new)',s:'N',lv:[1,1,2,0,0]}],
  rules:{pri:'r0late',hs:7.5,mr:10,mx:2,lg:2,off:[false,false,false,false,false]}};
-const KEY='izutech-planning-v1-en',PUB='izutech-planning-j1',STOPS='izutech-suivi-atelier-v3';
+const KEY='izutech-planning-v1-en',PUB='izutech-planning-j1-en',STOPS='izutech-suivi-atelier-v3-en';
 let S=JSON.parse(JSON.stringify(SAMPLE));
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
 function fill(){if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
@@ -490,12 +490,12 @@ function render(recalc){
   A.sort((a,b)=>b.lv-a.lv);
   $('alerts').innerHTML=A.map(e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s}</div></div></div>`).join('')||'<p class="hint">Nothing to deal with.</p>';
   // stops from the shop-floor entry page (same browser)
-  if(!ST){$('stops').innerHTML=`<p class="hint">No stop logged in this browser. <a href="suivi-atelier.html#arret">Open the stop log</a> (in French) to see how the two screens connect.</p>`}
+  if(!ST){$('stops').innerHTML=`<p class="hint">No stop logged in this browser. <a href="suivi-atelier-en.html#arret">Open the stop log</a> to see how the two screens connect.</p>`}
   else{const wk=new Date(TODAY.getTime()-7*864e5);
     $('stops').innerHTML=MACH.map((m,i)=>{const L=ST.filter(x=>x.m===i&&x.s>=wk);const tot=L.reduce((a,x)=>a+(x.e-x.s)/36e5,0);
       const by={};L.forEach(x=>{const k=x.c||'none';by[k]=(by[k]||0)+(x.e-x.s)/36e5});const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
       return `<div class="bar"><span>${m.n}</span><span class="track"><span class="fill${top&&top[0]==='none'?' none':''}" style="width:${Math.min(100,100*tot/12)}%;display:block"></span></span><span class="v">${h1(tot)} h</span></div>${top?`<div class="hint" style="margin:-2px 0 6px">mainly: ${top[0]==='none'?'no reason':CODEL[top[0]]||top[0]}</div>`:''}`}).join('')+
-      `<p class="hint">From the <a href="suivi-atelier.html#arret">stop log</a>. Waiting for inspection and non-conforming parts help set inspection times and warn the previous phase.</p>`}
+      `<p class="hint">From the <a href="suivi-atelier-en.html#arret">stop log</a>. Waiting for inspection and non-conforming parts help set inspection times and warn the previous phase.</p>`}
   // missing information: estimated or absent values, with who should provide them
   const EST={tp:['Setup time (TP) estimated','Methods'],tu:['Machining time per part (TU) estimated','Methods'],c3:['3D inspection time estimated','Quality'],lv:['Required level not confirmed','Methods and team leader'],m:['Possible machines not given (all by default)','Methods']};
   const usedP=new Set(S.ofs.map(o=>o.p));const miss=[];
@@ -550,7 +550,7 @@ $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
 $('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op})))};
   let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
-  $('pubInfo').innerHTML=ok?`Plan shared at ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}. <a href="suivi-atelier.html#arret">See the stop log screen</a> (in French): the planned order is pre-filled there.`:'Cannot save in this browser (private mode?).'};
+  $('pubInfo').innerHTML=ok?`Plan shared at ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}. <a href="suivi-atelier-en.html#arret">See the stop log screen</a>: the planned order is pre-filled there.`:'Cannot save in this browser (private mode?).'};
 // --- drag and drop / manual moves
 function curList(i){return LAST.lists[i].map(o=>o.of)}
 function moveOF(of,m,beforeOf){const o=S.ofs.find(x=>x.of===of);if(!o||!PARTS[o.p].m.includes(m)||S.rules.off[m])return;

@@ -38,6 +38,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
 .demo{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);padding:3px 8px;border-radius:4px}
 .back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}
+.langs{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}.langs a{padding:3px 8px;color:var(--accent);text-decoration:none}.langs a[aria-current]{background:var(--accent);color:var(--accent-ink)}
 .today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
 nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
 nav a{flex:none;padding:9px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
@@ -85,6 +86,7 @@ select.small{padding:4px 6px;font-size:13px;max-width:100%}
 .step{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
 .pick{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .pick button{padding:16px 10px;font-size:16px;font-weight:600;text-align:center;min-height:58px}
+.pick.p3{grid-template-columns:repeat(3,minmax(0,1fr))}.pick button small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
 .pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .times{display:flex;flex-wrap:wrap;gap:12px}
 label{font-size:13px;color:var(--muted);display:grid;gap:4px}
@@ -125,7 +127,8 @@ textarea{width:100%;min-height:60px;resize:vertical}
       <span class="demo">Maquette · données fictives</span>
       <a class="back" href="demo.html">← Démos IzuTech</a>
       <a class="back" href="planning-atelier.html">Planning J+1 →</a>
-      <button class="small" id="reset" type="button">Revenir aux exemples</button>
+      <button class="small" id="reset" type="button" title="Efface vos saisies dans ce navigateur et recharge les données fictives">Recharger les données d'exemple</button>
+      <span class="langs" aria-label="Langue"><a href="suivi-atelier.html" aria-current="page" lang="fr">FR</a><a href="suivi-atelier-en.html" lang="en">EN</a><a href="suivi-atelier-ja.html" lang="ja">日本語</a></span>
       <span class="today" id="today"></span>
     </div>
     <nav aria-label="Vues">
@@ -158,6 +161,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
     <div class="card">
       <p class="step">1. Machine</p>
       <div class="pick" id="pickM"></div>
+      <div id="palBox" style="margin-top:12px"><p class="step">Palette</p><div class="pick p3" id="pickP"></div></div>
       <p class="hint" id="ofInfo" style="margin-top:8px"></p>
       <p class="step" style="margin-top:16px">2. Motif</p>
       <div class="pick" id="pickC"></div>
@@ -221,7 +225,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
     <div class="rule"><span>Puis, sans réponse après</span><input type="number" id="r4" min="2" value="10"><span>jours ouvrés</span><span class="who lvl l3">Direction du site</span></div>
     <div class="rule"><span>Action non terminée après son échéance</span><span class="who lvl l3">Direction du site, résumé hebdo</span></div>
   </div>
-  <p class="note">Maquette de démonstration : les machines, les personnes et les chiffres de départ sont inventés. Vos saisies restent uniquement dans votre navigateur (rien n'est envoyé) ; le bouton « Revenir aux exemples » efface tout. Une version réelle serait hébergée chez l'entreprise, sur ses outils validés par l'informatique.</p>
+  <p class="note">Maquette de démonstration : les machines, les personnes et les chiffres de départ sont inventés. Vos saisies restent uniquement dans votre navigateur (rien n'est envoyé) ; le bouton « Recharger les données d'exemple » efface tout. Une version réelle serait hébergée chez l'entreprise, sur ses outils validés par l'informatique.</p>
 </section>
 
 </main>
@@ -242,12 +246,12 @@ let PUBP=null;try{PUBP=JSON.parse(localStorage.getItem('izutech-planning-j1')||'
 const CL=k=>k?CODES.find(c=>c.k===k).l:'Sans motif';
 const d=(m,day,h=0,mi=0)=>new Date(2026,m,day,h,mi);
 let stops=[
- {m:0,s:d(11,7,6,10),e:d(11,7,6,55),c:'reg'},{m:0,s:d(11,7,9,0),e:d(11,7,9,40),c:'ctl'},
- {m:1,s:d(11,7,14,20),e:d(11,7,15,30),c:null},{m:1,s:d(11,7,22,0),e:d(11,7,23,10),c:'reg'},
+ {m:0,s:d(11,7,6,10),e:d(11,7,6,55),c:'reg',pal:2},{m:0,s:d(11,7,9,0),e:d(11,7,9,40),c:'ctl'},
+ {m:1,s:d(11,7,14,20),e:d(11,7,15,30),c:null},{m:1,s:d(11,7,22,0),e:d(11,7,23,10),c:'reg',pal:1},
  {m:0,s:d(11,8,7,30),e:d(11,8,8,15),c:'ctl'},{m:1,s:d(11,8,10,0),e:d(11,8,10,20),c:'mat'},
  {m:1,s:d(11,8,13,30),e:d(11,8,14,10),c:'nc'},{m:0,s:d(11,8,15,0),e:d(11,8,16,5),c:'ctl'},
  {m:1,s:d(11,8,23,30),e:d(11,9,0,40),c:null},{m:0,s:d(11,9,6,0),e:d(11,9,6,25),c:'ope'},
- {m:1,s:d(11,9,8,10),e:d(11,9,9,0),c:'reg'},{m:2,s:d(11,9,7,0),e:d(11,9,7,20),c:'pan'}];
+ {m:1,s:d(11,9,8,10),e:d(11,9,9,0),c:'reg',pal:2},{m:2,s:d(11,9,7,0),e:d(11,9,7,20),c:'pan'}];
 const ST=['Demandée','Acceptée','Commandée','Reçue'];
 let tools=[
  {n:'Porte-outil HSK63 – faux-rond',m:1,t:'Réparation',u:'Haute',d:d(10,25),s:0},
@@ -315,7 +319,7 @@ function render(){
   $('bars').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${k==='none'?'Sans motif':CL(k)}</span><span class="track"><span class="fill ${k==='none'?'none':''}" style="width:${Math.round(100*v/mx)}%;display:block"></span></span><span class="v">${hm(v)}</span></div>`).join('');
   $('topEsc').innerHTML=E.slice(0,4).map(escHTML).join('')||'<p class="hint">Rien à traiter.</p>';
   $('escList').innerHTML=E.map(escHTML).join('')||'<p class="hint">Aucune remontée avec ces seuils.</p>';
-  $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td>${MACH[s.m].replace('Machine ','')}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):`<select class="small" data-s="${stops.indexOf(s)}" aria-label="Compléter le motif"><option value="">Sans motif · compléter…</option>${CODES.map(c=>`<option value="${c.k}">${c.l}</option>`).join('')}</select>`}</td></tr>`).join('');
+  $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td class="mono">${MACH[s.m].replace('Machine ','')}${palTxt(s)}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):`<select class="small" data-s="${stops.indexOf(s)}" aria-label="Compléter le motif"><option value="">Sans motif · compléter…</option>${CODES.map(c=>`<option value="${c.k}">${c.l}</option>`).join('')}</select>`}</td></tr>`).join('');
   const top=Object.entries(by).filter(([k])=>k!=='none').sort((a,b)=>b[1]-a[1]).slice(0,2);
   $('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b> : ${hm(v)} sur 7 jours, remonté à l'amélioration continue, une action est ouverte.</li>`).join('')+(by.none?`<li><b>Sans motif</b> : ${hm(by.none)}, à compléter en fin d'équipe pour savoir quoi améliorer.</li>`:'');
   $('toolRows').innerHTML=[...tools].sort((a,b)=>a.s-b.s||a.d-b.d).map(o=>{const w=wdays(o.d,TODAY),r=R();
@@ -326,19 +330,25 @@ function render(){
 }
 
 // operator entry
-let selM=0,selC=null;
+let selM=0,selC=null,selP=0; // selP: 0 = whole machine, 1 or 2 = pallet (2-pallet centres A and B)
+const PAL2=[0,1];const PALL=[['Machine entière',''],['Palette 1','T1–T49'],['Palette 2','T50–T99']];
+const palTxt=s=>s.pal?`·P${s.pal}`:'';
 $('pickM').innerHTML=MACH.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===0}">${m}</button>`).join('');
 $('pickC').innerHTML=CODES.map(c=>`<button data-c="${c.k}" aria-pressed="false">${c.l}</button>`).join('');
+function palPick(){const on=PAL2.includes(selM);$('palBox').hidden=!on;if(!on){selP=0;return}
+  $('pickP').innerHTML=PALL.map(([l,t],i)=>`<button data-p="${i}" aria-pressed="${i===selP}">${l}${t?`<small>outils ${t}</small>`:''}</button>`).join('')}
+$('pickP').onclick=e=>{const b=e.target.closest('button');if(!b)return;selP=+b.dataset.p;[...$('pickP').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
 const ofInfo=()=>{const pub=PUBP&&PUBP.m&&PUBP.m[selM];
   if(pub&&pub.length){const p=pub[0];$('ofInfo').innerHTML=`OF prévu (<a href="planning-atelier.html">planning diffusé</a> le ${new Date(PUBP.at).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})} à ${new Date(PUBP.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}) : ${p.of} · ${p.p} ${p.n} · phase ${p.ph} · objectif ${p.q} pièces${p.pal?` · palette ${p.pal}`:''}${pub.length>1?` · puis ${pub.slice(1,3).map(x=>x.of).join(', ')}${pub.length>3?'…':''}`:''}`;return}
   const p=PLAN[selM];$('ofInfo').innerHTML=`OF prévu (rempli par le <a href="planning-atelier.html">planning J+1</a>) : ${p.of} · phase ${p.ph} · objectif ${p.q} pièces`};ofInfo();
-$('pickM').onclick=e=>{const b=e.target.closest('button');if(!b)return;selM=+b.dataset.m;[...$('pickM').children].forEach(x=>x.setAttribute('aria-pressed',x===b));ofInfo()};
+$('pickM').onclick=e=>{const b=e.target.closest('button');if(!b)return;selM=+b.dataset.m;[...$('pickM').children].forEach(x=>x.setAttribute('aria-pressed',x===b));const pub=PUBP&&PUBP.m&&PUBP.m[selM];selP=pub&&pub[0]&&pub[0].pal?pub[0].pal:0;palPick();ofInfo()};
+palPick();
 $('pickC').onclick=e=>{const b=e.target.closest('button');if(!b)return;selC=b.dataset.c;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
 function addStop(code){
   const[sh,sm]=$('tStart').value.split(':').map(Number),[eh,em]=$('tEnd').value.split(':').map(Number);
   const s=new Date(TODAY);s.setHours(sh,sm,0,0);const e=new Date(TODAY);e.setHours(eh,em,0,0);if(e<=s)e.setDate(e.getDate()+1);
-  stops.push({m:selM,s,e,c:code});
-  $('toast').textContent=`Arrêt enregistré : ${MACH[selM]}, ${hm(Math.round((e-s)/60000))}, ${CL(code)}.`;
+  stops.push(selP&&PAL2.includes(selM)?{m:selM,s,e,c:code,pal:selP}:{m:selM,s,e,c:code});
+  $('toast').textContent=`Arrêt enregistré : ${MACH[selM]}${selP&&PAL2.includes(selM)?', palette '+selP:''}, ${hm(Math.round((e-s)/60000))}, ${CL(code)}.`;
   selC=null;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed','false'));$('tCom').value='';render();
 }
 $('save').onclick=()=>{if(!selC){$('toast').textContent='Choisissez un motif, ou utilisez « Enregistrer sans motif ».';return}

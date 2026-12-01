@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shop-floor tracking · IzuTech mock-up</title>
+<meta name="description" content="Mock-up on fictitious data: machine stops logged on a tablet, tool requests and actions tracked, automatic escalation to the right level.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://izutech.fr/suivi-atelier-en.html">
+<link rel="icon" href="photo/IzuTech-logo.ico">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky header with tabs; one view at a time; andon colours (green / amber / red) carry state */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --muted:#5b6876; --line:#d9dfe5; --soft:#e8edf2;
+  --accent:#1f5f8b; --accent-ink:#ffffff;
+  --ok:#2e7d4f; --ok-bg:#e3f2e8; --warn:#a86400; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --panel:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3541; --soft:#202a35;
+  --accent:#5aa3d6; --accent-ink:#0b1117;
+  --ok:#6cc58f; --ok-bg:#16301f; --warn:#f0b35a; --warn-bg:#352812; --bad:#f08a80; --bad-bg:#3a1b19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --panel:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3541; --soft:#202a35;
+  --accent:#5aa3d6; --accent-ink:#0b1117;
+  --ok:#6cc58f; --ok-bg:#16301f; --warn:#f0b35a; --warn-bg:#352812; --bad:#f08a80; --bad-bg:#3a1b19; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:12px 6px}
+h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
+.demo{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);padding:3px 8px;border-radius:4px}
+.back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}
+.langs{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}.langs a{padding:3px 8px;color:var(--accent);text-decoration:none}.langs a[aria-current]{background:var(--accent);color:var(--accent-ink)}
+.today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+nav a{flex:none;padding:9px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav .count{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:10px;font-size:12px;background:var(--bad-bg);color:var(--bad);text-align:center}
+main{padding-block:20px 48px}
+section[hidden]{display:none}
+h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.kpi .n{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi.bad .n{color:var(--bad)} .kpi.warn .n{color:var(--warn)} .kpi.ok .n{color:var(--ok)}
+.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card h3{font-size:15px;margin:0 0 10px}
+.bar{display:grid;grid-template-columns:150px 1fr 56px;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bar .track{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent)}
+.bar .fill.none{background:var(--bad)}
+.bar .v{font-family:var(--mono);font-size:13px;text-align:right}
+.esc{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.esc:first-of-type{border-top:0}
+.lvl{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.lvl.l1{background:var(--warn-bg);color:var(--warn)} .lvl.l2{background:var(--soft);color:var(--accent)} .lvl.l3{background:var(--bad-bg);color:var(--bad)}
+.esc .t{min-width:0} .esc .s{color:var(--muted);font-size:13px} .esc a{color:var(--accent)}
+.tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;background:var(--soft)}
+tr:last-child td{border-bottom:0}
+td.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.n{background:var(--soft);color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.small{padding:4px 9px;font-size:13px}
+select.small{padding:4px 6px;font-size:13px;max-width:100%}
+/* operator entry (tablet) */
+.entry{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.entry{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.step{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
+.pick{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.pick button{padding:16px 10px;font-size:16px;font-weight:600;text-align:center;min-height:58px}
+.pick.p3{grid-template-columns:repeat(3,minmax(0,1fr))}.pick button small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
+.pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.times{display:flex;flex-wrap:wrap;gap:12px}
+label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+ul.fb{margin:6px 0 0;padding-left:18px;font-size:14px}ul.fb li{margin:4px 0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
+input[type="time"]{font-family:var(--mono);font-size:18px}
+textarea{width:100%;min-height:60px;resize:vertical}
+.hint{font-size:13px;color:var(--muted)}
+.toast{margin-top:10px;font-size:14px;color:var(--ok);min-height:20px}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}
+.rules{display:grid;gap:12px}
+.rule{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.rule input{width:76px;font-family:var(--mono);text-align:right}
+.rule .who{margin-left:auto}
+.note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
+@media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
+@media (max-width:640px){
+  table.cards thead{display:none}
+  table.cards,table.cards tbody,table.cards tr,table.cards td{display:block;width:100%}
+  table.cards tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.cards tr:last-child{border-bottom:0}
+  table.cards td{border:0;padding:3px 0;display:flex;gap:10px;align-items:baseline}
+  table.cards td::before{content:attr(data-label);font-family:var(--sans);flex:none;width:92px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  table.cards td.main{font-weight:600;font-size:15px}
+  table.cards td.main::before{display:none}
+  table.cards td:empty{display:none}
+}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
+</style>
+</head>
+<body>
+
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>Shop-floor tracking</h1>
+      <span class="demo">Mock-up · fictitious data</span>
+      <a class="back" href="demo.html">← IzuTech demos</a>
+      <a class="back" href="planning-atelier-en.html">D+1 planning →</a>
+      <button class="small" id="reset" type="button" title="Clears your entries in this browser and reloads the fictitious data">Reload sample data</button>
+      <span class="langs" aria-label="Language"><a href="suivi-atelier.html" lang="fr">FR</a><a href="suivi-atelier-en.html" aria-current="page" lang="en">EN</a><a href="suivi-atelier-ja.html" lang="ja">日本語</a></span>
+      <span class="today" id="today"></span>
+    </div>
+    <nav aria-label="Views">
+      <a href="#vue">Overview</a>
+      <a href="#arret">Log a stop</a>
+      <a href="#outils">Tool requests</a>
+      <a href="#actions">Actions</a>
+      <a href="#remontees">Escalations <span class="count" id="nEsc"></span></a>
+      <a href="#regles">Rules</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="v-vue">
+  <h2>Week overview</h2>
+  <p class="lead">What site management sees at a glance: stops and their reasons, what is waiting for an answer, and what is late.</p>
+  <div class="grid kpis" id="kpis"></div>
+  <div class="grid two">
+    <div class="card"><h3>Stop hours by reason (last 7 days)</h3><div id="bars"></div></div>
+    <div class="card"><h3>To deal with first</h3><div id="topEsc"></div></div>
+  </div>
+</section>
+
+<section id="v-arret" hidden>
+  <h2>Log a stop</h2>
+  <p class="lead">Screen designed for a tablet at the machine, so the operator keeps their attention on quality: the order is already filled in by planning; they pick the machine, the reason and the start and end times, without ticking every quarter hour. At the end of the shift, the team leader completes stops without a reason with them.</p>
+  <div class="entry">
+    <div class="card">
+      <p class="step">1. Machine</p>
+      <div class="pick" id="pickM"></div>
+      <div id="palBox" style="margin-top:12px"><p class="step">Pallet</p><div class="pick p3" id="pickP"></div></div>
+      <p class="hint" id="ofInfo" style="margin-top:8px"></p>
+      <p class="step" style="margin-top:16px">2. Reason</p>
+      <div class="pick" id="pickC"></div>
+      <p class="step" style="margin-top:16px">3. Times</p>
+      <div class="times">
+        <label for="tStart">Start<input type="time" id="tStart" value="09:40"></label>
+        <label for="tEnd">End<input type="time" id="tEnd" value="10:15"></label>
+      </div>
+      <label for="tCom" style="margin-top:12px">Comment (only for « Other » or a stop over 30 min)<textarea id="tCom" placeholder="E.g. part from the previous phase out of tolerance, set aside"></textarea></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="primary" id="save">Save the stop</button>
+        <button id="saveNo">Save without a reason</button>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+    <div class="card">
+      <h3>Latest stops</h3>
+      <p class="hint">Stop without a reason: the team leader picks the reason with the operator at the end of the shift.</p>
+      <div class="tablebox" style="border:0"><table><thead><tr><th>When</th><th>Mach.</th><th>Duration</th><th>Reason</th></tr></thead><tbody id="stopRows"></tbody></table></div>
+      <h3 style="margin-top:16px">What your records made possible</h3>
+      <p class="hint">Shown to operators every week: this is what makes people want to keep recording.</p>
+      <ul id="fb" class="fb"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="v-outils" hidden>
+  <h2>Tool requests</h2>
+  <p class="lead">Each repair or purchase request has a status and a date. Those left unanswered are escalated automatically.</p>
+  <div class="card" style="margin-bottom:12px">
+    <div class="form">
+      <label for="oName">Tool<input id="oName" placeholder="E.g. HSK63 tool holder"></label>
+      <label for="oM">Machine<select id="oM"></select></label>
+      <label for="oType">Type<select id="oType"><option>Repair</option><option>Purchase</option></select></label>
+      <label for="oUrg">Urgency<select id="oUrg"><option>Normal</option><option>High</option><option>Low</option></select></label>
+      <button class="primary" id="oAdd">Add the request</button>
+    </div>
+  </div>
+  <div class="tablebox"><table class="cards"><thead><tr><th>Requested</th><th>Tool</th><th>Mach.</th><th>Type</th><th>Urgency</th><th>Waiting</th><th>Status</th><th></th></tr></thead><tbody id="toolRows"></tbody></table></div>
+</section>
+
+<section id="v-actions" hidden>
+  <h2>Actions</h2>
+  <p class="lead">The actions decided, each with an owner and a deadline. Click the status to move it forward.</p>
+  <div class="tablebox"><table class="cards"><thead><tr><th>#</th><th>Action</th><th>Owner</th><th>Deadline</th><th>Status</th></tr></thead><tbody id="actRows"></tbody></table></div>
+</section>
+
+<section id="v-remontees" hidden>
+  <h2>Escalations</h2>
+  <p class="lead">Calculated from stops, tool requests and actions, using the rules in the « Rules » tab. Each escalation says who it goes to and why.</p>
+  <div class="card" id="escList"></div>
+</section>
+
+<section id="v-regles" hidden>
+  <h2>Escalation rules</h2>
+  <p class="lead">The thresholds are proposals for the company to approve. Changing them here updates the escalations at once.</p>
+  <div class="rules">
+    <div class="rule"><span>Stop without a reason longer than</span><input type="number" id="r1" min="5" step="5" value="30"><span>min</span><span class="who lvl l1">Team leader, same day</span></div>
+    <div class="rule"><span>Same reason on the same machine</span><input type="number" id="r2" min="2" value="3"><span>times in 7 days</span><span class="who lvl l2">Continuous improvement</span></div>
+    <div class="rule"><span>Tool request unanswered after</span><input type="number" id="r3" min="1" value="5"><span>working days</span><span class="who lvl l2">Purchasing / maintenance</span></div>
+    <div class="rule"><span>Then, unanswered after</span><input type="number" id="r4" min="2" value="10"><span>working days</span><span class="who lvl l3">Site management</span></div>
+    <div class="rule"><span>Action not finished after its deadline</span><span class="who lvl l3">Site management, weekly summary</span></div>
+  </div>
+  <p class="note">Demo mock-up: the machines, people and starting figures are made up. Your entries stay only in your browser (nothing is sent); the « Reload sample data » button clears everything. A real version would be hosted at the company, on tools approved by its IT.</p>
+</section>
+
+</main>
+
+<script>
+// Sample data is written around a reference moment, then shifted so it is always relative to now.
+const BASE=new Date(2026,11,9,10,30);
+const TODAY=new Date();
+const OFF=TODAY-BASE;
+const MACH=['Machine A','Machine B','Lathe C','Centre D','Grinder E'];
+const CODES=[
+ {k:'reg',l:'Setup / changeover'},{k:'ctl',l:'Waiting for inspection'},{k:'ope',l:'No operator'},
+ {k:'nc',l:'Non-conforming part (upstream)'},{k:'pan',l:'Breakdown'},{k:'mat',l:'Waiting for material / tool'},{k:'aut',l:'Other'}];
+// OF planned for each machine, filled in by planning with the next-day plan (sample)
+const PLAN=[{of:'OF-2401',ph:'20',q:3},{of:'OF-2404',ph:'30',q:2},{of:'OF-2411',ph:'20',q:5},{of:'OF-2408',ph:'10',q:15},{of:'OF-2413',ph:'40',q:25}];
+// Plan published from planning-atelier.html (same site, same browser), if any
+let PUBP=null;try{PUBP=JSON.parse(localStorage.getItem('izutech-planning-j1-en')||'null')}catch(e){}
+const CL=k=>k?CODES.find(c=>c.k===k).l:'No reason';
+const d=(m,day,h=0,mi=0)=>new Date(2026,m,day,h,mi);
+let stops=[
+ {m:0,s:d(11,7,6,10),e:d(11,7,6,55),c:'reg',pal:2},{m:0,s:d(11,7,9,0),e:d(11,7,9,40),c:'ctl'},
+ {m:1,s:d(11,7,14,20),e:d(11,7,15,30),c:null},{m:1,s:d(11,7,22,0),e:d(11,7,23,10),c:'reg',pal:1},
+ {m:0,s:d(11,8,7,30),e:d(11,8,8,15),c:'ctl'},{m:1,s:d(11,8,10,0),e:d(11,8,10,20),c:'mat'},
+ {m:1,s:d(11,8,13,30),e:d(11,8,14,10),c:'nc'},{m:0,s:d(11,8,15,0),e:d(11,8,16,5),c:'ctl'},
+ {m:1,s:d(11,8,23,30),e:d(11,9,0,40),c:null},{m:0,s:d(11,9,6,0),e:d(11,9,6,25),c:'ope'},
+ {m:1,s:d(11,9,8,10),e:d(11,9,9,0),c:'reg',pal:2},{m:2,s:d(11,9,7,0),e:d(11,9,7,20),c:'pan'}];
+const ST=['Requested','Accepted','Ordered','Received'];
+let tools=[
+ {n:'HSK63 tool holder – runout',m:1,t:'Repair',u:'High',d:d(10,25),s:0},
+ {n:'Ø12 carbide end mills (pack of 5)',m:0,t:'Purchase',u:'Normal',d:d(11,1),s:0},
+ {n:'Probe – broken stylus',m:0,t:'Repair',u:'High',d:d(11,3),s:1},
+ {n:'Chuck – worn jaws',m:1,t:'Purchase',u:'Normal',d:d(11,8),s:0},
+ {n:'Torque wrench 5–25 N·m',m:2,t:'Purchase',u:'Low',d:d(10,20),s:3}];
+const AS=['To do','In progress','Done'];
+let acts=[
+ {a:'Record a reason for every stop with 7 simple codes',o:'Continuous improvement',d:d(11,4),s:1},
+ {a:'Study automatic program selection by pallet number',o:'Methods + group support',d:d(11,11),s:0},
+ {a:'Check sheet at pallet change, program number on each pallet',o:'Methods',d:d(11,4),s:0},
+ {a:'Only plan parts that are ready (previous phase conforming, program, tools, material)',o:'Planning',d:d(11,18),s:0},
+ {a:'Make a stopped machine more visible (3rd light, better placed)',o:'Maintenance',d:d(10,30),s:1},
+ {a:'Write the work instructions, starting with the technical referent\'s know-how',o:'Production',d:d(0,29),s:1},
+ {a:'Daily 5-minute meeting at the machines, with tool request follow-up',o:'Team leaders',d:d(11,7),s:2}];
+acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(2027,0,29)});
+const sh=x=>new Date(x.getTime()+OFF);
+stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));
+// Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
+const KEY='izutech-suivi-atelier-v3-en';
+const SAMPLE=JSON.stringify({stops,tools,acts});
+function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));return o}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts}))}catch(e){}}
+function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;render()}
+
+const $=id=>document.getElementById(id);
+const fmtD=x=>x.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'});
+const fmtT=x=>x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const mins=s=>Math.round((s.e-s.s)/60000);
+const hm=m=>m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:`${m} min`;
+function wdays(a,b){let n=0,x=new Date(a);x.setHours(0,0,0,0);const y=new Date(b);y.setHours(0,0,0,0);while(x<y){x.setDate(x.getDate()+1);const w=x.getDay();if(w&&w!==6)n++}return n}
+const R=()=>({r1:+$('r1').value||30,r2:+$('r2').value||3,r3:+$('r3').value||5,r4:+$('r4').value||10});
+
+function escalations(){
+  const r=R(),out=[];const week=new Date(TODAY);week.setDate(week.getDate()-7);
+  stops.forEach(s=>{if(!s.c&&mins(s)>r.r1)out.push({lv:1,who:'Team leader',t:`${MACH[s.m]}: ${hm(mins(s))} stop without a reason`,s:`${fmtD(s.s)} ${fmtT(s.s)}–${fmtT(s.e)} · threshold ${r.r1} min`,v:'arret'})});
+  const g={};stops.filter(s=>s.c&&s.s>=week).forEach(s=>{const k=s.m+'|'+s.c;(g[k]=g[k]||[]).push(s)});
+  Object.entries(g).forEach(([k,v])=>{if(v.length>=r.r2){const[m,c]=k.split('|');out.push({lv:2,who:'Continuous improvement',t:`${MACH[m]}: « ${CL(c)} » ${v.length} times in 7 days`,s:`${hm(v.reduce((a,s)=>a+mins(s),0))} in total · threshold ${r.r2} times`,v:'vue'})}});
+  tools.forEach(o=>{if(o.s>=1)return;const w=wdays(o.d,TODAY);
+    if(w>=r.r4)out.push({lv:3,who:'Site management',t:`Tool request unanswered for ${w} working days`,s:`${o.n} · ${MACH[o.m]} · urgency ${o.u.toLowerCase()}`,v:'outils'});
+    else if(w>=r.r3)out.push({lv:2,who:'Purchasing / maintenance',t:`Tool request unanswered for ${w} working days`,s:`${o.n} · ${MACH[o.m]} · urgency ${o.u.toLowerCase()}`,v:'outils'})});
+  acts.forEach((a,i)=>{if(a.s<2&&a.d<TODAY)out.push({lv:3,who:'Site management',t:`Action ${i+1} late by ${wdays(a.d,TODAY)} working days`,s:`${a.a} · ${a.o}`,v:'actions'})});
+  return out.sort((a,b)=>b.lv-a.lv);
+}
+const escHTML=e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s} · <a href="#${e.v}">see</a></div></div></div>`;
+
+function render(){
+  persist();
+  $('today').textContent='Today: '+TODAY.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  const E=escalations();$('nEsc').textContent=E.length;$('nEsc').hidden=!E.length;
+  const week=new Date(TODAY);week.setDate(week.getDate()-7);const ws=stops.filter(s=>s.s>=week);
+  const tot=ws.reduce((a,s)=>a+mins(s),0),withC=ws.filter(s=>s.c).length;
+  const pct=ws.length?Math.round(100*withC/ws.length):0;
+  const openT=tools.filter(o=>o.s===0&&wdays(o.d,TODAY)>=R().r3).length;
+  const late=acts.filter(a=>a.s<2&&a.d<TODAY).length;
+  $('kpis').innerHTML=[
+   ['',`${(tot/60).toFixed(1)} h`,`of stops logged over 7 days (${ws.length} stops)`],
+   [pct>=90?'ok':pct>=70?'warn':'bad',`${pct} %`,'of stops have a reason (target: 90 %)'],
+   [openT?'bad':'ok',openT,'tool requests waiting beyond the threshold'],
+   [late?'bad':'ok',late,'late actions']].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  const by={};ws.forEach(s=>{const k=s.c||'none';by[k]=(by[k]||0)+mins(s)});
+  const mx=Math.max(1,...Object.values(by));
+  $('bars').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${k==='none'?'No reason':CL(k)}</span><span class="track"><span class="fill ${k==='none'?'none':''}" style="width:${Math.round(100*v/mx)}%;display:block"></span></span><span class="v">${hm(v)}</span></div>`).join('');
+  $('topEsc').innerHTML=E.slice(0,4).map(escHTML).join('')||'<p class="hint">Nothing to deal with.</p>';
+  $('escList').innerHTML=E.map(escHTML).join('')||'<p class="hint">No escalation with these thresholds.</p>';
+  $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td class="mono">${MACH[s.m].replace('Machine ','')}${palTxt(s)}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):`<select class="small" data-s="${stops.indexOf(s)}" aria-label="Complete the reason"><option value="">No reason · complete…</option>${CODES.map(c=>`<option value="${c.k}">${c.l}</option>`).join('')}</select>`}</td></tr>`).join('');
+  const top=Object.entries(by).filter(([k])=>k!=='none').sort((a,b)=>b[1]-a[1]).slice(0,2);
+  $('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b>: ${hm(v)} over 7 days, passed to continuous improvement, an action is open.</li>`).join('')+(by.none?`<li><b>No reason</b>: ${hm(by.none)}, to complete at the end of the shift so we know what to improve.</li>`:'');
+  $('toolRows').innerHTML=[...tools].sort((a,b)=>a.s-b.s||a.d-b.d).map(o=>{const w=wdays(o.d,TODAY),r=R();
+    const wc=o.s>=1?'n':w>=r.r4?'bad':w>=r.r3?'warn':'n';const sc=['bad','warn','warn','ok'][o.s];
+    return `<tr><td class="mono" data-label="Requested">${fmtD(o.d)}</td><td class="main" data-label="Tool">${o.n}</td><td data-label="Machine">${MACH[o.m].replace('Machine ','')}</td><td data-label="Type">${o.t}</td><td data-label="Urgency">${o.u}</td><td data-label="Waiting"><span class="chip ${wc}">${o.s>=1?'—':w+' working d'}</span></td><td data-label="Status"><span class="chip ${sc}">${ST[o.s]}</span></td><td data-label="">${o.s<3?`<button class="small" data-t="${tools.indexOf(o)}">→ ${ST[o.s+1]}</button>`:''}</td></tr>`}).join('');
+  $('actRows').innerHTML=acts.map((a,i)=>{const lateA=a.s<2&&a.d<TODAY;const sc=a.s===2?'ok':lateA?'bad':a.s===1?'warn':'n';
+    return `<tr><td class="num" data-label="Action">${i+1}</td><td class="main" data-label="">${a.a}</td><td data-label="Owner">${a.o}</td><td class="mono" data-label="Deadline">${a.d.toLocaleDateString('en-GB')}</td><td data-label="Status"><button class="small" data-a="${i}" aria-label="Change the status"><span class="chip ${sc}">${lateA?'Late · ':''}${AS[a.s]}</span></button></td></tr>`}).join('');
+}
+
+// operator entry
+let selM=0,selC=null,selP=0; // selP: 0 = whole machine, 1 or 2 = pallet (2-pallet centres A and B)
+const PAL2=[0,1];const PALL=[['Whole machine',''],['Pallet 1','T1–T49'],['Pallet 2','T50–T99']];
+const palTxt=s=>s.pal?`·P${s.pal}`:'';
+$('pickM').innerHTML=MACH.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===0}">${m}</button>`).join('');
+$('pickC').innerHTML=CODES.map(c=>`<button data-c="${c.k}" aria-pressed="false">${c.l}</button>`).join('');
+function palPick(){const on=PAL2.includes(selM);$('palBox').hidden=!on;if(!on){selP=0;return}
+  $('pickP').innerHTML=PALL.map(([l,t],i)=>`<button data-p="${i}" aria-pressed="${i===selP}">${l}${t?`<small>tools ${t}</small>`:''}</button>`).join('')}
+$('pickP').onclick=e=>{const b=e.target.closest('button');if(!b)return;selP=+b.dataset.p;[...$('pickP').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+const ofInfo=()=>{const pub=PUBP&&PUBP.m&&PUBP.m[selM];
+  if(pub&&pub.length){const p=pub[0];$('ofInfo').innerHTML=`Planned order (<a href="planning-atelier-en.html">plan shared</a> on ${new Date(PUBP.at).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'})} at ${new Date(PUBP.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}): ${p.of} · ${p.p} ${p.n} · phase ${p.ph} · target ${p.q} parts${p.pal?` · pallet ${p.pal}`:''}${pub.length>1?` · then ${pub.slice(1,3).map(x=>x.of).join(', ')}${pub.length>3?'…':''}`:''}`;return}
+  const p=PLAN[selM];$('ofInfo').innerHTML=`Planned order (filled in by the <a href="planning-atelier-en.html">D+1 plan</a>): ${p.of} · phase ${p.ph} · target ${p.q} parts`};ofInfo();
+$('pickM').onclick=e=>{const b=e.target.closest('button');if(!b)return;selM=+b.dataset.m;[...$('pickM').children].forEach(x=>x.setAttribute('aria-pressed',x===b));const pub=PUBP&&PUBP.m&&PUBP.m[selM];selP=pub&&pub[0]&&pub[0].pal?pub[0].pal:0;palPick();ofInfo()};
+palPick();
+$('pickC').onclick=e=>{const b=e.target.closest('button');if(!b)return;selC=b.dataset.c;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+function addStop(code){
+  const[sh,sm]=$('tStart').value.split(':').map(Number),[eh,em]=$('tEnd').value.split(':').map(Number);
+  const s=new Date(TODAY);s.setHours(sh,sm,0,0);const e=new Date(TODAY);e.setHours(eh,em,0,0);if(e<=s)e.setDate(e.getDate()+1);
+  stops.push(selP&&PAL2.includes(selM)?{m:selM,s,e,c:code,pal:selP}:{m:selM,s,e,c:code});
+  $('toast').textContent=`Stop saved: ${MACH[selM]}${selP&&PAL2.includes(selM)?', pallet '+selP:''}, ${hm(Math.round((e-s)/60000))}, ${CL(code)}.`;
+  selC=null;[...$('pickC').children].forEach(x=>x.setAttribute('aria-pressed','false'));$('tCom').value='';render();
+}
+$('save').onclick=()=>{if(!selC){$('toast').textContent='Pick a reason, or use « Save without a reason ».';return}
+  if(selC==='aut'&&!$('tCom').value.trim()){$('toast').textContent='For « Other », add a word of comment.';$('tCom').focus();return}addStop(selC)};
+$('stopRows').onchange=e=>{const x=e.target.closest('select[data-s]');if(!x||!x.value)return;stops[+x.dataset.s].c=x.value;render()};
+$('saveNo').onclick=()=>addStop(null);
+// tools
+$('oM').innerHTML=MACH.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+$('oAdd').onclick=()=>{const n=$('oName').value.trim();if(!n){$('oName').focus();return}
+  tools.push({n,m:+$('oM').value,t:$('oType').value,u:$('oUrg').value,d:new Date(TODAY),s:0});$('oName').value='';render()};
+$('toolRows').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;tools[+b.dataset.t].s++;render()};
+$('actRows').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=acts[+b.dataset.a];a.s=(a.s+1)%3;render()};
+['r1','r2','r3','r4'].forEach(id=>$(id).addEventListener('input',render));
+// routing
+const VIEWS=['vue','arret','outils','actions','remontees','regles'];
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue';
+  VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const cur=document.querySelector('nav a[aria-current]');if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest',inline:'nearest'});}
+window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+{const p=n=>String(n).padStart(2,'0');const a=new Date(TODAY-60*60000),b=new Date(TODAY-25*60000);$('tStart').value=p(a.getHours())+':'+p(a.getMinutes());$('tEnd').value=p(b.getHours())+':'+p(b.getMinutes());}
+$('reset').onclick=resetDemo;
+render();route();
+</script>
+
+</body>
+</html>

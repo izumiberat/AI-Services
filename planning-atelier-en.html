@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>D+1 planning · IzuTech mock-up</title>
+<meta name="description" content="Mock-up on fictitious data: next-day planning for every machine in the shop (ready work orders, R0 priorities, chaining, 2 pallets, skills, 3D inspection), linked to the stop log.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://izutech.fr/planning-atelier.html">
+<link rel="icon" href="photo/IzuTech-logo.ico">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky header with tabs; one view at a time; andon colours (green / amber / red) carry state */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --muted:#5b6876; --line:#d9dfe5; --soft:#e8edf2;
+  --accent:#1f5f8b; --accent-ink:#ffffff;
+  --ok:#2e7d4f; --ok-bg:#e3f2e8; --warn:#a86400; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --panel:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3541; --soft:#202a35;
+  --accent:#5aa3d6; --accent-ink:#0b1117;
+  --ok:#6cc58f; --ok-bg:#16301f; --warn:#f0b35a; --warn-bg:#352812; --bad:#f08a80; --bad-bg:#3a1b19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --panel:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2a3541; --soft:#202a35;
+  --accent:#5aa3d6; --accent-ink:#0b1117;
+  --ok:#6cc58f; --ok-bg:#16301f; --warn:#f0b35a; --warn-bg:#352812; --bad:#f08a80; --bad-bg:#3a1b19; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:12px 6px}
+h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
+.demo{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);padding:3px 8px;border-radius:4px}
+.back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}
+.langs{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}.langs a{padding:3px 8px;color:var(--accent);text-decoration:none}.langs a[aria-current]{background:var(--accent);color:var(--accent-ink)}
+.today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+nav a{flex:none;padding:9px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav .count{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:10px;font-size:12px;background:var(--bad-bg);color:var(--bad);text-align:center}
+main{padding-block:20px 48px}
+section[hidden]{display:none}
+h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.kpi .n{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi.bad .n{color:var(--bad)} .kpi.warn .n{color:var(--warn)} .kpi.ok .n{color:var(--ok)}
+.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card h3{font-size:15px;margin:0 0 10px}
+.bar{display:grid;grid-template-columns:150px 1fr 56px;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.bar .track{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent)}
+.bar .fill.none{background:var(--bad)}
+.bar .v{font-family:var(--mono);font-size:13px;text-align:right}
+.esc{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.esc:first-of-type{border-top:0}
+.lvl{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.lvl.l1{background:var(--warn-bg);color:var(--warn)} .lvl.l2{background:var(--soft);color:var(--accent)} .lvl.l3{background:var(--bad-bg);color:var(--bad)}
+.esc .t{min-width:0} .esc .s{color:var(--muted);font-size:13px} .esc a{color:var(--accent)}
+.tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;background:var(--soft)}
+tr:last-child td{border-bottom:0}
+td.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.n{background:var(--soft);color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.small{padding:4px 9px;font-size:13px}
+select.small{padding:4px 6px;font-size:13px;max-width:100%}
+/* operator entry (tablet) */
+.entry{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.entry{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.step{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
+.pick{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.pick button{padding:16px 10px;font-size:16px;font-weight:600;text-align:center;min-height:58px}
+.pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.times{display:flex;flex-wrap:wrap;gap:12px}
+label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+ul.fb{margin:6px 0 0;padding-left:18px;font-size:14px}ul.fb li{margin:4px 0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
+input[type="time"]{font-family:var(--mono);font-size:18px}
+textarea{width:100%;min-height:60px;resize:vertical}
+.hint{font-size:13px;color:var(--muted)}
+.toast{margin-top:10px;font-size:14px;color:var(--ok);min-height:20px}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}
+.rules{display:grid;gap:12px}
+.rule{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.rule input{width:76px;font-family:var(--mono);text-align:right}
+.rule .who{margin-left:auto}
+.note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
+@media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
+@media (max-width:640px){
+  table.cards thead{display:none}
+  table.cards,table.cards tbody,table.cards tr,table.cards td{display:block;width:100%}
+  table.cards tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.cards tr:last-child{border-bottom:0}
+  table.cards td{border:0;padding:3px 0;display:flex;gap:10px;align-items:baseline}
+  table.cards td::before{content:attr(data-label);font-family:var(--sans);flex:none;width:92px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  table.cards td.main{font-weight:600;font-size:15px}
+  table.cards td.main::before{display:none}
+  table.cards td:empty{display:none}
+}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
+
+.netnote{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;font-size:14px;margin:0 0 18px;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-bottom:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:10px;border-radius:2px}
+.tl{overflow-x:auto}
+.tlh,.tlr{display:grid;grid-template-columns:150px repeat(3,minmax(150px,1fr));gap:8px;min-width:640px}
+.tlh span{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.tlh small{display:block;text-transform:none;letter-spacing:0;font-weight:400}
+.tlr{padding:8px 0;border-top:1px solid var(--line)}
+.tlm b{display:block;font-size:14px}.tlm small{color:var(--muted);font-size:12px}
+.cell .op{font-size:12px;color:var(--ink);margin-bottom:4px}.cell .op.none{color:var(--bad)}
+.bar8{display:flex;height:18px;background:var(--soft);border-radius:3px;overflow:hidden}
+.sg{display:block;height:100%;border-right:1px solid var(--panel)}
+.sg.set,.sw.set{background:#8a96a3}.sg.L,.sw.L{background:var(--accent)}.sg.M,.sw.M{background:#4f9a8f}.sg.C,.sw.C{background:#9cc25a}
+.sg.ctl,.sw.ctl{background:repeating-linear-gradient(45deg,var(--warn) 0 3px,var(--warn-bg) 3px 6px)}
+.sg.dly,.sw.dly{background:repeating-linear-gradient(45deg,var(--bad) 0 3px,var(--bad-bg) 3px 6px)}
+.autobar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--soft);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}
+.autobar .pill{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 9px;font-weight:600;font-size:12px;letter-spacing:.02em}
+.autobar .pill.man{background:var(--warn);color:#fff}
+.chgs{margin:0 0 10px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--panel);font-size:13px}.chgs ul{margin:4px 0 0;padding-left:18px}
+.ofc .rk{display:inline-block;min-width:18px;text-align:center;font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:4px;margin-right:4px}
+.ofc.late{border-color:var(--bad);border-left:4px solid var(--bad);background:var(--bad-bg)}
+.route{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:4px 0 2px;font-size:11px;line-height:1.5}
+.route i{font-style:normal;color:var(--muted)}
+.route span{padding:0 5px;border-radius:3px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.route.full span{white-space:normal}
+.route .done{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.route .wip{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.route .cur{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.ofc .here{font-size:12px;color:var(--ink);margin-top:2px}
+.lane{border-top:2px solid var(--line);padding-top:5px;margin-top:6px}
+.lane h5{margin:0 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}.lane h5 span{color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400}
+.ofc.twin{border-style:dashed;cursor:default;background:transparent}
+.ofc .ltx{color:var(--bad);font-weight:600;font-size:12px;margin:2px 0}
+.ofc.moved{box-shadow:0 0 0 2px var(--accent) inset}
+.col h4 select{display:block;margin-top:4px;font-size:12px;padding:2px 4px;max-width:100%}
+.col.dly{border-color:var(--bad)}
+.sg.r0,.sw.r0{background:repeating-linear-gradient(-45deg,var(--line) 0 2px,transparent 2px 6px)}
+select.lv0{color:var(--muted)}select.lv3{font-weight:700}
+input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
+.steps{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));list-style:none;padding:0;margin:0 0 16px;counter-reset:st}
+.steps li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px 10px 44px;position:relative;counter-increment:st;font-size:14px}
+.steps li::before{content:counter(st);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:13px;display:grid;place-items:center}
+.steps b{display:block}.steps span{color:var(--muted);font-size:13px}
+.est{color:var(--warn);font-weight:600}
+.ptin{width:70px;font-family:var(--mono);text-align:right;padding:4px 6px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:10px;overflow-x:auto;padding-bottom:4px}
+.col{background:var(--soft);border-radius:8px;padding:8px;min-height:90px;border:2px dashed transparent}
+.col h4{margin:0 0 6px;font-size:13px}.col h4 small{display:block;font-weight:400;color:var(--muted)}
+.col.okdrop{border-color:var(--accent)}.col.nodrop{opacity:.45}
+.ofc{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 8px;margin-bottom:6px;font-size:13px;cursor:grab}
+.ofc.dragging{opacity:.4}.ofc.later{border-color:var(--warn)}.ofc.man{border-left:3px solid var(--accent)}
+.ofc b{font-size:13px}.ofc .meta{color:var(--muted);font-size:12px}
+.ofc .ctl{display:flex;gap:4px;margin-top:5px}.ofc .ctl select{flex:1;padding:3px 4px;font-size:12px}.ofc .ctl button{padding:2px 7px;font-size:12px}
+.filebtn{display:inline-block;cursor:pointer;background:var(--accent);color:var(--accent-ink);font-weight:600;border-radius:6px;padding:7px 12px;font-size:14px}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.calcbar{border-top:1px solid var(--line);background:var(--soft)}
+.calcbar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-block:7px;font-size:13px}
+.calcbar .calcst{flex:1;min-width:200px}
+.calcbar button{font-weight:600}
+.calcbar.dirty{background:var(--warn-bg)}
+@media (max-width:600px){.calcbar .lg{display:none}.calcbar .calcst{min-width:0}.calcbar .wrap{flex-wrap:nowrap}.calcbar button{white-space:nowrap;padding:5px 9px}}
+.calcbar.dirty button{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}}
+@media (prefers-reduced-motion:reduce){.calcbar.dirty button{animation:none}}
+.prio{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}.prio select{max-width:100%}.prio .hint{flex-basis:100%}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>D+1 planning</h1>
+      <span class="demo">Mock-up · fictitious data</span>
+      <a class="back" href="demo.html">← IzuTech demos</a>
+      <a class="back" href="suivi-atelier.html#arret">Stop log (FR) →</a>
+      <button class="small" id="reset" type="button" title="Clears your imports and changes in this browser and reloads the fictitious data">Reload sample data</button>
+      <span class="langs" aria-label="Language"><a href="planning-atelier.html" lang="fr">FR</a><a href="planning-atelier-en.html" aria-current="page" lang="en">EN</a><a href="planning-atelier-ja.html" lang="ja">日本語</a></span>
+      <span class="today" id="today"></span>
+    </div>
+    <nav aria-label="Views">
+      <a href="#plan">D+1 plan</a>
+      <a href="#of">Orders to plan <span class="count" id="nBlk"></span></a>
+      <a href="#competences">Skills</a>
+      <a href="#pieces">Parts</a>
+      <a href="#regles">Rules</a>
+    </nav>
+  </div>
+  <div class="calcbar" id="calcbar"><div class="wrap"><span class="calcst" id="calcSt"></span><button type="button" id="recalc">↻ Recalculate plan</button></div></div>
+</header>
+<main class="wrap">
+<p class="netnote"><b>Online demo.</b> At the customer's site, the tool is installed on their own network (server or shop-floor PC): work orders come from the ERP, stops from the shop-floor log, and no data leaves the company.</p>
+
+<section id="v-plan">
+  <h2>Plan for <span id="dPlan"></span>, to share at 4 pm</h2>
+  <p class="lead">The plan is calculated automatically from the data, with no typing. After a change (orders, parts, skills, rules), the « Recalculate plan » button at the top updates it. It takes into account: ready orders only, sorted by the priority order chosen below, identical orders chained, setup prepared on the other pallet, long and short cycles paired when one operator runs 2 machines, qualified operators, 3D inspection time, and a margin kept for last-minute R0 orders.</p>
+  <div class="prio"><label for="rPri"><b>Priority order</b></label><select id="rPri">
+    <option value="r0late">R0, then days late (latest first), then WA, then FIFO</option>
+    <option value="r0wa-due">R0, then WA, then due date, then FIFO</option>
+    <option value="r0wa-fifo">R0, then WA, then FIFO (first in, first out)</option>
+    <option value="fifo">FIFO only (order of arrival)</option>
+    <option value="due">Due date only</option></select>
+    <span class="hint">First step: simple, visible criteria. Next, on the customer's data, an AI can suggest a better sequence and learn actual times from the logged stops; the planner stays in control and approves.</span></div>
+  <ol class="steps">
+    <li><b>Update the orders</b><span>Import the planning Excel file or tick what is ready in <a href="#of">Orders to plan</a>.</span></li>
+    <li><b>Clear gaps and blockers</b><span>The lists below say what to ask for, and from whom.</span></li>
+    <li><b>Adjust, then share</b><span>Drag orders between machines if needed, then « Share the plan » before 4 pm.</span></li>
+  </ol>
+  <div class="grid kpis" id="kpis"></div>
+  <div class="card" style="margin-top:16px" id="missCard">
+    <h3>What is missing for an accurate plan</h3>
+    <div id="miss"></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Load by machine and shift</h3>
+    <div class="legend"><span><i class="sw set"></i>Setup, machine stopped</span><span><i class="sw L"></i>Machining, long cycle</span><span><i class="sw M"></i>Medium cycle</span><span><i class="sw C"></i>Short cycle</span><span><i class="sw ctl"></i>3D inspection</span><span><i class="sw r0"></i>R0 margin</span><span><i class="sw dly"></i>Delay / stop</span></div>
+    <div class="tl" id="tl"></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h3>To do before 4 pm</h3><div id="alerts"></div></div>
+    <div class="card"><h3>Stops logged on the shop floor (7 days)</h3><div id="stops"></div></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0">
+    <button class="primary" id="publish" type="button">Share the plan</button>
+    <span class="hint" id="pubInfo">The shared plan pre-fills the planned order on the stop log screen.</span>
+  </div>
+  <div class="card" style="margin-top:4px">
+    <h3>Orders by machine</h3>
+    <p class="hint" style="margin-top:-4px">Drag an order to another machine that can run this part (the others are greyed out), or drop it on another order to place it before. On a phone: each order's menu and arrows. On 2-pallet centres, each pallet has its own queue; a part machined in OP1 then OP2 on the same machine uses both. Under each order, its routing: ✓ phase done, ◐ in progress, in blue the phase to plan. A delay on a machine (stop, current order running over) is entered at the top of its column: the plan reorganises itself to meet the due dates.</p>
+    <div id="autobar" class="autobar"></div><div id="chgs"></div>
+    <div class="board" id="board"></div>
+    <div style="margin-top:10px"><button class="small" id="auto" type="button">Back to automatic allocation</button> <span class="hint" id="manInfo"></span></div>
+  </div>
+  <div id="detail"></div>
+</section>
+
+<section id="v-of" hidden>
+  <h2>Orders to plan</h2>
+  <p class="lead">Each order has a complexity (required operator level, taken from the part and editable). An order only enters the plan when it is ready: previous phase fully finished (quality rule), program approved, tools and material available. Tick or untick to see the plan change.</p>
+  <div class="card" style="margin-bottom:12px">
+    <h3>Use the planning Excel file</h3>
+    <p class="hint" style="margin-top:-4px">Import the Excel (or CSV) file used today: one row per order. Columns are recognised by their title, in French or English (Order, Part, Phase, Quantity, Due date, R0, WA, Entry date, Setup TP, Machining TU, 3D inspection, Level, Machines, Previous phase done, Program, Tools, Material); only Order, Part and Quantity are required. The file is read in this browser and sent nowhere. At the customer's site, the tool reads the ERP or the shared file directly.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <label class="filebtn">Import an Excel or CSV file<input type="file" id="imp" accept=".xlsx,.xls,.csv,.txt"></label>
+      <button class="small" id="tpl" type="button">Download the template (CSV for Excel)</button>
+    </div>
+    <div class="toast" id="impInfo" role="status"></div>
+  </div>
+  <div class="tablebox"><table class="cards"><thead><tr><th>Order</th><th>Part</th><th>Phase</th><th>Qty</th><th>Due</th><th>Complexity</th><th>R0</th><th>WA</th><th>Entered</th><th>Prev. phase done</th><th>Program</th><th>Tools</th><th>Material</th><th>Status</th></tr></thead><tbody id="ofRows"></tbody></table></div>
+</section>
+
+<section id="v-competences" hidden>
+  <h2>Skills by machine</h2>
+  <p class="lead">Level 0 to 3 per operator and machine (0 = not trained, 3 = autonomous on all parts). Each part needs a minimum level: an operator is only planned on parts they can do.</p>
+  <div class="tablebox"><table><thead id="skHead"></thead><tbody id="skRows"></tbody></table></div>
+</section>
+
+<section id="v-pieces" hidden>
+  <h2>Parts</h2>
+  <p class="lead">Data per part, from the ERP or the imported file: setup per order (TP), machining per part (TU), 3D inspection per batch, required level and possible machines. Values marked <span class="est">≈</span> are estimates: correct them here as soon as they are measured.</p>
+  <div class="tablebox"><table class="cards"><thead><tr><th>Part</th><th>Name</th><th>Machines</th><th>Setup TP (h)</th><th>Machining TU (h/pc)</th><th>Cycle</th><th>3D inspection (h)</th><th>Required level</th></tr></thead><tbody id="ptRows"></tbody></table></div>
+</section>
+
+<section id="v-regles" hidden>
+  <h2>Rules</h2>
+  <p class="lead">The settings that guide the calculation. Change them here, without touching the software.</p>
+  <div class="rules">
+    <div class="rule"><span>Productive hours per shift</span><input type="number" id="rHs" min="4" max="8" step="0.5"><span>h</span></div>
+    <div class="rule"><span>Margin kept for last-minute R0 orders</span><input type="number" id="rMr" min="0" max="40" step="5"><span>%</span></div>
+    <div class="rule"><span>Max machines per operator</span><input type="number" id="rMx" min="1" max="3" step="1"></div>
+    <div class="rule"><span>Long cycle from</span><input type="number" id="rLg" min="1" max="6" step="0.5"><span>h per part</span></div>
+    <div class="rule"><span>Machines unavailable tomorrow</span><span id="rOff" style="display:flex;flex-wrap:wrap;gap:10px"></span></div>
+  </div>
+  <p class="note">On a 2-pallet machine, the next order is set up on the free pallet while the other one machines: only the part that exceeds the current machining stops the machine. Tools are dedicated to each pallet (e.g. T1–T49 pallet 1, T50–T99 pallet 2), so pallets can be chained and tool wear tracked.</p>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const MACH=[{n:'Machine A',t:'5-axis centre',pal:2},{n:'Machine B',t:'5-axis centre',pal:2},{n:'Lathe C',t:'CNC lathe',pal:1},{n:'Centre D',t:'3-axis centre',pal:1},{n:'Grinder E',t:'Grinder',pal:1}];
+const SH=[{k:'M',n:'Morning',h:'5 am – 1 pm'},{k:'A',n:'Afternoon',h:'1 pm – 9 pm'},{k:'N',n:'Night',h:'9 pm – 5 am'}];
+const PARTS0={
+ 'P-101':{n:'Mounting flange',m:[0,1],tp:1.0,tu:0.4,c3:0.3,lv:1,g:[[10,'5-axis machining'],[20,'Deburring'],[30,'Final inspection']]},
+ 'P-114':{n:'Rear housing',m:[0,1],tp:2.0,tu:3.5,c3:0.8,lv:3,g:[[10,'Sawing (cut to length)'],[20,'5-axis machining',2],[30,'3D inspection'],[40,'Surface treatment (subcontractor)']]},
+ 'P-120':{n:'Motor bracket',m:[0,1,3],tp:1.5,tu:1.2,c3:0.5,lv:2,g:[[10,'Cutting to length'],[20,'Milling'],[30,'Painting (subcontractor)']]},
+ 'P-133':{n:'Cover',m:[3],tp:0.8,tu:0.3,c3:0.2,lv:1,g:[[10,'Milling'],[20,'Deburring']]},
+ 'P-140':{n:'Shoulder shaft',m:[2],tp:0.7,tu:0.25,c3:0.1,lv:1,g:[[10,'Turning'],[20,'Grinding'],[30,'Heat treatment']]},
+ 'P-152':{n:'Ring',m:[2],tp:0.5,tu:0.15,c3:0.1,lv:1,g:[[10,'Turning'],[20,'Treatment (subcontractor)']]},
+ 'P-160':{n:'Casing',m:[0,1],tp:2.5,tu:2.2,c3:0.6,lv:2,g:[[10,'Welded assembly (subcontractor)'],[20,'Incoming inspection'],[30,'5-axis machining',2],[40,'3D inspection']]},
+ 'P-171':{n:'Plate',m:[3,0,1],tp:1.0,tu:0.6,c3:0.3,lv:1,g:[[10,'Milling'],[20,'Tapping'],[30,'Inspection']]},
+ 'P-185':{n:'Elbow fitting',m:[2],tp:1.0,tu:0.8,c3:0.2,lv:2,est:['tp'],g:[[10,'Cutting to length'],[20,'Turning'],[30,'Inspection']]},
+ 'P-190':{n:'Spacer',m:[4],tp:0.5,tu:0.2,c3:0.1,lv:1,g:[[10,'Turning'],[20,'Heat treatment'],[30,'Inspection'],[40,'Grinding']]},
+ 'P-195':{n:'Guide rod',m:[4],tp:0.6,tu:0.5,c3:0.1,lv:2,est:['c3'],g:[[10,'Turning'],[20,'Heat treatment'],[30,'Straightening'],[40,'Grinding'],[50,'Final inspection']]},
+ 'P-205':{n:'End plate',m:[0,1],tp:1.2,tu:0.9,c3:0.4,lv:2,est:['c3','lv'],g:[[10,'Laser cutting (subcontractor)'],[20,'5-axis machining'],[30,'3D inspection']]}};
+const SAMPLE={
+ ofs:[
+  {of:'OF-2401',p:'P-114',ph:20,q:3,due:-3,wa:false,ent:25,r0:true,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2402',p:'P-101',ph:10,q:12,due:2,wa:false,ent:24,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2403',p:'P-101',ph:10,q:8,due:3,wa:false,ent:27,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2404',p:'P-160',ph:30,q:2,due:-5,wa:true,ent:22,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2405',p:'P-120',ph:20,q:4,due:1,wa:false,ent:21,r0:true,prev:false,prog:true,tools:true,mat:true},
+  {of:'OF-2406',p:'P-205',ph:20,q:6,due:2,wa:false,ent:24,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2407',p:'P-171',ph:10,q:10,due:3,wa:false,ent:19,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2408',p:'P-133',ph:10,q:15,due:-2,wa:false,ent:18,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2409',p:'P-140',ph:10,q:20,due:-1,wa:false,ent:21,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2410',p:'P-152',ph:10,q:30,due:2,wa:true,ent:16,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2411',p:'P-185',ph:20,q:5,due:0,wa:false,ent:15,r0:true,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2412',p:'P-140',ph:10,q:12,due:3,wa:false,ent:18,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2413',p:'P-190',ph:40,q:25,due:2,wa:true,ent:13,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2414',p:'P-195',ph:40,q:8,due:2,wa:false,ent:12,r0:false,prev:true,prog:false,tools:true,mat:true},
+  {of:'OF-2415',p:'P-114',ph:20,q:2,due:3,wa:false,ent:15,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2416',p:'P-160',ph:30,q:2,due:3,wa:false,ent:10,r0:false,prev:false,prog:true,tools:true,mat:true},
+  {of:'OF-2417',p:'P-120',ph:20,q:3,due:3,wa:false,ent:9,r0:false,prev:true,prog:true,tools:true,mat:false},
+  {of:'OF-2418',p:'P-171',ph:10,q:6,due:2,wa:false,ent:12,r0:false,prev:true,prog:true,tools:true,mat:true},
+  {of:'OF-2419',p:'P-205',ph:20,q:4,due:3,wa:false,ent:7,r0:false,prev:true,prog:true,tools:false,mat:true},
+  {of:'OF-2420',p:'P-133',ph:10,q:10,due:3,wa:false,ent:6,r0:false,prev:true,prog:true,tools:true,mat:true}],
+ ops:[
+  {n:'Léa',s:'M',lv:[3,3,1,2,0]},{n:'Hugo',s:'M',lv:[2,1,0,3,1]},{n:'Nadia',s:'M',lv:[0,0,3,1,2]},
+  {n:'Tom',s:'A',lv:[3,2,0,1,0]},{n:'Inès',s:'A',lv:[1,1,2,2,3]},{n:'Sami (new)',s:'A',lv:[1,2,0,0,0]},
+  {n:'Paul',s:'N',lv:[2,2,1,1,1]},{n:'Yanis (new)',s:'N',lv:[1,1,2,0,0]}],
+ rules:{pri:'r0late',hs:7.5,mr:10,mx:2,lg:2,off:[false,false,false,false,false]}};
+const KEY='izutech-planning-v1-en',PUB='izutech-planning-j1',STOPS='izutech-suivi-atelier-v3';
+let S=JSON.parse(JSON.stringify(SAMPLE));
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
+function fill(){if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+fill();let PARTS=S.parts;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const TODAY=new Date();
+function nextWorkday(d){const x=new Date(d);do{x.setDate(x.getDate()+1)}while(x.getDay()===0||x.getDay()===6);return x}
+const D1=nextWorkday(TODAY);
+const dAdd=n=>{let x=new Date(TODAY);for(let i=0;i<n;i++)x=nextWorkday(x);return x};
+const dSub=n=>{let x=new Date(TODAY);for(let i=0;i<n;i++){do{x.setDate(x.getDate()-1)}while(x.getDay()===0||x.getDay()===6)}return x};
+const dueDate=n=>n>0?dAdd(n):dSub(-n);
+const lateD=o=>o.due<0?` <span class="chip bad">${-o.due} d late</span>`:o.due===0?' <span class="chip warn">due today</span>':'';
+const fmtD=x=>x.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'2-digit'});
+const h1=x=>(Math.round(x*10)/10).toFixed(1);
+const cls=tu=>tu>=S.rules.lg?'L':tu<1?'C':'M';
+const CLN={L:'long',M:'medium',C:'short'};
+const okey=o=>o.p+'|'+o.ph;
+const LV=o=>o.lv!=null?o.lv:PARTS[o.p].lv; // complexity = minimum operator level; part default, can be set per OF
+// routing (gamme): where the OF stands; ops=2 means OP1 + OP2 on the same machine (pallet 1 then pallet 2 on a 2-pallet machine)
+const curG=o=>{const g=PARTS[o.p].g;return g&&g.find(x=>String(x[0])===String(o.ph))};
+const two=(o,i)=>{const c=curG(o);return !!(c&&c[2]===2&&MACH[i]&&MACH[i].pal===2)};
+function routeH(o,i,full){const g=PARTS[o.p].g;if(!g||!curG(o))return '';const cur=+o.ph;const before=g.filter(x=>x[0]<cur);
+  return `<div class="route${full?' full':''}" aria-label="Routing of ${o.p}">`+g.map(([ph,lab,ops])=>{const st=ph<cur?(ph===before[before.length-1][0]&&!o.prev?'wip':'done'):ph===cur?'cur':'next';
+    const L=ph===cur&&i!=null&&MACH[i]?`${MACH[i].n}${ops===2?' · OP1 + OP2':''}`:lab;const mk=st==='done'?' ✓':st==='wip'?' ◐':'';
+    return `<span class="${st}" title="Phase ${ph} · ${L}${st==='done'?' · done':st==='wip'?' · in progress':st==='cur'?' · to plan':' · to come'}">${ph}${full||st==='cur'?' '+(full?L:lab.toLowerCase()):''}${mk}</span>`}).join('<i>›</i>')+`</div>`}
+function hereH(o,i){return two(o,i)?'<div class="here"><b>OP1 pallet 1 → OP2 pallet 2</b></div>':''}
+function blockers(o){const r=[];
+  if(!o.prev)r.push({t:'Previous phase not fully finished',who:'Planning → previous phase'});
+  if(!o.prog)r.push({t:'Program not approved',who:'Methods / programming'});
+  if(!o.tools)r.push({t:'Tools not available',who:'Tooling / purchasing'});
+  if(!o.mat)r.push({t:'Material not available',who:'Supply'});
+  return r}
+
+const PRI={r0late:['r0','due','wa','fifo'],'r0wa-due':['r0','wa','due','fifo'],'r0wa-fifo':['r0','wa','fifo','due'],fifo:['fifo','due'],due:['due','fifo']};
+const CMP={r0:(a,b)=>b.r0-a.r0,wa:(a,b)=>!!b.wa-!!a.wa,due:(a,b)=>a.due-b.due,fifo:(a,b)=>(b.ent||0)-(a.ent||0)};
+function prio(a,b){for(const k of PRI[S.rules.pri]||PRI.r0late){const d=CMP[k](a,b);if(d)return d}return 0}
+function planCore(F){
+  const R=S.rules,cap=R.hs,res=R.mr/100;
+  const avail=MACH.map((m,i)=>!R.off[i]);
+  const ready=S.ofs.filter(o=>!blockers(o).length).sort((a,b)=>(b.r0-a.r0)||(F.boost.has(b.of)-F.boost.has(a.of))||prio(a,b)||okey(a).localeCompare(okey(b))||a.of.localeCompare(b.of));
+  const lists=MACH.map(()=>[]),load=MACH.map(()=>0),later=[];
+  const est=o=>{const P=PARTS[o.p];return P.tp+P.tu*o.q+P.c3};
+  ready.forEach(o=>{const P=PARTS[o.p];const ms=P.m.filter(i=>avail[i]);
+    if(!ms.length){later.push({o,why:'No possible machine available'});return}
+    const fm=S.man[o.of]!=null?S.man[o.of]:F.mv[o.of];let m=fm!=null&&ms.includes(fm)?fm:ms.find(i=>lists[i].some(x=>okey(x)===okey(o)&&S.man[x.of]==null));
+    if(m===undefined)m=ms.reduce((a,b)=>load[b]<load[a]?b:a);
+    lists[m].push(o);load[m]+=est(o)});
+  // group identical OFs together, R0 groups first (list is already in priority order)
+  lists.forEach((L,i)=>{const out=[];L.forEach(o=>{if(out.includes(o))return;L.forEach(x=>{if(okey(x)===okey(o)&&!out.includes(x))out.push(x)})});lists[i]=out;
+    const ord=S.ord[i];if(ord&&ord.length){const rk=o=>{const k=ord.indexOf(o.of);return k<0?1e3+out.indexOf(o):k};lists[i]=out.slice().sort((a,b)=>rk(a)-rk(b))}});
+  const mcls=lists.map(L=>{const q=L.reduce((a,o)=>a+o.q,0);if(!q)return null;return cls(L.reduce((a,o)=>a+PARTS[o.p].tu*o.q,0)/q)});
+  // operators: each shift, each machine with work gets the best qualified operator; one operator can hold up to R.mx machines, preferring a long + short pair
+  const asg=SH.map(()=>MACH.map(()=>null));
+  SH.forEach((s,si)=>{const ops=S.ops.filter(o=>o.s===s.k),cnt=new Map(),held=new Map();
+    const need=MACH.map((m,i)=>i).filter(i=>lists[i].length).sort((a,b)=>Math.max(...lists[b].map(o=>LV(o)))-Math.max(...lists[a].map(o=>LV(o))));
+    need.forEach(i=>{const req=Math.min(...lists[i].map(o=>LV(o)));
+      const c=ops.filter(o=>(cnt.get(o)||0)<R.mx&&o.lv[i]>=req);if(!c.length)return;
+      const score=o=>{const n=cnt.get(o)||0;const h=held.get(o)||[];const pair=h.some(j=>(mcls[j]==='L'&&mcls[i]!=='L')||(mcls[j]!=='L'&&mcls[i]==='L'));return (n===0?20:pair?10:0)+o.lv[i]};
+      const best=c.sort((a,b)=>score(b)-score(a))[0];cnt.set(best,(cnt.get(best)||0)+1);held.set(best,[...(held.get(best)||[]),i]);asg[si][i]=best})});
+  // sequencing through the shifts
+  const res2=MACH.map((m,i)=>{const L=[...lists[i]],segs=SH.map(()=>[]),rows=[];let last=null,pal=1,prevUsi=0,hidden=0,saved=0;
+    let cur=null; // {o,tasks,row}
+    let dl=+(S.delay&&S.delay[i])||0;const okS=[];
+    SH.forEach((s,si)=>{const op=asg[si][i];const d0=Math.min(dl,cap);dl-=d0;if(!op)return;if(d0<cap-1e-6)okS.push(si);let room=cap*(1-res)-d0;if(d0>0)segs[si].push({k:'dly',h:d0});
+      while(room>1e-6){
+        if(!cur){
+          const can=L.filter(o=>LV(o)<=op.lv[i]);if(!can.length)break;
+          const o=(!(S.ord[i]&&S.ord[i].length)&&last&&can.find(x=>okey(x)===last))||can[0];L.splice(L.indexOf(o),1);
+          const P=PARTS[o.p],chained=last===okey(o);let setM=0,setNote='';
+          if(chained){saved+=P.tp;setNote='chained, no setup'}
+          else if(MACH[i].pal===2&&last){pal=pal===1?2:1;setM=Math.max(0,P.tp-prevUsi);hidden+=P.tp-setM;setNote=setM?`set up on pallet ${pal} during machining, ${h1(setM)} h machine stopped`:`set up on pallet ${pal} during machining`}
+          else{setM=P.tp;setNote='setup'}
+          if(two(o,i)){setNote=chained?setNote:'OP1 set up on pallet 1, OP2 on pallet 2 (part turned over)'}
+          const row={o,P,pal:MACH[i].pal===2?(two(o,i)?0:pal):null,setNote,usi:P.tu*o.q,ctl:P.c3,op:[],start:si};rows.push(row);
+          cur={row,tasks:[{k:'set',h:setM},{k:cls(P.tu),h:P.tu*o.q},{k:'ctl',h:P.c3}].filter(t=>t.h>0)};last=okey(o);prevUsi=P.tu*o.q}
+        if(!cur.row.op.includes(op.n))cur.row.op.push(op.n);
+        const t=cur.tasks[0],d=Math.min(t.h,room);segs[si].push({k:t.k,h:d,of:cur.row.o.of});t.h-=d;room-=d;
+        if(t.h<=1e-6)cur.tasks.shift();
+        if(!cur.tasks.length){cur.row.end=si;cur=null}}
+      if(res>0)segs[si].push({k:'r0',h:cap*res})});
+    if(cur){cur.row.end='J+2';cur.row.partial=true}
+    L.forEach(o=>{const lvReq=LV(o);const anyOp=okS.some(si=>asg[si][i].lv[i]>=lvReq);const dlyd=+(S.delay&&S.delay[i])>0;later.push({o,m:i,why:anyOp?(dlyd?'Capacity reached because of the delay':'Machine capacity reached'):`No level ${lvReq} operator ${dlyd?'in the time left after the delay':'on '+MACH[i].n}`})});
+    const used=segs.flat().filter(x=>x.k!=='r0').reduce((a,x)=>a+x.h,0),capT=SH.filter((s,si)=>asg[si][i]).length*cap;
+    return {segs,rows,used,capT,hidden,saved}});
+  return {lists,asg,res:res2,later,ready,mcls}
+}
+// late = needed by D+1 but finishing on D+2 or postponed
+function lateOFs(P){const L=[];P.res.forEach((r,i)=>r.rows.forEach(x=>{if(x.partial&&x.o.due<=1)L.push({o:x.o,m:i,k:'part'})}));P.later.forEach(x=>{if(x.o.due<=1)L.push({o:x.o,m:x.m,k:'later'})});return L}
+const lateScore=P=>lateOFs(P).reduce((a,x)=>a+(x.o.r0?100:x.o.wa?10:1)*(x.k==='later'?2:1),0)+P.later.length*0.01;
+// automatic re-organisation: for each OF that would be late, try another allowed machine or moving it up its queue; keep what removes lateness
+function plan(){let F={mv:{},boost:new Set()},P=planCore(F);const chg=[],tried=new Set();
+  for(let it=0;it<15;it++){const base=lateScore(P);if(base<1)break;
+    const c=lateOFs(P).find(x=>S.man[x.o.of]==null&&!tried.has(x.o.of));if(!c)break;tried.add(c.o.of);
+    const cur=P.lists.findIndex(L=>L.includes(c.o));let best=null;
+    const tryF=(F2,t)=>{const P2=planCore(F2),sc=lateScore(P2);if(sc<base-1e-9&&(!best||sc<best.sc))best={F:F2,P:P2,sc,t}};
+    if(!F.boost.has(c.o.of))tryF({mv:F.mv,boost:new Set([...F.boost,c.o.of])},cur>=0?`moved up the queue of ${MACH[cur].n}`:'moved up the queue');
+    PARTS[c.o.p].m.filter(j=>!S.rules.off[j]&&j!==cur).forEach(j=>{tryF({mv:{...F.mv,[c.o.of]:j},boost:F.boost},`moved ${cur>=0?'from '+MACH[cur].n+' ':''}to ${MACH[j].n}`);
+      tryF({mv:{...F.mv,[c.o.of]:j},boost:new Set([...F.boost,c.o.of])},`moved ${cur>=0?'from '+MACH[cur].n+' ':''}to ${MACH[j].n}, top of the queue`)});
+    if(best){F=best.F;P=best.P;chg.push({of:c.o.of,t:best.t})}}
+  P.chg=chg;P.late=lateOFs(P);P.when=new Date();return P}
+
+function readStops(){try{const raw=localStorage.getItem(STOPS);if(!raw)return null;const o=JSON.parse(raw);return o.stops.map(x=>({m:x.m,s:new Date(x.s),e:new Date(x.e),c:x.c}))}catch(e){return null}}
+const CODEL={reg:'Setup / changeover',ctl:'Waiting for inspection',ope:'No operator',nc:'Non-conforming part (upstream)',pan:'Breakdown',mat:'Waiting for material / tool',aut:'Other'};
+
+let LAST=null;
+let DIRTY=false,CALC=null;
+function edit(){DIRTY=true;render()}
+function render(recalc){
+  persist();const R=S.rules;
+  $('today').textContent="Today: "+TODAY.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  $('dPlan').textContent=D1.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  if(recalc||!LAST){LAST=plan();CALC=new Date();DIRTY=false}const P=LAST;
+  const hm=CALC.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  $('calcbar').classList.toggle('dirty',DIRTY);
+  $('calcSt').innerHTML=DIRTY?`<b>Values changed since the ${hm} calculation.</b><span class="lg"> The plan shown does not include them yet.</span>`:`<b>↻ Plan calculated automatically</b><span class="lg"> from orders, parts, skills and rules</span> · last calculated <span class="lg">today </span>at <b>${hm}</b>`;
+  const blk=S.ofs.filter(o=>blockers(o).length);$('nBlk').textContent=blk.length;$('nBlk').hidden=!blk.length;
+  const used=P.res.reduce((a,r)=>a+r.used,0),capT=P.res.reduce((a,r)=>a+r.capT,0);
+  const saved=P.res.reduce((a,r)=>a+r.saved,0),hid=P.res.reduce((a,r)=>a+r.hidden,0);
+  const r0h=P.res.reduce((a,r)=>a+r.capT,0)*R.mr/100;
+  $('kpis').innerHTML=[
+   [used/capT>0.95?'warn':'',`${capT?Math.round(100*used/capT):0} %`,`of capacity planned (${h1(used)} h of ${h1(capT)} h with an operator)`],
+   ['ok',`${h1(saved+hid)} h`,`of setup avoided: ${h1(saved)} h by chaining identical orders, ${h1(hid)} h prepared on the other pallet`],
+   [blk.length?'bad':'ok',blk.length,'blocked orders (not ready): to clear before 4 pm'],
+   [P.later.length?'warn':'ok',P.later.length,'ready orders pushed to D+2'],
+   ['',`${h1(r0h)} h`,`kept for last-minute R0 orders (${R.mr} %)`]].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  // timeline
+  $('tl').innerHTML=`<div class="tlh"><span></span>${SH.map(s=>`<span>${s.n}<small>${s.h}</small></span>`).join('')}</div>`+MACH.map((m,i)=>{const r=P.res[i];
+    const lab=`<div class="tlm"><b>${m.n}</b><small>${m.t}${m.pal===2?' · 2 pallets':''}${R.off[i]?' · <span class="chip bad">unavailable</span>':''}${P.mcls[i]?` · ${CLN[P.mcls[i]]} cycles`:''}</small></div>`;
+    const cells=SH.map((s,si)=>{const op=P.asg[si][i];const seg=r.segs[si];
+      const pair=op?MACH.map((x,j)=>j).filter(j=>j!==i&&P.asg[si][j]===op).map(j=>MACH[j].n):[];
+      const head=op?`<div class="op">${op.n} (lvl ${op.lv[i]})${pair.length?` · also ${pair.join(', ')}`:''}</div>`:`<div class="op none">${r.rows.length||P.lists[i].length?'No operator':'—'}</div>`;
+      return `<div class="cell">${head}<div class="bar8">${seg.map(x=>`<span class="sg ${x.k}" style="width:${100*x.h/R.hs}%" title="${x.of?x.of+' · ':''}${x.k==='dly'?'Delay / stop':x.k==='r0'?'R0 margin':x.k==='set'?'Setup':x.k==='ctl'?'3D inspection':'Machining'} · ${h1(x.h)} h"></span>`).join('')}</div></div>`}).join('');
+    return `<div class="tlr">${lab}${cells}</div>`}).join('');
+  // alerts
+  const A=[];
+  blk.forEach(o=>blockers(o).forEach(b=>A.push({lv:o.r0?3:2,who:b.who,t:`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} : ${b.t.toLowerCase()}`,s:b.t.startsWith('Previous')?`Tell the previous phase: the part is needed on ${fmtD(dueDate(o.due))}.`:`Due ${fmtD(dueDate(o.due))}.`})));
+  P.later.filter(x=>x.o.due>1).forEach(x=>A.push({lv:x.o.r0?3:1,who:'Planning',t:`${x.o.of} · ${x.o.p} pushed to D+2`,s:x.why+(x.m!==undefined?` (${MACH[x.m].n})`:'')}));
+  P.late.forEach(x=>A.push({lv:3,who:'Planning',t:`${x.o.of} · ${x.o.p} late: due ${fmtD(dueDate(x.o.due))}`,s:(()=>{const w=P.later.find(y=>y.o===x.o);return (w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finishes on D+2. ')+'No reorganisation meets it: overtime, another shift, or warn the customer.'})()}));
+  SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i])A.push({lv:1,who:'Team leader',t:`${m.n} has no qualified operator on the ${s.n.toLowerCase()} shift`,s:'The machine does not run on this shift: see the skills matrix.'})}));
+  const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
+  if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])A.push({lv:2,who:'Maintenance',t:`Breakdown logged on ${MACH[x.m].n} on ${fmtD(x.s)}`,s:'Confirm the machine is available tomorrow, otherwise mark it unavailable in the rules.'})});
+  A.sort((a,b)=>b.lv-a.lv);
+  $('alerts').innerHTML=A.map(e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s}</div></div></div>`).join('')||'<p class="hint">Nothing to deal with.</p>';
+  // stops from the shop-floor entry page (same browser)
+  if(!ST){$('stops').innerHTML=`<p class="hint">No stop logged in this browser. <a href="suivi-atelier.html#arret">Open the stop log</a> (in French) to see how the two screens connect.</p>`}
+  else{const wk=new Date(TODAY.getTime()-7*864e5);
+    $('stops').innerHTML=MACH.map((m,i)=>{const L=ST.filter(x=>x.m===i&&x.s>=wk);const tot=L.reduce((a,x)=>a+(x.e-x.s)/36e5,0);
+      const by={};L.forEach(x=>{const k=x.c||'none';by[k]=(by[k]||0)+(x.e-x.s)/36e5});const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
+      return `<div class="bar"><span>${m.n}</span><span class="track"><span class="fill${top&&top[0]==='none'?' none':''}" style="width:${Math.min(100,100*tot/12)}%;display:block"></span></span><span class="v">${h1(tot)} h</span></div>${top?`<div class="hint" style="margin:-2px 0 6px">mainly: ${top[0]==='none'?'no reason':CODEL[top[0]]||top[0]}</div>`:''}`}).join('')+
+      `<p class="hint">From the <a href="suivi-atelier.html#arret">stop log</a>. Waiting for inspection and non-conforming parts help set inspection times and warn the previous phase.</p>`}
+  // missing information: estimated or absent values, with who should provide them
+  const EST={tp:['Setup time (TP) estimated','Methods'],tu:['Machining time per part (TU) estimated','Methods'],c3:['3D inspection time estimated','Quality'],lv:['Required level not confirmed','Methods and team leader'],m:['Possible machines not given (all by default)','Methods']};
+  const usedP=new Set(S.ofs.map(o=>o.p));const miss=[];
+  Object.entries(EST).forEach(([k,[t,who]])=>{const L=[...usedP].filter(c=>PARTS[c]&&(PARTS[c].est||[]).includes(k));if(L.length)miss.push({who,t,items:L.map(c=>`${c} ${PARTS[c].n}`)})});
+  const ne=S.ofs.filter(o=>o.noEnt);if(ne.length&&S.rules.pri!=='due')miss.push({who:'Planning',t:'Entry date missing for FIFO (file order used)',items:ne.map(o=>o.of)});
+  const nd=S.ofs.filter(o=>o.noDue);if(nd.length)miss.push({who:'Planning',t:'Due date missing (D+2 by default)',items:nd.map(o=>o.of)});
+  const noSk=MACH.map((m,i)=>i).filter(i=>!S.ops.some(o=>o.lv[i]>=2));if(noSk.length)miss.push({who:'Team leader',t:'Machine with no operator at level 2 or above in the matrix',items:noSk.map(i=>MACH[i].n)});
+  $('miss').innerHTML=miss.length?miss.map(x=>`<div class="esc"><span class="lvl l2">${x.who}</span><div class="t"><div>${x.t}</div><div class="s">${x.items.join(' · ')}</div></div></div>`).join('')+'<p class="hint">Estimated values are marked <span class="est">≈</span> in the <a href="#pieces">Parts</a> tab, where they can be corrected directly.</p>':'<p class="hint">All the data used is filled in.</p>';
+  // board (drag and drop)
+  const laterSet=new Set(P.later.map(x=>x.o.of)),lateMap=new Map(P.late.map(x=>[x.o.of,x])),chgMap=new Map(P.chg.map(x=>[x.of,x.t]));
+  const PRL={'r0late':'R0 → days late → WA → FIFO','r0wa-due':'R0 → WA → due date → FIFO','r0wa-fifo':'R0 → WA → FIFO','fifo':'FIFO','due':'due date'}[R.pri];
+  const nManB=Object.keys(S.man).length+Object.values(S.ord).filter(x=>x&&x.length).length;
+  $('autobar').hidden=false;$('autobar').innerHTML=`<span class="pill">↻ AUTO</span><span>Sorted automatically: <b>${PRL}</b> · calculated at ${hm}</span>${nManB?`<span class="pill man">${nManB} moved by hand</span>`:''}${P.late.length?`<span class="chip bad">${P.late.length} order(s) late on due date</span>`:'<span class="chip ok">All of tomorrow\'s due dates met</span>'}`;
+  $('chgs').innerHTML=P.chg.length?`<div class="chgs"><b>Reorganised automatically to meet due dates</b><ul>${P.chg.map(x=>`<li>${x.of} ${x.t}${lateMap.has(x.of)?': still late':': on time'}</li>`).join('')}</ul></div>`:'';
+  const card=(o,k,i,L)=>{const pt=PARTS[o.p];const hh=pt.tp+pt.tu*o.q+pt.c3;const lt=lateMap.get(o.of),mv=chgMap.get(o.of);const rt=routeH(o,i,false);
+    return `<div class="ofc${laterSet.has(o.of)?' later':''}${lt?' late':''}${mv?' moved':''}${S.man[o.of]!=null||(S.ord[i]&&S.ord[i].length)?' man':''}" draggable="true" data-of="${o.of}"${mv?` title="Reorganised automatically: ${mv}"`:''}><span class="rk" title="Place in the queue">${k+1}</span><b>${o.of}</b>${two(o,i)?' <span class="chip n">OP1</span>':''}${mv?' <span class="chip n">↻ auto</span>':''}${o.r0?' <span class="chip bad">R0</span>':''}${o.wa?' <span class="chip warn">WA</span>':''}${lateD(o)}${laterSet.has(o.of)&&!lt?' <span class="chip warn">D+2</span>':''}${lt?`<div class="ltx">⚠ Late: due ${fmtD(dueDate(o.due))}, ${lt.k==='part'?'finishes':'pushed to'} D+2</div>`:''}<div class="meta">${o.p} ${pt.n}${rt?'':` · ph. ${o.ph}`} · ${o.q} pcs · ${h1(hh)} h · lvl ${LV(o)}</div>${rt}${hereH(o,i)}
+      <div class="ctl"><select data-mv="${o.of}" aria-label="Machine for ${o.of}">${pt.m.map(j=>`<option value="${j}" ${j===i?'selected':''} ${R.off[j]?'disabled':''}>${MACH[j].n}</option>`).join('')}</select><button type="button" data-up="${o.of}" aria-label="Move ${o.of} up" ${k?'':'disabled'}>↑</button><button type="button" data-dn="${o.of}" aria-label="Move ${o.of} down" ${k<L.length-1?'':'disabled'}>↓</button></div></div>`};
+  const twin=(o,k)=>`<div class="ofc twin"><span class="rk">${k+1}</span><b>${o.of}</b> <span class="chip n">OP2</span><div class="meta">${o.p} ${PARTS[o.p].n} · same order, part turned over after OP1</div></div>`;
+  $('board').innerHTML=MACH.map((m,i)=>{const dv=+S.delay[i]||0;const L=P.lists[i];
+    const head=`<h4>${m.n}<small>${R.off[i]?'unavailable':m.t+(m.pal===2?' · 2 pallets':'')}</small><select data-dly="${i}" aria-label="Delay on ${m.n}">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`Delay ${h===R.hs?'1 shift':h===2*R.hs?'2 shifts':h1(h)+' h'}`:'No delay'}</option>`).join('')}</select></h4>`;
+    let body;
+    if(m.pal===2){const rowOf=new Map(P.res[i].rows.map(x=>[x.o.of,x]));const ln={1:[],2:[]};let alt=1;
+      L.forEach((o,k)=>{const r=rowOf.get(o.of);let p=r?r.pal:null;if(p==null){p=ln[1].length<=ln[2].length?1:2}
+        if(p===0||two(o,i)){ln[1].push(card(o,k,i,L));ln[2].push(twin(o,k))}else ln[p].push(card(o,k,i,L))});
+      body=[1,2].map(p=>`<div class="lane"><h5>Pallet ${p} <span>· tools ${p===1?'T1–T49':'T50–T99'}</span></h5>${ln[p].join('')||'<p class="hint" style="margin:0">—</p>'}</div>`).join('')}
+    else body=L.map((o,k)=>card(o,k,i,L)).join('');
+    return `<div class="col${dv?' dly':''}${m.pal===2?' pal2':''}" data-m="${i}">${head}${body}</div>`}).join('');
+  const nMan=Object.keys(S.man).length+Object.values(S.ord).filter(x=>x&&x.length).length;
+  $('manInfo').textContent=nMan?'Orders moved by hand stay pinned; the rest follows the automatic calculation.':'';
+  // detail per machine
+  $('detail').innerHTML=MACH.map((m,i)=>{const r=P.res[i];if(!r.rows.length)return '';
+    return `<div class="card" style="margin-top:12px"><h3>${m.n} <span class="hint">· ${m.t}${m.pal===2?' · 2 pallets, tools dedicated per pallet':''}</span></h3><div class="tablebox" style="border:0"><table class="cards"><thead><tr><th>#</th><th>Order</th><th>Part · phase</th><th>Qty</th><th>Setup</th><th>Machining</th><th>3D inspection</th>${m.pal===2?'<th>Pallet</th>':''}<th>Operator</th></tr></thead><tbody>`+
+      r.rows.map((x,k)=>`<tr><td class="num" data-label="Order">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finishes D+2</span>':''}</td><td data-label="Part">${x.o.p} ${x.P.n} · ph. ${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">lvl ${LV(x.o)}</span></td><td class="num" data-label="Qty">${x.o.q}</td><td data-label="Setup">${x.setNote}${x.setNote==='setup'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Machining">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="3D inspection">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Pallet">${x.pal===0?'1 (OP1) + 2 (OP2)':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="Operator">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></div>`}).join('');
+  // OF table
+  const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
+  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr><td class="main" data-label="">${o.of}</td><td data-label="Part">${o.p} ${PARTS[o.p].n}</td><td data-label="Phase">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="Qty">${o.q}</td><td class="mono" data-label="Due">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="Complexity"><select class="small" data-ofl="${o.of}" aria-label="Required level for ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Level ${n}${n===PARTS[o.p].lv?' (part)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="Entered">${fmtD(dSub(o.ent||0))}</td><td data-label="Prev. phase">${ck(o,'prev')}</td><td data-label="Program">${ck(o,'prog')}</td><td data-label="Tools">${ck(o,'tools')}</td><td data-label="Material">${ck(o,'mat')}</td><td data-label="Status">${b.length?`<span class="chip bad">Blocked</span>`:`<span class="chip ok">Ready</span>`}</td></tr>`}).join('');
+  // skills
+  $('skHead').innerHTML=`<tr><th>Operator</th><th>Shift</th>${MACH.map(m=>`<th>${m.n}</th>`).join('')}</tr>`;
+  $('skRows').innerHTML=S.ops.map((o,oi)=>`<tr><td>${o.n}</td><td>${SH.find(s=>s.k===o.s).n}</td>${o.lv.map((v,i)=>`<td><select class="small lv${v}" data-op="${oi}" data-m="${i}" aria-label="Level of ${o.n} on ${MACH[i].n}">${[0,1,2,3].map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
+  $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr><td class="main" data-label="">${k}</td><td data-label="Name">${p.n}</td><td data-label="Machines">${p.m.map(i=>MACH[i].n).join(', ')}</td>${['tp','tu'].map(f=>`<td class="num" data-label="${f==='tp'?'Setup TP':'Machining TU'}">${(p.est||[]).includes(f)?'<span class="est" title="Estimated value">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="${f}" value="${p[f]}" aria-label="${f.toUpperCase()} ${k}"></td>`).join('')}<td data-label="Cycle"><span class="chip n">${CLN[cls(p.tu)]}</span></td><td class="num" data-label="3D inspection">${(p.est||[]).includes('c3')?'<span class="est" title="Estimated value">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="c3" value="${p.c3}" aria-label="3D inspection ${k}"></td><td data-label="Level">${(p.est||[]).includes('lv')?'<span class="est" title="Estimated value">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="Level ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
+  $('rHs').value=R.hs;$('rPri').value=R.pri;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
+  $('rOff').innerHTML=MACH.map((m,i)=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-off="${i}" ${R.off[i]?'checked':''}>${m.n}</label>`).join('');
+}
+$('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;edit();return}
+  const x=e.target.closest('input[data-of]');if(!x)return;const o=S.ofs.find(o=>o.of===x.dataset.of);o[x.dataset.k]=x.checked;edit()};
+$('skRows').onchange=e=>{const x=e.target.closest('select[data-op]');if(!x)return;S.ops[+x.dataset.op].lv[+x.dataset.m]=+x.value;edit()};
+$('ptRows').onchange=e=>{const x=e.target.closest('[data-pt]');if(!x)return;const pt=PARTS[x.dataset.pt],f=x.dataset.f,v=parseFloat(x.value);if(!(v>=0))return;pt[f]=f==='lv'?Math.round(v):v;pt.est=(pt.est||[]).filter(y=>y!==f);edit()};
+$('rPri').onchange=()=>{S.rules.pri=$('rPri').value;render(true)};
+$('recalc').onclick=()=>render(true);
+$('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
+[['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
+$('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
+$('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op})))};
+  let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
+  $('pubInfo').innerHTML=ok?`Plan shared at ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}. <a href="suivi-atelier.html#arret">See the stop log screen</a> (in French): the planned order is pre-filled there.`:'Cannot save in this browser (private mode?).'};
+// --- drag and drop / manual moves
+function curList(i){return LAST.lists[i].map(o=>o.of)}
+function moveOF(of,m,beforeOf){const o=S.ofs.find(x=>x.of===of);if(!o||!PARTS[o.p].m.includes(m)||S.rules.off[m])return;
+  MACH.forEach((x,i)=>{if(S.ord[i])S.ord[i]=S.ord[i].filter(y=>y!==of)});
+  const L=curList(m).filter(y=>y!==of);const k=beforeOf&&L.includes(beforeOf)?L.indexOf(beforeOf):L.length;L.splice(k,0,of);
+  S.man[of]=m;S.ord[m]=L;render(true)}
+let dragOf=null;
+$('board').addEventListener('dragstart',e=>{const c=e.target.closest('.ofc');if(!c)return;dragOf=c.dataset.of;c.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragOf)}catch(x){}
+  const o=S.ofs.find(x=>x.of===dragOf);document.querySelectorAll('#board .col').forEach(col=>{const m=+col.dataset.m;col.classList.add(PARTS[o.p].m.includes(m)&&!S.rules.off[m]?'okdrop':'nodrop')})});
+$('board').addEventListener('dragend',()=>{dragOf=null;document.querySelectorAll('#board .col').forEach(c=>c.classList.remove('okdrop','nodrop'));document.querySelectorAll('.ofc.dragging').forEach(c=>c.classList.remove('dragging'))});
+$('board').addEventListener('dragover',e=>{const col=e.target.closest('.col');if(col&&dragOf&&col.classList.contains('okdrop'))e.preventDefault()});
+$('board').addEventListener('drop',e=>{const col=e.target.closest('.col');if(!col||!dragOf)return;e.preventDefault();const t=e.target.closest('.ofc');moveOF(dragOf,+col.dataset.m,t&&t.dataset.of!==dragOf?t.dataset.of:null)});
+$('board').addEventListener('change',e=>{const x=e.target.closest('select[data-mv]');if(x)moveOF(x.dataset.mv,+x.value,null)});
+$('board').addEventListener('click',e=>{const u=e.target.closest('button[data-up],button[data-dn]');if(!u)return;const of=u.dataset.up||u.dataset.dn;
+  const i=LAST.lists.findIndex(L=>L.some(o=>o.of===of));const L=curList(i);const k=L.indexOf(of);const j=u.dataset.up?k-1:k+1;if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];S.ord[i]=L;S.man[of]=i;render(true)});
+$('auto').onclick=()=>{S.man={};S.ord={};render(true)};
+$('board').addEventListener('change',e=>{const x=e.target.closest('select[data-dly]');if(!x)return;S.delay[+x.dataset.dly]=+x.value;render(true)});
+// --- import of the planning spreadsheet (read locally, never uploaded)
+const norm=x=>String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const COLS={of:['of','order','workorder','wo','mo','ordre','ordredefabrication','numof','nof','numeroof','ofop','ofope'],p:['piece','article','part','partno','partnumber','item','codearticle','reference','ref','codepiece'],n:['designation','name','partname','libelle','description','nom'],ph:['phase','step','operation','op'],
+  q:['qte','quantity','quantite','qty','qtelancee','qterestante','quantiterestante','qtes','qteslanc'],due:['besoin','due','duedate','needed','needby','date','datebesoin','echeance','delai','datedebesoin','pourle'],r0:['r0','urgent','urgence'],wa:['wa','prioritewa','priorite','prio'],ent:['dateentree','entered','entrydate','created','released','entree','datedentree','datecreation','creele','datelancement','lancement','recule'],
+  tp:['tp','setup','setuph','setuptph','reglage','tempsreglage','tempsdereglage','reglagetp','reglagetph'],tu:['tu','machining','cycletime','machiningtuhpc','machiningtuhpcs','usinage','tempsusinage','tempsunitaire','usinagetu','usinagetuhpce'],c3:['controle3d','inspection','3dinspection','3dinspectionh','cmm','controle','c3d','tempscontrole','controle3dh'],
+  lv:['niveau','level','skilllevel','complexity','complexite','niveaurequis'],m:['machine','machines','poste','ressource'],prev:['phaseprecfinie','previousphasedone','prevdone','previousdone','phaseprecedente','phaseprecedentefinie','prev','phaseprec'],prog:['programme','program','prog'],tools:['outils','tools','tooling','outil'],mat:['matiere','material','materials','mat']};
+function colOf(h){const k=norm(h);for(const [f,al] of Object.entries(COLS))if(al.includes(k))return f;for(const [f,al] of Object.entries(COLS))if(al.some(a=>a.length>3&&k.startsWith(a)))return f;return null}
+const yes=v=>{const t=norm(v);if(t==='')return null;if(['oui','o','はい','yes','y','1','x','vrai','true','ok','r0','urgent'].includes(t)||t.includes('r0'))return true;return false};
+const num=v=>{if(typeof v==='number')return v;const t=String(v||'').replace(',','.').replace(/[^0-9.\-]/g,'');return t?parseFloat(t):NaN};
+function toDate(v){if(v instanceof Date)return v;if(typeof v==='number'&&v>20000)return new Date(Math.round((v-25569)*864e5));const iso=String(v||'').match(/(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/);if(iso)return new Date(+iso[1],+iso[2]-1,+iso[3]);const m=String(v||'').match(/(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?/);if(!m)return null;const y=m[3]?(m[3].length===2?2000+ +m[3]:+m[3]):TODAY.getFullYear();return new Date(y,+m[2]-1,+m[1])}
+function wdBack(d){let n=0,x=new Date(TODAY);x.setHours(0,0,0,0);const y=new Date(d);y.setHours(0,0,0,0);while(x>y&&n<250){do{x.setDate(x.getDate()-1)}while(x.getDay()===0||x.getDay()===6);n++}return n}
+function wdTo(d){let n=0,x=new Date(TODAY);x.setHours(0,0,0,0);const y=new Date(d);y.setHours(0,0,0,0);if(y<x)return -wdBack(d);while(x<y&&n<60){x=nextWorkday(x);n++}return n}
+function machinesOf(v){const out=[];String(v||'').split(/[,;\/+]| et /).map(t=>t.trim()).filter(Boolean).forEach(t=>{const k=norm(t);const i=MACH.findIndex(m=>norm(m.n)===k||norm(m.n).includes(k)&&k.length>1||(k.length===1&&norm(m.n).endsWith(k)));if(i>=0&&!out.includes(i))out.push(i)});return out}
+function importRows(rows){if(!rows.length)throw new Error('Empty file');
+  let hi=rows.findIndex(r=>r.some(c=>colOf(c)==='of')&&r.some(c=>colOf(c)==='p'));if(hi<0)throw new Error('Columns « Order » (or « OF ») and « Part » not found');
+  const map=rows[hi].map(colOf);const ofs=[];let skipped=0,added=0;
+  rows.slice(hi+1).forEach(r=>{const g={};map.forEach((f,j)=>{if(f&&g[f]==null)g[f]=r[j]});
+    const of=String(g.of||'').trim(),code=String(g.p||'').trim(),q=num(g.q);if(!of||!code||!(q>0)){if(r.some(c=>String(c).trim()))skipped++;return}
+    const ms=machinesOf(g.m);let pt=PARTS[code];
+    if(!pt){const est=[];if(!(num(g.tp)>=0))est.push('tp');if(!(num(g.tu)>0))est.push('tu');if(!(num(g.c3)>=0))est.push('c3');if(![1,2,3].includes(num(g.lv)))est.push('lv');if(!ms.length)est.push('m');
+      pt=PARTS[code]={n:String(g.n||code),m:ms.length?ms:MACH.map((x,i)=>i),tp:num(g.tp)>=0?num(g.tp):1,tu:num(g.tu)>0?num(g.tu):0.5,c3:num(g.c3)>=0?num(g.c3):0.2,lv:[1,2,3].includes(num(g.lv))?num(g.lv):1,est};added++}
+    else{const cl=f=>{pt.est=(pt.est||[]).filter(y=>y!==f)};if(num(g.tp)>=0){pt.tp=num(g.tp);cl('tp')}if(num(g.tu)>0){pt.tu=num(g.tu);cl('tu')}if(num(g.c3)>=0){pt.c3=num(g.c3);cl('c3')}if(ms.length){pt.m=ms;cl('m')}if(g.n)pt.n=String(g.n)}
+    const d=toDate(g.due),r0=yes(g.r0),de=toDate(g.ent);
+    ofs.push({of,p:code,ph:String(g.ph||'').trim()||'10',q:Math.round(q),due:d?wdTo(d):2,noDue:!d,r0:!!r0,wa:yes(g.wa)===true||norm(g.wa)==='wa',ent:de?wdBack(de):null,noEnt:!de,_i:ofs.length,lv:[1,2,3].includes(num(g.lv))&&num(g.lv)!==pt.lv?num(g.lv):null,
+      prev:yes(g.prev)!==false,prog:yes(g.prog)!==false,tools:yes(g.tools)!==false,mat:yes(g.mat)!==false})});
+  if(!ofs.length)throw new Error('No row with order, part and quantity');
+  ofs.forEach(o=>{if(o.ent==null)o.ent=ofs.length-o._i;delete o._i}); // no entry date: file order = arrival order
+  S.ofs=ofs;S.man={};S.ord={};render(true);
+  $('impInfo').textContent=`${ofs.length} orders imported${added?`, ${added} part(s) added (missing values estimated, listed under « What is missing »)`:''}${skipped?`, ${skipped} row(s) skipped (order, part or quantity missing)`:''}. The plan is recalculated.`}
+function parseCSV(t){t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0]||'';const sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?';':(first.includes('\t')?'\t':',');
+  const rows=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"')q=true;else if(c===sep){row.push(cell);cell=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}else cell+=c}
+  if(cell||row.length){row.push(cell);rows.push(row)}return rows}
+function loadXLSX(){return new Promise((ok,ko)=>{if(window.XLSX)return ok(window.XLSX);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>ko(new Error('Excel reader unavailable: save the file as CSV and try again'));document.head.appendChild(sc)})}
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('impInfo').textContent='Reading the file…';
+  try{let rows;if(/\.(csv|txt)$/i.test(f.name))rows=parseCSV(await f.text());
+    else{const X=await loadXLSX();const wb=X.read(await f.arrayBuffer(),{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];rows=X.utils.sheet_to_json(ws,{header:1,defval:'',raw:true})}
+    importRows(rows)}catch(err){$('impInfo').innerHTML=`<span style="color:var(--bad)">Import failed: ${String(err.message||err).replace(/</g,'&lt;')}</span>`}
+  e.target.value=''};
+$('tpl').onclick=()=>{const H=['Order','Part','Name','Phase','Quantity','Due date','R0','WA','Entry date','Setup TP (h)','Machining TU (h/pc)','3D inspection (h)','Level','Machines','Previous phase done','Program','Tools','Material'];
+  const fmt=d=>d.toLocaleDateString('en-GB');const ex=[['OF-3001','P-101','Mounting flange',10,12,fmt(dAdd(1)),'no','no',fmt(dSub(6)),'1','0.4','0.3',1,'Machine A, Machine B','yes','yes','yes','yes'],['OF-3002','P-114','Rear housing',20,3,fmt(dAdd(1)),'yes','no',fmt(dSub(2)),'2','3.5','0.8',3,'Machine A, Machine B','yes','yes','yes','yes'],['OF-3003','X-500','New part',10,5,fmt(dAdd(2)),'no','yes',fmt(dSub(4)),'1.5','1.2','0.2',2,'Centre D','no','yes','yes','yes']];
+  const csv='\ufeff'+[H,...ex].map(r=>r.map(c=>{c=String(c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='planning-template.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+const VIEWS=['plan','of','competences','pieces','regles'];
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'plan';VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+window.addEventListener('hashchange',route);
+render();route();
+</script>
+</body>
+</html>

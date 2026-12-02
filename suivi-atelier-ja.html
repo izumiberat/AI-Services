@@ -362,10 +362,10 @@ function openItems(){const week=new Date(TODAY);week.setDate(week.getDate()-7);c
     if(whole&&c!=='none'){sc+=1;why.push('機械全体が停止')}
     if(tot>=60){sc+=1;why.push(`${hm(tot)}の損失`)}
     if(due<TODAY){sc+=1;why.push('期限超過')}
-    out.push({k,sc,why,what:`${MACH[m]}${!whole&&last.pal?' · パレット'+last.pal:''}：${c==='none'?'理由のない停止（要補足）':CL(c)}${n>1?`（${n}回、${hm(tot)}）`:`（${hm(tot)}）`}`,p,own:asg[k]||ownOf(c),since:first.s,due,dueTxt:c==='none'?'シフト終了まで':whole?'2時間（機械停止）':'当日中（もう一方のパレット稼働中）',st:ost[k]&&ost[k].st?1:0,kind:'s'})});
+    out.push({k,sc,why,what:`${MACH[m]}${!whole&&last.pal?' · パレット'+last.pal:''}：${c==='none'?'理由のない停止（要補足）':CL(c)}${n>1?`（${n}回、${hm(tot)}）`:`（${hm(tot)}）`}`,p,m:+m,own:asg[k]||ownOf(c),since:first.s,due,dueTxt:c==='none'?'シフト終了まで':whole?'2時間（機械停止）':'当日中（もう一方のパレット稼働中）',st:ost[k]&&ost[k].st?1:0,kind:'s'})});
   tools.forEach((o,i)=>{if(o.s>=3)return;const due=new Date(o.d.getTime()+48*36e5);const p=planned(o.m);let sc=0;const why=[];
     if(o.u==='高'){sc+=2;why.push('緊急度 高')}if(p&&p.r0){sc+=1;why.push(`機械上にR0（${p.of}）`)}if(due<TODAY){sc+=1;why.push('期限超過')}
-    out.push({k:'T|'+i,sc,why,what:`工具：${o.n}（${MACH[o.m]}）`,p,own:asg['T|'+i]||ownOf('tool'),since:o.d,due,dueTxt:'48 h',st:o.s>=1?1:0,stTxt:ST[o.s],kind:'t',i})});
+    out.push({k:'T|'+i,sc,why,what:`工具：${o.n}（${MACH[o.m]}）`,p,m:o.m,own:asg['T|'+i]||ownOf('tool'),since:o.d,due,dueTxt:'48 h',st:o.s>=1?1:0,stTxt:ST[o.s],kind:'t',i})});
   acts.forEach((a,i)=>{if(a.s>=2)return;let sc=1;const why=['アクションプラン'];if(a.d<TODAY){sc+=3;why.push('期限超過')}
     out.push({k:'A|'+i,sc,why,what:`アクション${i+1}：${a.a}`,p:null,own:asg['A|'+i]||a.o,since:null,due:a.d,dueTxt:'期限',st:a.s,stTxt:AS[a.s],kind:'a',i})});
   out.forEach(x=>x.pr=x.sc>=5?1:x.sc>=3?2:3);
@@ -395,7 +395,7 @@ function render(){
   persist();
   $('today').textContent='本日：'+TODAY.toLocaleDateString('ja-JP',{weekday:'long',day:'numeric',month:'long'});
   const E=escalations();$('nEsc').textContent=E.length;$('nEsc').hidden=!E.length;
-  const OI=openItems();const n1=OI.filter(x=>x.pr===1).length;$('nOpen').textContent=OI.length;$('nOpen').hidden=!OI.length;renderOpen(OI);
+  const OI=openItems();try{localStorage.setItem(KEY.replace('atelier-v3','open'),JSON.stringify({at:new Date(),items:OI.map(x=>({m:x.m,pr:x.pr,what:x.what,own:x.own,due:x.due,late:x.due<TODAY,why:x.why.join(' · ')}))}))}catch(e){}const n1=OI.filter(x=>x.pr===1).length;$('nOpen').textContent=OI.length;$('nOpen').hidden=!OI.length;renderOpen(OI);
   const week=new Date(TODAY);week.setDate(week.getDate()-7);const ws=stops.filter(s=>s.s>=week);
   const tot=ws.reduce((a,s)=>a+mins(s),0),withC=ws.filter(s=>s.c).length;
   const pct=ws.length?Math.round(100*withC/ws.length):0;

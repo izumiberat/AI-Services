@@ -273,17 +273,17 @@
         N('competences', 'Niveau 0 à 3 par opérateur et par machine (0 = non formé, 3 = autonome).',
           'Level 0 to 3 per operator and per machine (0 = not trained, 3 = fully independent).',
           '作業者ごと・機械ごとのレベル0〜3です（0＝未教育、3＝すべて一人で可能）。'),
-        S('#skRows', '.tablebox', ['Changer un niveau', 'Choisir le niveau dans la case. Un opérateur n\'est planifié que sur les pièces dont il a le niveau.'],
-          ['Changing a level', 'Pick the level in the cell. An operator is only planned on parts they have the level for.'],
-          ['レベルを変える', '欄でレベルを選びます。作業者は、必要なレベルを持つ部品にだけ割り当てられます。'])
+        S('#skRows', '.tablebox', ['Changer un niveau', 'Choisir le niveau dans la case. Un opérateur n\'est planifié que sur les pièces dont il a le niveau (niveau requis par pièce : onglet Pièces ; sans niveau connu, laisser 1).'],
+          ['Changing a level', 'Pick the level in the cell. An operator is only planned on parts they have the level for (required level per part: Parts tab; if unknown, leave 1).'],
+          ['レベルを変える', '欄でレベルを選びます。作業者は、必要なレベルを持つ部品にだけ割り当てられます（部品ごとの必要レベルは部品タブ。不明なら1のまま）。'])
       ],
       pieces: [
-        N('pieces', 'Les temps par pièce, repris de l\'ERP ou du fichier importé : réglage, usinage, contrôle 3D, niveau requis, machines possibles.',
-          'Times per part, taken from the ERP or the imported file: setup, machining, 3D inspection, required level, possible machines.',
-          'ERPまたは取り込んだファイルからの部品ごとの時間です（段取り、加工、3D検査、必要レベル、使える機械）。'),
-        S('#ptRows', '.tablebox', ['Valeurs estimées', 'La gamme (ordre des phases) est sous chaque désignation. Les valeurs marquées ≈ sont estimées : les corriger ici dès qu\'elles sont mesurées.'],
-          ['Estimated values', 'The routing (order of operations) is under each description. Values marked ≈ are estimates: correct them here as soon as they are measured.'],
-          ['推定値', '工程順は各品名の下にあります。≈ の付いた値は推定です。測定したらすぐにここで直します。'])
+        N('pieces', 'Les temps par pièce en minutes, repris de l\'ERP ou du fichier importé : réglage par OF, usinage par pièce, contrôle 3D par lot, niveau requis, machines possibles.',
+          'Times per part in minutes, taken from the ERP or the imported file: setup per order, machining per part, 3D inspection per batch, required level, possible machines.',
+          'ERPまたは取り込んだファイルからの部品ごとの時間（分）です（OFごとの段取り、1個あたりの加工、ロットごとの3D検査、必要レベル、使える機械）。'),
+        S('#ptRows', '.tablebox', ['Valeurs estimées et temps réels', 'La gamme est sous chaque désignation. Sous chaque temps, la moyenne réelle du mois dernier (à partir de 3 OF) : « Reprendre » la met à jour. Les valeurs ≈ sont estimées.'],
+          ['Estimated and actual times', 'The routing is under each description. Under each time, last month\'s actual average (from 3 orders): “Use” updates it. Values marked ≈ are estimates.'],
+          ['推定値と実績', '工程順は各品名の下にあります。各時間の下に先月の実績平均（3 OF以上）があり、「反映」で更新できます。≈ の付いた値は推定です。'])
       ],
       regles: [
         N('regles', 'Les réglages qui guident le calcul, modifiables sans toucher au programme.',

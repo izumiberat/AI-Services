@@ -67,6 +67,7 @@ h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
 .lvl.l1{background:var(--warn-bg);color:var(--warn)} .lvl.l2{background:var(--soft);color:var(--accent)} .lvl.l3{background:var(--bad-bg);color:var(--bad)}
 .valid{margin-top:16px;border-width:2px}
 .vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;justify-content:space-between}.vhead h3{margin:0}
+.why{display:block;font-size:12px;color:var(--muted);margin-top:3px;font-family:var(--sans)}
 #aRows .why{display:block}
 .vsum{font-weight:700;font-size:14px;padding:3px 10px;border-radius:12px;background:var(--bad-bg);color:var(--bad)}.vsum.ok{background:var(--ok-bg);color:var(--ok)}.vsum.warn{background:var(--warn-bg);color:var(--warn)}
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.filters button{font-size:13px;padding:4px 10px}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -174,6 +175,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 .steps li::before{content:counter(st);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:13px;display:grid;place-items:center}
 .steps b{display:block}.steps span{color:var(--muted);font-size:13px}
 .est{color:var(--warn);font-weight:600}
+#ptRows .why{display:block;font-family:var(--sans);font-size:12px;color:var(--muted);white-space:normal;margin-top:4px;text-align:left}#ptRows .why button{margin-left:4px;padding:2px 8px}#ptRows td.main{white-space:nowrap}#ptRows td.num{text-align:left}
 .ptin{width:70px;font-family:var(--mono);text-align:right;padding:4px 6px}
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:10px;overflow-x:auto;padding-bottom:4px}
 .col{background:var(--soft);border-radius:8px;padding:8px;min-height:90px;border:2px dashed transparent}
@@ -325,7 +327,10 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <h2>Pièces</h2>
   <p class="lead">Données par pièce, reprises de l'ERP ou du fichier importé : réglage par OF (TP), usinage par pièce (TU), contrôle 3D par lot, niveau requis et machines possibles. Les valeurs marquées <span class="est">≈</span> sont estimées : les corriger ici dès qu'elles sont mesurées.</p>
   <p class="hint">La gamme de chaque pièce (phases 10, 20, 30…, sous la désignation) vient de l'ERP. Pour un OF, la phase précédente est celle qui la précède dans la gamme : elle doit être entièrement terminée (règle qualité) avant que l'OF entre dans le plan.</p>
-  <div class="tablebox"><table class="cards"><thead><tr><th>Pièce</th><th>Désignation</th><th>Machines</th><th>Réglage TP (h)</th><th>Usinage TU (h/pce)</th><th>Cycle</th><th>Contrôle 3D (h)</th><th>Niveau requis</th></tr></thead><tbody id="ptRows"></tbody></table></div>
+  <p class="hint">Temps en minutes. Le réglage se compte une fois par OF, l'usinage par pièce : sur un lot, l'usinage pèse en général bien plus que le réglage (ex. réglage 60 min + 10 pièces × 25 min = 250 min d'usinage). Sous chaque valeur, la moyenne réelle du mois dernier, tirée des déclarations de l'atelier (début et fin de réglage au changement de série, pièces faites et temps de marche en fin d'équipe). Elle n'est proposée qu'à partir de 3 OF, pour qu'un OF exceptionnel ne fausse pas la valeur.</p>
+  <p class="hint">Niveau requis : si l'entreprise n'en a pas encore par pièce, laisser 1 partout (tout opérateur formé sur la machine), puis le référent technique les confirme pièce par pièce. Un niveau non confirmé reste marqué <span class="est">≈</span>.</p>
+  <div style="margin:0 0 10px"><button type="button" class="small" id="realAll" hidden></button></div>
+  <div class="tablebox"><table class="cards"><thead><tr><th>Pièce</th><th>Désignation</th><th>Machines</th><th>Réglage par OF (min)</th><th>Usinage par pièce (min)</th><th>Cycle</th><th>Contrôle 3D par lot (min)</th><th>Niveau requis</th></tr></thead><tbody id="ptRows"></tbody></table></div>
 </section>
 
 <section id="v-regles" hidden>
@@ -396,7 +401,8 @@ const SAMPLE={
 const KEY='izutech-planning-v1',PUB='izutech-planning-j1',STOPS='izutech-suivi-atelier-v3';
 let S=JSON.parse(JSON.stringify(SAMPLE));
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
-function fill(){if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+const REAL0={'P-101':{tp:[0.9,5],tu:[0.45,5]},'P-114':{tp:[2.4,4],tu:[3.3,4]},'P-120':{tu:[1.35,3]},'P-160':{tp:[2.5,3]},'P-171':{tu:[0.7,6]},'P-185':{tp:[1.25,3]},'P-205':{c3:[0.5,2]}};
+function fill(){if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -637,7 +643,12 @@ function render(recalc){
   // skills
   $('skHead').innerHTML=`<tr><th>Opérateur</th><th>Équipe</th>${MACH.map(m=>`<th>${m.n}</th>`).join('')}</tr>`;
   $('skRows').innerHTML=S.ops.map((o,oi)=>`<tr><td>${o.n}</td><td>${SH.find(s=>s.k===o.s).n}</td>${o.lv.map((v,i)=>`<td><select class="small lv${v}" data-op="${oi}" data-m="${i}" aria-label="Niveau de ${o.n} sur ${MACH[i].n}">${[0,1,2,3].map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
-  $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr id="pt-${k}"><td class="main" data-label="">${k}</td><td data-label="Désignation"><span>${p.n}${p.g?`<span class="why">Gamme : ${p.g.map(x=>x[0]+' '+x[1]).join(' → ')}</span>`:''}</span></td><td data-label="Machines">${p.m.map(i=>MACH[i].n).join(', ')}</td>${['tp','tu'].map(f=>`<td class="num" data-label="${f==='tp'?'Réglage TP':'Usinage TU'}">${(p.est||[]).includes(f)?'<span class="est" title="Valeur estimée">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="${f}" value="${p[f]}" aria-label="${f.toUpperCase()} ${k}"></td>`).join('')}<td data-label="Cycle"><span class="chip n">${CLN[cls(p.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${(p.est||[]).includes('c3')?'<span class="est" title="Valeur estimée">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="c3" value="${p.c3}" aria-label="Contrôle 3D ${k}"></td><td data-label="Niveau">${(p.est||[]).includes('lv')?'<span class="est" title="Valeur estimée">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="Niveau ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
+  const pm=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1).toLocaleDateString('fr-FR',{month:'long'});
+  const ptc=(k,p,f,lbl)=>{const r=(S.real[k]||{})[f],cur=Math.round(p[f]*60),rv=r?Math.round(r[0]*60):null,ok=r&&r[1]>=3,diff=ok&&Math.abs(rv-cur)>=Math.max(5,0.1*cur);
+    return `<td class="num" data-label="${lbl}"><span>${(p.est||[]).includes(f)?'<span class="est" title="Valeur estimée">≈</span> ':''}<input class="ptin" type="number" min="0" step="5" data-pt="${k}" data-f="${f}" value="${cur}" aria-label="${lbl} ${k}">${r?`<span class="why">réel ${pm} : ${rv} min (${r[1]} OF)${diff?` <button type="button" class="small" data-real="${k}|${f}">Reprendre</button>`:ok?' ✓':' · trop peu d\'OF'}</span>`:''}</span></td>`};
+  $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr id="pt-${k}"><td class="main" data-label="">${k}</td><td data-label="Désignation"><span>${p.n}${p.g?`<span class="why">Gamme : ${p.g.map(x=>x[0]+' '+x[1]).join(' → ')}</span>`:''}</span></td><td data-label="Machines">${p.m.map(i=>MACH[i].n).join(', ')}</td>${ptc(k,p,'tp','Réglage par OF (min)')}${ptc(k,p,'tu','Usinage par pièce (min)')}<td data-label="Cycle"><span class="chip n">${CLN[cls(p.tu)]}</span></td>${ptc(k,p,'c3','Contrôle 3D par lot (min)')}<td data-label="Niveau">${(p.est||[]).includes('lv')?'<span class="est" title="Valeur estimée">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="Niveau ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
+  const nR=Object.entries(S.real).reduce((a,[k,o])=>a+(PARTS[k]?Object.entries(o).filter(([f,r])=>r[1]>=3&&Math.abs(Math.round(r[0]*60)-Math.round(PARTS[k][f]*60))>=Math.max(5,0.1*PARTS[k][f]*60)).length:0),0);
+  $('realAll').hidden=!nR;$('realAll').textContent=`Reprendre les ${nR} moyennes réelles de ${pm}`;
   $('rPub').value=R.pub;$('rSh').value=R.sh;$('rHsV').textContent=h1(R.hs)+' h';
   const HN=readHnd(),avg=HN&&HN.length?Math.round(HN.reduce((a,x)=>a+(+x.min||0),0)/HN.length):null;
   $('rNp').innerHTML=NP.map(([k,l])=>`<label>${l}<input type="number" min="0" max="120" step="5" data-np="${k}" value="${R.np[k]||0}">${k==='rap'&&avg!=null?`<span class="hint">(moyenne saisie en fin d'équipe : ${avg} min)</span>`:''}</label>`).join('');
@@ -647,7 +658,10 @@ function render(recalc){
 $('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;edit();return}
   const x=e.target.closest('input[data-of]');if(!x)return;const o=S.ofs.find(o=>o.of===x.dataset.of);o[x.dataset.k]=x.checked;edit()};
 $('skRows').onchange=e=>{const x=e.target.closest('select[data-op]');if(!x)return;S.ops[+x.dataset.op].lv[+x.dataset.m]=+x.value;edit()};
-$('ptRows').onchange=e=>{const x=e.target.closest('[data-pt]');if(!x)return;const pt=PARTS[x.dataset.pt],f=x.dataset.f,v=parseFloat(x.value);if(!(v>=0))return;pt[f]=f==='lv'?Math.round(v):v;pt.est=(pt.est||[]).filter(y=>y!==f);edit()};
+function useReal(k,f){const r=S.real[k][f];PARTS[k][f]=Math.round(r[0]*60)/60;PARTS[k].est=(PARTS[k].est||[]).filter(y=>y!==f)}
+$('ptRows').addEventListener('click',e=>{const b=e.target.closest('button[data-real]');if(!b)return;const [k,f]=b.dataset.real.split('|');useReal(k,f);edit()});
+$('realAll').onclick=()=>{Object.entries(S.real).forEach(([k,o])=>{if(PARTS[k])Object.entries(o).forEach(([f,r])=>{if(r[1]>=3)useReal(k,f)})});edit()};
+$('ptRows').onchange=e=>{const x=e.target.closest('[data-pt]');if(!x)return;const pt=PARTS[x.dataset.pt],f=x.dataset.f,v=parseFloat(x.value);if(!(v>=0))return;pt[f]=f==='lv'?Math.round(v):v/60;pt.est=(pt.est||[]).filter(y=>y!==f);edit()};
 $('rPri').onchange=()=>{S.rules.pri=$('rPri').value;render(true)};
 $('recalc').onclick=()=>render(true);
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};

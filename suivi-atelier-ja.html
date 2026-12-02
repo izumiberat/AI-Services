@@ -429,7 +429,7 @@ const BLK=[['機械が停止','2時間以内に回答'],['支障あり、機械�
 const RS=['未対応','対応中','解決済み'];
 // measuring points per part (fictitious); a part with none shows the "ask methods" button
 const MPTS={'P-114':[['穴径 Ø32 H7','32.000 – 32.025'],['2穴の中心間距離','85 ± 0.02'],['取付面の平面度','0.02'],['M8ねじ（×4）','通り／止まりゲージ']],'P-185':[['外径 Ø25 h6','24.987 – 25.000'],['曲げ角度','90° ± 0.1°'],['当たり面の面粗さ','Ra 0.8']],'P-133':[['厚さ','6 ± 0.05'],['インロー径 Ø60 g6','59.971 – 59.990'],['6穴の位置','Ø 0.1']],'P-190':[['長さ','40 ± 0.02'],['面の平行度','0.01']]};
-const OWNDEF=()=>Object.fromEntries([...Object.entries(OWN),['tool',TOOLOWN],...RQ.filter(x=>x.k!=='outil').map(x=>['q_'+x.k,x.o])].map(([k,t])=>[k,{t,p:''}]));
+const OWNDEF=()=>Object.fromEntries([...Object.entries(OWN),['tool',TOOLOWN],['ncp','製造'],...RQ.filter(x=>x.k!=='outil').map(x=>['q_'+x.k,x.o])].map(([k,t])=>[k,{t,p:''}]));
 const TEAMS=['生産技術','品質','保全','調達','班長','購買・保全','製造','計画','改善担当','工場長'];
 let own=OWNDEF(),asg={}; // editable reason → team (+ optional person) mapping; per-item reassignments
 const ownOf=c=>{const o=own[c]||own.none;return o.t+(o.p?` (${o.p.replace(/[<>&"]/g,'')})`:'')};
@@ -524,7 +524,13 @@ function openItems(){const week=new Date(TODAY);week.setDate(week.getDate()-7);c
     if(whole&&c!=='none'){sc+=1;why.push('機械全体が停止')}
     if(tot>=60){sc+=1;why.push(`${hm(tot)}の損失`)}
     if(due<TODAY){sc+=1;why.push('期限超過')}
-    out.push({k,sc,why,what:`${MACH[m]}${!whole&&last.pal?' · パレット'+last.pal:''}：${c==='none'?'理由のない停止（要補足）':CL(c)}${n>1?`（${n}回、${hm(tot)}）`:`（${hm(tot)}）`}`,p,m:+m,own:asg[k]||ownOf(c),since:first.s,due,dueTxt:c==='none'?'シフト終了まで':whole?'2時間（機械停止）':'当日中（もう一方のパレット稼働中）',st:ost[k]&&ost[k].st?1:0,kind:'s'})});
+    out.push({k,sc,why,what:`${MACH[m]}${!whole&&last.pal?' · パレット'+last.pal:''}：${c==='none'?'理由のない停止（要補足）':CL(c)}${n>1?`（${n}回、${hm(tot)}）`:`（${hm(tot)}）`}`,p,m:+m,own:asg[k]||ownOf(c),since:first.s,due,dueTxt:c==='none'?'シフト終了まで':whole?'2時間（機械停止）':'当日中（もう一方のパレット稼働中）',st:ost[k]&&ost[k].st?1:0,kind:'s'});});
+  // a non-conforming part from upstream also opens an action for the previous phase (cause, exit check), followed on its own
+  const g2={};stops.filter(x=>x.e>=week&&x.c==='nc').forEach(x=>{const k='S|'+x.m+'|nc|cause',st=ost[k];if(st&&st.done&&x.s<=new Date(st.done))return;(g2[k]=g2[k]||[]).push(x)});
+  Object.entries(g2).forEach(([k,L])=>{const m=+k.split('|')[1];L.sort((a,b)=>a.s-b.s);const first=L[0],last=L[L.length-1],n=L.length,tot=L.reduce((a,x)=>a+mins(x),0);
+    const due=endDay(new Date(last.e.getTime()+864e5)),why=['作業者のやり直し作業：部品だけでなく原因を対策'];let sc=2;
+    if(n>=2){sc+=2;why.push(`7日間で${n}回`)}if(tot>=60)why.push(`${hm(tot)}の損失`);if(due<TODAY){sc+=1;why.push('期限超過')}
+    out.push({k,sc,why,what:`${MACH[m]}：前工程からの不適合品。原因を特定し、前工程に出荷前チェックを追加`,p:planned(m),m,own:asg[k]||ownOf('ncp'),since:first.s,due,dueTxt:'翌日',st:ost[k]&&ost[k].st?1:0,kind:'s'})});
   tools.forEach((o,i)=>{if(o.s>=3)return;const due=new Date(o.d.getTime()+48*36e5);const p=planned(o.m);let sc=0;const why=[];
     if(o.u==='高'){sc+=2;why.push('緊急度 高')}if(p&&p.r0){sc+=1;why.push(`機械上にR0（${p.of}）`)}if(due<TODAY){sc+=1;why.push('期限超過')}
     out.push({k:'T|'+i,sc,why,what:`工具：${o.n}（${MACH[o.m]}）`,p,m:o.m,own:asg['T|'+i]||ownOf('tool'),since:o.d,due,dueTxt:'48 h',st:o.s>=1?1:0,stTxt:ST[o.s],kind:'t',i})});
@@ -577,12 +583,12 @@ function render(){
    [late?'bad':'ok',late,'遅れているアクション']].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
   const by={};ws.forEach(s=>{const k=s.c||'none';by[k]=(by[k]||0)+mins(s)});
   const mx=Math.max(1,...Object.values(by));
-  $('bars').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${k==='none'?'理由なし':CL(k)}</span><span class="track"><span class="fill ${k==='none'?'none':''}" style="width:${Math.round(100*v/mx)}%;display:block"></span></span><span class="v">${hm(v)}</span></div>`).join('');
+  $('bars').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${k==='none'?'理由なし':CL(k)}</span><span class="track"><span class="fill ${k==='none'?'none':''}" style="width:${Math.round(100*v/mx)}%;display:block"></span></span><span class="v">${hm(v)}</span></div>`).join('')+(by.nc?`<p class="hint">不適合品：${hm(by.nc)}の損失と、作業者のやり直し作業。2つの対応が開きます。品質が部品を選別・判定し、前工程が原因を調べて出荷前チェックを追加します（<a href="#ouverts">未解決事項</a>を参照）。</p>`:'');
   $('topEsc').innerHTML=OI.slice(0,4).map(x=>`<div class="esc"><span class="pr p${x.pr}">P${x.pr}</span><div class="t"><div>${x.what}</div><div class="s">${x.own} · ${x.why.join(' · ')} · <a href="#ouverts">表示</a></div></div></div>`).join('')||'<p class="hint">対応事項はありません。</p>';
   $('escList').innerHTML=E.map(escHTML).join('')||'<p class="hint">この基準ではエスカレーションはありません。</p>';
   $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td class="mono">${MACH[s.m].replace('機械','')}${palTxt(s)}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):`<select class="small" data-s="${stops.indexOf(s)}" aria-label="理由を補足"><option value="">理由なし · 補足…</option>${CODES.map(c=>`<option value="${c.k}">${c.l}</option>`).join('')}</select>`}</td></tr>`).join('');
   const top=Object.entries(by).filter(([k])=>k!=='none').sort((a,b)=>b[1]-a[1]).slice(0,2);
-  $('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b>：7日間で${hm(v)}。改善担当に報告し、アクションを開始しました。</li>`).join('')+(by.none?`<li><b>理由なし</b>：${hm(by.none)}。改善点がわかるよう、シフトの終わりに補足してください。</li>`:'');
+  $('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b>：7日間で${hm(v)}。改善担当に報告し、アクションを開始しました。</li>`).join('')+(by.nc?`<li><b>${CL('nc')}</b>：品質と前工程に伝えました。判明した原因はお知らせします。</li>`:'')+(by.none?`<li><b>理由なし</b>：${hm(by.none)}。改善点がわかるよう、シフトの終わりに補足してください。</li>`:'');
   $('toolRows').innerHTML=[...tools].sort((a,b)=>a.s-b.s||a.d-b.d).map(o=>{const w=wdays(o.d,TODAY),r=R();
     const wc=o.s>=1?'n':w>=r.r4?'bad':w>=r.r3?'warn':'n';const sc=['bad','warn','warn','ok'][o.s];
     return `<tr><td class="mono" data-label="依頼日">${fmtD(o.d)}</td><td class="main" data-label="工具">${o.n}</td><td data-label="機械">${MACH[o.m].replace('機械','')}</td><td data-label="種類">${o.t}</td><td data-label="緊急度">${o.u}</td><td data-label="待ち"><span class="chip ${wc}">${o.s>=1?'—':w+'営業日'}</span></td><td data-label="状態"><span class="chip ${sc}">${ST[o.s]}</span></td><td data-label="">${o.s<3?`<button class="small" data-t="${tools.indexOf(o)}">→ ${ST[o.s+1]}</button>`:''}</td></tr>`}).join('');
@@ -637,7 +643,7 @@ $('openRows').onclick=e=>{const b=e.target.closest('button');if(!b)return;const 
 $('openRows').onchange=e=>{const x=e.target.closest('select[data-re]');if(!x||!x.value)return;const k=x.dataset.re,it=lastOI.find(y=>y.k===k),prev=asg[k]||null,from=it?it.own:'';
   asg[k]=x.value;hist.unshift({at:new Date().toISOString(),k,f:'own',what:it?it.what:k,own:x.value,fr:from,to:x.value,prev,next:x.value});hist=hist.slice(0,50);render();
   $('oMsg').innerHTML=`「${it?it.what:k}」の担当を${x.value}に変更しました。<button class="small" data-undo="0">元に戻す</button>`};
-function renderOwn(){$('ownRows').innerHTML=[...CODES.map(c=>[c.k,c.l]),['none','理由なしの停止'],['tool','工具依頼'],...RQ.filter(x=>x.k!=='outil').map(x=>['q_'+x.k,'依頼：'+x.l])].map(([k,l])=>`<tr><td class="main" data-label="">${l}</td><td data-label="連絡先チーム"><select class="ownsel" data-ot="${k}">${TEAMS.map(t=>`<option${own[k].t===t?' selected':''}>${t}</option>`).join('')}</select></td><td data-label="担当者（任意）"><input type="text" data-op="${k}" value="${own[k].p.replace(/"/g,'&quot;')}" placeholder="例：品質責任者" maxlength="40"></td></tr>`).join('')}
+function renderOwn(){$('ownRows').innerHTML=[...CODES.map(c=>[c.k,c.l]),['ncp','不適合品：前工程での原因対策'],['none','理由なしの停止'],['tool','工具依頼'],...RQ.filter(x=>x.k!=='outil').map(x=>['q_'+x.k,'依頼：'+x.l])].map(([k,l])=>`<tr><td class="main" data-label="">${l}</td><td data-label="連絡先チーム"><select class="ownsel" data-ot="${k}">${TEAMS.map(t=>`<option${own[k].t===t?' selected':''}>${t}</option>`).join('')}</select></td><td data-label="担当者（任意）"><input type="text" data-op="${k}" value="${own[k].p.replace(/"/g,'&quot;')}" placeholder="例：品質責任者" maxlength="40"></td></tr>`).join('')}
 function renderTo(){document.querySelectorAll('[data-to]').forEach(x=>x.textContent='→ '+ownOf(x.dataset.to))}
 $('ownRows').onchange=e=>{const t=e.target;if(t.dataset.ot){own[t.dataset.ot].t=t.value}else if(t.dataset.op!=null){own[t.dataset.op].p=t.value.trim().slice(0,40)}else return;render()};
 $('oMsg').onclick=e=>{const b=e.target.closest('button[data-undo]');if(b)undo(+b.dataset.undo)};

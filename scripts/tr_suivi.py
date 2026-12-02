@@ -377,6 +377,14 @@ T = [
 ("x:`Non conforme après changement (${hC.map(c=>HCH[c]).join(', ')||'—'}) : ${x||'—'}`", "x:`Non-conforming after a change (${hC.map(c=>HCH[c]).join(', ')||'—'}): ${x||'—'}`", "x:`変化点後の不適合（${hC.map(c=>HCH[c]).join('、')||'—'}）：${x||'—'}`"),
 ("`Transmis à l'équipe suivante (${MACH[hM]}).${nc?' Non conforme : une demande part aussi à la qualité, visible dans Points ouverts.':''}`", "`Handed over to the next shift (${MACH[hM]}).${nc?' Non-conforming: a request also goes to quality, visible in Open items.':''}`", "`次の勤務帯へ伝達しました（${MACH[hM]}）。${nc?'不適合のため、品質への依頼も送信し、未解決事項に表示されます。':''}`"),
 ("x.ch.length?x.ch.map(c=>HCH[c]).join(', ')", "x.ch.length?x.ch.map(c=>HCH[c]).join(', ')", "x.ch.length?x.ch.map(c=>HCH[c]).join('、')"),
+("['ncp','Production']", "['ncp','Production']", "['ncp','製造']"),
+("['ncp','Pièce non conforme : cause à la phase précédente']", "['ncp','Non-conforming part: cause at the previous phase']", "['ncp','不適合品：前工程での原因対策']"),
+("why=['travail à refaire pour les opérateurs : traiter la cause, pas seulement la pièce']", "why=['rework for the operators: fix the cause, not just the part']", "why=['作業者のやり直し作業：部品だけでなく原因を対策']"),
+("why.push(`${n} fois en 7 jours`)", "why.push(`${n} times in 7 days`)", "why.push(`7日間で${n}回`)"),
+("what:`${MACH[m]} : pièce non conforme venue de l'amont, trouver la cause et ajouter un contrôle de sortie à la phase précédente`", "what:`${MACH[m]}: non-conforming part from upstream, find the cause and add an exit check at the previous phase`", "what:`${MACH[m]}：前工程からの不適合品。原因を特定し、前工程に出荷前チェックを追加`"),
+("dueTxt:'le lendemain'", "dueTxt:'next day'", "dueTxt:'翌日'"),
+("`<p class=\"hint\">Pièce non conforme : ${hm(by.nc)} perdues, et du travail à refaire pour les opérateurs. Deux actions s'ouvrent : la qualité trie la pièce et décide, la phase précédente cherche la cause et ajoute un contrôle de sortie (voir <a href=\"#ouverts\">Points ouverts</a>).</p>`", "`<p class=\"hint\">Non-conforming part: ${hm(by.nc)} lost, plus rework for the operators. Two actions open: quality sorts the part and decides, the previous phase looks for the cause and adds an exit check (see <a href=\"#ouverts\">Open items</a>).</p>`", "`<p class=\"hint\">不適合品：${hm(by.nc)}の損失と、作業者のやり直し作業。2つの対応が開きます。品質が部品を選別・判定し、前工程が原因を調べて出荷前チェックを追加します（<a href=\"#ouverts\">未解決事項</a>を参照）。</p>`"),
+("</b> : signalée à la qualité et à la phase précédente, vous serez informés de la cause trouvée.</li>`", "</b>: reported to quality and to the previous phase, you will be told the cause they find.</li>`", "</b>：品質と前工程に伝えました。判明した原因はお知らせします。</li>`"),
 ]
 LANG = {'en': 1, 'ja': 2}
 def build(lang):

@@ -159,6 +159,14 @@ textarea{width:100%;min-height:60px;resize:vertical}
 .route .done{background:var(--ok-bg);color:var(--ok);border-color:transparent}
 .route .wip{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
 .route .cur{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.pcb{margin-left:6px;padding:1px 7px;font-size:11px;white-space:nowrap}
+.pc{max-width:min(1000px,calc(100vw - 60px))}
+.pcrow td{background:var(--panel)}
+.pc ol{margin:4px 0 0;padding-left:0;list-style:none;display:grid;gap:4px}
+.pc li{padding:5px 8px;border-left:3px solid var(--line);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.pc li.done{border-left-color:var(--ok)}.pc li.cur{border-left-color:var(--accent)}
+.pc .pcw{color:var(--ink);font-weight:600}.pc .pcd{color:var(--muted);font-family:var(--mono,inherit);font-size:12px}
+.pc li .why{flex-basis:100%;margin-top:0}.pc .why.bad{color:var(--bad)}
 .ofc .here{font-size:12px;color:var(--ink);margin-top:2px}
 .lane{border-top:2px solid var(--line);padding-top:5px;margin-top:6px}
 .lane h5{margin:0 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}.lane h5 span{color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400}
@@ -304,6 +312,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <h2>OF à planifier</h2>
   <p class="lead">Chaque OF a une complexité (niveau d'opérateur requis, repris de la pièce et modifiable). Un OF n'entre dans le plan que s'il est prêt : phase précédente entièrement terminée (règle qualité), programme validé, outils et matière disponibles. Cocher ou décocher pour voir le plan changer.</p>
   <p class="hint">Un OF bloqué indique ce qui manque et qui doit le lever (colonne État). Quand c'est levé, cocher la case : l'OF entre dans le plan au prochain calcul. Les blocages apparaissent aussi dans la vérification avant diffusion.</p>
+  <p class="hint">Le bouton <b>Parcours</b> montre la vie de la pièce d'une phase à l'autre : où elle est passée (atelier, sous-traitant, qualité), quand, et les non-conformités. Une non-conformité est rattachée à la phase qui l'a causée, pas à celle qui l'a trouvée. Chez le client, ces données viennent des déclarations de fin de phase (ERP) et du suivi atelier.</p>
   <div class="card" style="margin-bottom:12px">
     <h3>Reprendre le fichier Excel du planning</h3>
     <p class="hint" style="margin-top:-4px">Importer le fichier Excel (ou CSV) utilisé aujourd'hui : une ligne par OF. Les colonnes sont reconnues par leur titre (OF, Pièce ou Article, Phase, Quantité, Besoin, R0, WA, Date d'entrée, Réglage TP, Usinage TU, Contrôle 3D, Niveau, Machines, Phase préc. finie, Programme, Outils, Matière) ; seules OF, Pièce et Quantité sont obligatoires. Le fichier est lu dans ce navigateur et n'est envoyé nulle part. Chez le client, l'outil lit directement l'ERP ou le fichier partagé.</p>
@@ -331,6 +340,10 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <p class="hint">Niveau requis : si l'entreprise n'en a pas encore par pièce, laisser 1 partout (tout opérateur formé sur la machine), puis le référent technique les confirme pièce par pièce. Un niveau non confirmé reste marqué <span class="est">≈</span>.</p>
   <div style="margin:0 0 10px"><button type="button" class="small" id="realAll" hidden></button></div>
   <div class="tablebox"><table class="cards"><thead><tr><th>Pièce</th><th>Désignation</th><th>Machines</th><th>Réglage par OF (min)</th><th>Usinage par pièce (min)</th><th>Cycle</th><th>Contrôle 3D par lot (min)</th><th>Niveau requis</th></tr></thead><tbody id="ptRows"></tbody></table></div>
+  <h3 style="margin-top:18px">Stock par phase : outils et pièces sous-traitées</h3>
+  <p class="hint">Ce que chaque phase consomme (outils, pièces venant d'un sous-traitant, matière), le stock actuel et le besoin des OF en cours. Le stock est partagé entre les OF prêts (R0 d'abord, puis par date de besoin) : un OF qui n'a pas sa part est bloqué et apparaît dans la vérification avant diffusion. Sous le seuil, l'article est à commander, en tenant compte du délai de réappro, avant qu'il ne devienne le goulot.</p>
+  <p class="hint">La qualité passe en premier : les pièces coûtent cher et une erreur coûte beaucoup. Un outil ne compte dans le stock que s'il est en bon état : mieux vaut un OF qui attend son outil qu'une pièce non conforme usinée avec un outil usé. Chez le client, le stock vient de l'ERP ou du magasin.</p>
+  <div class="tablebox"><table class="cards"><thead><tr><th>Article</th><th>Type</th><th>Pour (pièce, phase)</th><th>Stock</th><th>Seuil</th><th>Besoin des OF</th><th>Délai</th><th>État</th></tr></thead><tbody id="stkRows"></tbody></table></div>
 </section>
 
 <section id="v-regles" hidden>
@@ -401,8 +414,21 @@ const SAMPLE={
 const KEY='izutech-planning-v1',PUB='izutech-planning-j1',STOPS='izutech-suivi-atelier-v3';
 let S=JSON.parse(JSON.stringify(SAMPLE));
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
+// stock needed by phase (fictitious): tools (use = share of a tool worn per part), subcontracted parts, material
+const STK0=[{id:'fr16',n:'Fraise carbure Ø16',k:'outil',f:[['P-160',30],['P-114',20]],use:0.5,stk:3,min:4,lead:5,who:'Outillage / achats'},
+ {id:'cnmg',n:'Plaquettes de tournage CNMG',k:'outil',f:[['P-140',10],['P-152',10],['P-185',20]],use:0.1,stk:20,min:10,lead:3,who:'Outillage / achats'},
+ {id:'cbn',n:'Meule CBN',k:'outil',f:[['P-190',40],['P-195',40]],use:0.02,stk:2,min:1,lead:15,who:'Outillage / achats'},
+ {id:'fl',n:'Flasque découpée laser',k:'st',f:[['P-205',20]],use:1,stk:8,min:10,lead:10,who:'Achats (sous-traitant)'}];
+const STK_K={outil:'Outil',st:'Pièce sous-traitée',mat:'Matière'};
+const stkFor=o=>S.stk.filter(x=>x.f.some(([p,ph])=>p===o.p&&String(ph)===String(o.ph)));
+const needOf=(x,o)=>Math.ceil(o.q*x.use-1e-9);
+// share the stock between OFs otherwise ready, R0 first then by need date; an OF that cannot get its share is blocked
+function stkShort(){const left=Object.fromEntries(S.stk.map(x=>[x.id,+x.stk||0])),out=new Map();
+  S.ofs.filter(o=>o.prev&&o.prog&&o.tools&&o.mat).sort((a,b)=>(b.r0-a.r0)||(a.due-b.due)||a.of.localeCompare(b.of)).forEach(o=>{
+    stkFor(o).forEach(x=>{const n=needOf(x,o);if(left[x.id]>=n)left[x.id]-=n;else(out.get(o.of)||out.set(o.of,[]).get(o.of)).push({x,n,a:left[x.id]})})});
+  return {out,left}}
 const REAL0={'P-101':{tp:[0.9,5],tu:[0.45,5]},'P-114':{tp:[2.4,4],tu:[3.3,4]},'P-120':{tu:[1.35,3]},'P-160':{tp:[2.5,3]},'P-171':{tu:[0.7,6]},'P-185':{tp:[1.25,3]},'P-205':{c3:[0.5,2]}};
-function fill(){if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -431,11 +457,27 @@ function routeH(o,i,full){const g=PARTS[o.p].g;if(!g||!curG(o))return '';const c
     const L=ph===cur&&i!=null&&MACH[i]?`${MACH[i].n}${ops===2?' · OP1 + OP2':''}`:lab;const mk=st==='done'?' ✓':st==='wip'?' ◐':'';
     return `<span class="${st}" title="Phase ${ph} · ${L}${st==='done'?' · faite':st==='wip'?' · en cours':st==='cur'?' · à planifier':' · à venir'}">${ph}${full||st==='cur'?' '+(full?L:lab.toLowerCase()):''}${mk}</span>`}).join('<i>›</i>')+`</div>`}
 function hereH(o,i){return two(o,i)?'<div class="here"><b>OP1 palette 1 → OP2 palette 2</b></div>':''}
+// life of the part across its routing; a non-conformity is booked to the phase that caused it, not the one that found it (fictitious)
+const NCS={'OF-2404':[{ph:10,at:30,n:1,t:'défaut de soudure, vu au démarrage de l\'usinage (arrêt déclaré dans le suivi atelier)',d:'renvoyée au sous-traitant'}],'OF-2413':[{ph:20,at:30,n:2,t:'dureté hors tolérance',d:'retraitées'}]};
+const teamOf=lab=>/sous-traitant/i.test(lab)?'Sous-traitant':/contr[ôo]le/i.test(lab)?'Qualité':'Atelier';
+let PCO=new Set();
+function parcours(o,FIN){const g=PARTS[o.p].g;if(!g||!curG(o))return '<p class="hint">Pas de gamme pour cette pièce (onglet Pièces).</p>';
+  const cur=+o.ph,nb=g.filter(x=>x[0]<cur).length,E=o.ent||0,nc=NCS[o.of]||[],f=FIN.get(o.of),bl=blockers(o);
+  const li=g.map(([ph,lab,ops],j)=>{let st,when='',who=teamOf(lab);
+    if(ph<cur){const a=dSub(E-Math.floor(j*E/nb)),b=dSub(E-Math.floor((j+1)*E/nb)),wip=j===nb-1&&!o.prev;st=wip?'<span class="chip warn">En cours</span>':'<span class="chip ok">Faite ✓</span>';when=wip?`depuis ${fmtD(a)}`:`${fmtD(a)} → ${fmtD(b)}`}
+    else if(ph===cur){st=bl.length?'<span class="chip bad">Bloquée</span>':'<span class="chip n">À planifier</span>';if(f&&f.m!=null)who=MACH[f.m].n+(ops===2?' · OP1 + OP2':'');when=bl.length?bl.map(x=>x.t).join(' · '):f&&f.k?`fin prévue J+${f.k}`:''}
+    else st='<span class="chip n">À venir</span>';
+    const q=ph<cur?`${o.q} pièces`:'';
+    const nd=ph===cur?stkFor(o).map(x=>`${x.n} ×${needOf(x,o)} (stock ${x.stk})`).join(' · '):'';
+    const notes=nc.filter(x=>x.ph===ph).map(x=>`<span class="why bad">Non conforme ×${x.n}, cause ici : ${x.t}. Détecté en phase ${x.at} → ${x.d}.</span>`).concat(nc.filter(x=>x.at===ph).map(x=>`<span class="why">A détecté non conforme ×${x.n} venant de la phase ${x.ph}.</span>`)).join('');
+    return `<li class="${ph<cur?'done':ph===cur?'cur':'next'}"><b>${ph} ${lab}</b> <span class="pcw">${who}</span> ${st}${when?` <span class="pcd">${when}</span>`:''}${q?` <span class="pcd">${q}</span>`:''}${nd?`<span class="why">Besoins de la phase : ${nd}</span>`:''}${notes}</li>`}).join('');
+  return `<div class="pc"><p class="hint">Parcours de ${o.of} (${o.p} ${PARTS[o.p].n}, ${o.q} pièces) : entré le ${fmtD(dSub(E))}, besoin ${fmtD(dueDate(o.due))}. Les non-conformités sont rattachées à la phase qui les a causées, pas à celle qui les a trouvées.</p><ol>${li}</ol></div>`}
 function blockers(o){const r=[];
   if(!o.prev)r.push({k:'prev',t:'Phase précédente pas entièrement terminée',who:'Planning → phase précédente'});
   if(!o.prog)r.push({k:'prog',t:'Programme non validé',who:'Méthodes / programmation'});
   if(!o.tools)r.push({k:'tools',t:'Outils non disponibles',who:'Outillage / achats'});
   if(!o.mat)r.push({k:'mat',t:'Matière non disponible',who:'Approvisionnement'});
+  (stkShort().out.get(o.of)||[]).forEach(y=>r.push({k:'stk',t:`Stock insuffisant : ${y.x.n} (besoin ${y.n}, reste ${y.a})`,who:y.x.who}));
   return r}
 
 const PRI={r0late:['r0','due','wa','fifo'],'r0wa-due':['r0','wa','due','fifo'],'r0wa-fifo':['r0','wa','fifo','due'],fifo:['fifo','due'],due:['due','fifo']};
@@ -573,12 +615,13 @@ function render(recalc){
   P.late.forEach(x=>{const w=P.later.find(y=>y.o===x.o);const fx=fixesFor(x);
     const fx2=FR.find(y=>y.o===x.o);add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} en retard : besoin le ${fmtD(dueDate(x.o.due))}${x.o.due<1?' (déjà dépassé)':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finit J+2. ')+(fx2&&fx2.fd?`Fin prévue : ${fmtD(fx2.fd)}. `:'')+(fx.length?'Solutions calculées :':'Aucune solution automatique, même avec +8 h : prévenir le client du nouveau délai (fin J+2).'),fx)});
   blk.forEach(o=>{const B=blockers(o);
-    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} bloqué : besoin le ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t} (${b.who})`).join(' · ')+'. Une fois levé, il entre dans le plan au prochain calcul. '+`<a href="#of" data-focus="of-${o.of}">Voir l\'OF</a>`,B.map(b=>({k:'unb',of:o.of,f:b.k,l:`Réglé : ${b.t.toLowerCase()}`})))});
+    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} bloqué : besoin le ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t} (${b.who})`).join(' · ')+'. Une fois levé, il entre dans le plan au prochain calcul. '+`<a href="#of" data-focus="of-${o.of}">Voir l\'OF</a>`,B.filter(b=>b.k!=='stk').map(b=>({k:'unb',of:o.of,f:b.k,l:`Réglé : ${b.t.toLowerCase()}`})))});
   SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:SH.findIndex(x=>x.k===o.s)].filter(a=>a===o).length;return `${o.n} (${SH.find(x=>x.k===o.s).n.toLowerCase()}${n?`, déjà sur ${n} machine${n>1?'s':''}`:''})`});
     add('res',`op|${si}|${i}`,2,"Chef d'équipe",`${m.n} sans opérateur qualifié en équipe ${s.n.toLowerCase()}`,q.length?`Qualifiés sur cette machine : ${q.join(', ')}. Un changement d'équipe ou des heures en plus remettent la machine en route.`:'Personne de qualifié dans la matrice : former un opérateur ou passer les OF sur une autre machine.')}}));
   const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
   if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])add('res',`pan|${x.m}|${+x.s}`,2,'Maintenance',`Panne déclarée sur ${MACH[x.m].n} le ${fmtD(x.s)}`,'Confirmer que la machine est disponible demain, sinon la marquer indisponible dans les règles.')});
   MACH.forEach((m,i)=>{const d=+S.delay[i]||0;if(d)add('res','dly|'+i,1,'Planning',`Retard de ${h1(d)} h saisi sur ${m.n}`,'Déjà pris en compte dans le plan. Le remettre à « Pas de retard » quand il est rattrapé.');if(R.off[i])add('res','off|'+i,1,'Maintenance',`${m.n} marquée indisponible`,'Ses OF sont passés sur les autres machines possibles ou reportés.')});
+  const SK=stkShort();S.stk.forEach(x=>{const nd=S.ofs.filter(o=>stkFor(o).includes(x)).reduce((a,o)=>a+needOf(x,o),0);if(+x.stk<x.min||nd>+x.stk)add('res','stk|'+x.id,nd>+x.stk?2:1,x.who,`Stock bas : ${x.n} (stock ${x.stk}, seuil ${x.min})`,`Besoin des OF en cours : ${nd}. Délai de réappro : ${x.lead} j. À commander maintenant, sinon ce stock devient le goulot. <a href="#pieces" data-focus="stk-${x.id}">Voir le stock</a>`)});
   const OP=readOpen(),opM=i=>OP?OP.items.filter(x=>x.m===i):[];
   if(OP)OP.items.filter(x=>x.pr===1&&x.m!=null&&MACH[x.m]&&P.lists[x.m]&&P.lists[x.m].length).forEach(x=>add('open','p1|'+x.what,2,x.own,`Point ouvert P1 : ${x.what}`,'Vérifier avec cette équipe avant de diffuser : la machine a des OF prévus demain.'));
   const lt=P.later.filter(x=>x.o.due>1);if(lt.length)add('info','later|'+lt.map(x=>x.o.of).join(','),1,'Planning',`${lt.length} OF prêt${lt.length>1?'s':''} reporté${lt.length>1?'s':''} à J+2, sans retard sur le besoin`,lt.map(x=>`${x.o.of}${x.o.r0?' (R0)':''} : ${x.why.toLowerCase()}`).join(' · '));
@@ -639,7 +682,7 @@ function render(recalc){
       r.rows.map((x,k)=>`<tr><td class="num" data-label="Ordre">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finit J+2</span>':''}</td><td data-label="Pièce">${x.o.p} ${x.P.n} · ph. ${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">niv. ${LV(x.o)}</span></td><td class="num" data-label="Qté">${x.o.q}</td><td data-label="Réglage">${x.setNote}${x.setNote==='réglage'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Usinage">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Palette">${x.pal===0?'1 (OP1) + 2 (OP2)':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="Opérateur">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></details>`}).join('');
   // OF table
   const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
-  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr id="of-${o.of}"><td class="main" data-label="">${o.of}</td><td data-label="Pièce">${o.p} ${PARTS[o.p].n}</td><td data-label="Phase">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="Qté">${o.q}</td><td class="mono" data-label="Besoin">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="Complexité"><select class="small" data-ofl="${o.of}" aria-label="Niveau requis pour ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Niveau ${n}${n===PARTS[o.p].lv?' (pièce)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="Entré le">${fmtD(dSub(o.ent||0))}</td><td data-label="Phase préc.">${ck(o,'prev')}</td><td data-label="Programme">${ck(o,'prog')}</td><td data-label="Outils">${ck(o,'tools')}</td><td data-label="Matière">${ck(o,'mat')}</td><td data-label="État">${b.length?`<span class="chip bad">Bloqué</span>`:`<span class="chip ok">Prêt</span>`}${b.length?`<span class="why">${b.map(x=>x.t+' ('+x.who+')').join(' · ')}</span>`:''}</td></tr>`}).join('');
+  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr id="of-${o.of}"><td class="main" data-label=""><span>${o.of} <button type="button" class="small pcb" data-pc="${o.of}" aria-expanded="${PCO.has(o.of)}">Parcours${(NCS[o.of]||[]).length?' · NC':''}</button></span></td><td data-label="Pièce">${o.p} ${PARTS[o.p].n}</td><td data-label="Phase">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="Qté">${o.q}</td><td class="mono" data-label="Besoin">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="Complexité"><select class="small" data-ofl="${o.of}" aria-label="Niveau requis pour ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Niveau ${n}${n===PARTS[o.p].lv?' (pièce)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="Entré le">${fmtD(dSub(o.ent||0))}</td><td data-label="Phase préc.">${ck(o,'prev')}</td><td data-label="Programme">${ck(o,'prog')}</td><td data-label="Outils">${ck(o,'tools')}</td><td data-label="Matière">${ck(o,'mat')}</td><td data-label="État">${b.length?`<span class="chip bad">Bloqué</span>`:`<span class="chip ok">Prêt</span>`}${b.length?`<span class="why">${b.map(x=>x.t+' ('+x.who+')').join(' · ')}</span>`:''}</td></tr>${PCO.has(o.of)?`<tr class="pcrow"><td colspan="14" data-label="">${parcours(o,FIN)}</td></tr>`:''}`}).join('');
   // skills
   $('skHead').innerHTML=`<tr><th>Opérateur</th><th>Équipe</th>${MACH.map(m=>`<th>${m.n}</th>`).join('')}</tr>`;
   $('skRows').innerHTML=S.ops.map((o,oi)=>`<tr><td>${o.n}</td><td>${SH.find(s=>s.k===o.s).n}</td>${o.lv.map((v,i)=>`<td><select class="small lv${v}" data-op="${oi}" data-m="${i}" aria-label="Niveau de ${o.n} sur ${MACH[i].n}">${[0,1,2,3].map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
@@ -647,6 +690,9 @@ function render(recalc){
   const ptc=(k,p,f,lbl)=>{const r=(S.real[k]||{})[f],cur=Math.round(p[f]*60),rv=r?Math.round(r[0]*60):null,ok=r&&r[1]>=3,diff=ok&&Math.abs(rv-cur)>=Math.max(5,0.1*cur);
     return `<td class="num" data-label="${lbl}"><span>${(p.est||[]).includes(f)?'<span class="est" title="Valeur estimée">≈</span> ':''}<input class="ptin" type="number" min="0" step="5" data-pt="${k}" data-f="${f}" value="${cur}" aria-label="${lbl} ${k}">${r?`<span class="why">réel ${pm} : ${rv} min (${r[1]} OF)${diff?` <button type="button" class="small" data-real="${k}|${f}">Reprendre</button>`:ok?' ✓':' · trop peu d\'OF'}</span>`:''}</span></td>`};
   $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr id="pt-${k}"><td class="main" data-label="">${k}</td><td data-label="Désignation"><span>${p.n}${p.g?`<span class="why">Gamme : ${p.g.map(x=>x[0]+' '+x[1]).join(' → ')}</span>`:''}</span></td><td data-label="Machines">${p.m.map(i=>MACH[i].n).join(', ')}</td>${ptc(k,p,'tp','Réglage par OF (min)')}${ptc(k,p,'tu','Usinage par pièce (min)')}<td data-label="Cycle"><span class="chip n">${CLN[cls(p.tu)]}</span></td>${ptc(k,p,'c3','Contrôle 3D par lot (min)')}<td data-label="Niveau">${(p.est||[]).includes('lv')?'<span class="est" title="Valeur estimée">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="Niveau ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
+  $('stkRows').innerHTML=S.stk.map(x=>{const nd=S.ofs.filter(o=>stkFor(o).includes(x)).reduce((a,o)=>a+needOf(x,o),0),v=+x.stk||0;
+    const st=nd>v?'<span class="chip bad">Goulot</span>':v<x.min?'<span class="chip warn">À commander</span>':'<span class="chip ok">OK</span>';
+    return `<tr id="stk-${x.id}"><td class="main" data-label="">${x.n}</td><td data-label="Type">${STK_K[x.k]}</td><td data-label="Pour"><span>${x.f.map(([p,ph])=>`${p} phase ${ph}`).join(', ')}</span></td><td class="num" data-label="Stock"><input class="ptin" type="number" min="0" step="1" data-stk="${x.id}" data-f="stk" value="${x.stk}" aria-label="Stock ${x.n}"></td><td class="num" data-label="Seuil"><input class="ptin" type="number" min="0" step="1" data-stk="${x.id}" data-f="min" value="${x.min}" aria-label="Seuil ${x.n}"></td><td class="num" data-label="Besoin des OF">${nd}</td><td class="num" data-label="Délai">${x.lead} j</td><td data-label="État">${st}</td></tr>`}).join('');
   const nR=Object.entries(S.real).reduce((a,[k,o])=>a+(PARTS[k]?Object.entries(o).filter(([f,r])=>r[1]>=3&&Math.abs(Math.round(r[0]*60)-Math.round(PARTS[k][f]*60))>=Math.max(5,0.1*PARTS[k][f]*60)).length:0),0);
   $('realAll').hidden=!nR;$('realAll').textContent=`Reprendre les ${nR} moyennes réelles de ${pm}`;
   $('rPub').value=R.pub;$('rSh').value=R.sh;$('rHsV').textContent=h1(R.hs)+' h';
@@ -657,9 +703,11 @@ function render(recalc){
 }
 $('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;edit();return}
   const x=e.target.closest('input[data-of]');if(!x)return;const o=S.ofs.find(o=>o.of===x.dataset.of);o[x.dataset.k]=x.checked;edit()};
+$('ofRows').addEventListener('click',e=>{const b=e.target.closest('button[data-pc]');if(!b)return;const k=b.dataset.pc;PCO.has(k)?PCO.delete(k):PCO.add(k);render();const n=document.querySelector(`button[data-pc="${k}"]`);if(n)n.focus()});
 $('skRows').onchange=e=>{const x=e.target.closest('select[data-op]');if(!x)return;S.ops[+x.dataset.op].lv[+x.dataset.m]=+x.value;edit()};
 function useReal(k,f){const r=S.real[k][f];PARTS[k][f]=Math.round(r[0]*60)/60;PARTS[k].est=(PARTS[k].est||[]).filter(y=>y!==f)}
 $('ptRows').addEventListener('click',e=>{const b=e.target.closest('button[data-real]');if(!b)return;const [k,f]=b.dataset.real.split('|');useReal(k,f);edit()});
+$('stkRows').onchange=e=>{const x=e.target.closest('input[data-stk]');if(!x)return;const v=parseInt(x.value,10);if(!(v>=0))return;S.stk.find(y=>y.id===x.dataset.stk)[x.dataset.f]=v;edit()};
 $('realAll').onclick=()=>{Object.entries(S.real).forEach(([k,o])=>{if(PARTS[k])Object.entries(o).forEach(([f,r])=>{if(r[1]>=3)useReal(k,f)})});edit()};
 $('ptRows').onchange=e=>{const x=e.target.closest('[data-pt]');if(!x)return;const pt=PARTS[x.dataset.pt],f=x.dataset.f,v=parseFloat(x.value);if(!(v>=0))return;pt[f]=f==='lv'?Math.round(v):v/60;pt.est=(pt.est||[]).filter(y=>y!==f);edit()};
 $('rPri').onchange=()=>{S.rules.pri=$('rPri').value;render(true)};

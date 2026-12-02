@@ -267,7 +267,10 @@
           ['計画用Excelファイルを取り込む', '現在の計画ファイルを取り込みます。テンプレートは出発点にすぎず、工場の列に合わせられます。']),
         S('#ofRows', '.tablebox', ['Un OF n\'entre dans le plan que s\'il est prêt', 'Phase précédente finie (l\'ordre des phases vient de la gamme, onglet Pièces), programme validé, outils et matière disponibles. Cocher ou décocher pour voir l\'effet sur le plan.'],
           ['An order only enters the plan when it is ready', 'Previous operation finished (the order of operations comes from the routing, Parts tab), program approved, tools and material available. Tick or untick to see the effect on the plan.'],
-          ['準備のできたOFだけが計画に入ります', '前工程の完了（工程の順番は部品タブの工程順）、プログラム承認、工具と材料の準備です。チェックを付け外しすると、計画への影響が分かります。'])
+          ['準備のできたOFだけが計画に入ります', '前工程の完了（工程の順番は部品タブの工程順）、プログラム承認、工具と材料の準備です。チェックを付け外しすると、計画への影響が分かります。']),
+        S('#ofRows [data-pc]', 0, ['Parcours de la pièce', 'Ouvre la vie de l\'OF d\'une phase à l\'autre : atelier, sous-traitant, qualité, dates et non-conformités. Une non-conformité est rattachée à la phase qui l\'a causée.'],
+          ['Part journey', 'Opens the life of the order from one operation to the next: shop, subcontractor, quality, dates and non-conformities. A non-conformity is booked to the operation that caused it.'],
+          ['部品の流れ', 'OFの工程ごとの流れ（社内・外注・品質、日付、不適合）を開きます。不適合は発見した工程ではなく、原因となった工程に記録されます。'])
       ],
       competences: [
         N('competences', 'Niveau 0 à 3 par opérateur et par machine (0 = non formé, 3 = autonome).',
@@ -283,7 +286,10 @@
           'ERPまたは取り込んだファイルからの部品ごとの時間（分）です（OFごとの段取り、1個あたりの加工、ロットごとの3D検査、必要レベル、使える機械）。'),
         S('#ptRows', '.tablebox', ['Valeurs estimées et temps réels', 'La gamme est sous chaque désignation. Sous chaque temps, la moyenne réelle du mois dernier (à partir de 3 OF) : « Reprendre » la met à jour. Les valeurs ≈ sont estimées.'],
           ['Estimated and actual times', 'The routing is under each description. Under each time, last month\'s actual average (from 3 orders): “Use” updates it. Values marked ≈ are estimates.'],
-          ['推定値と実績', '工程順は各品名の下にあります。各時間の下に先月の実績平均（3 OF以上）があり、「反映」で更新できます。≈ の付いた値は推定です。'])
+          ['推定値と実績', '工程順は各品名の下にあります。各時間の下に先月の実績平均（3 OF以上）があり、「反映」で更新できます。≈ の付いた値は推定です。']),
+        S('#stkRows', '.tablebox', ['Stock par phase', 'Outils et pièces sous-traitées dont chaque phase a besoin, avec le stock et le besoin des OF. Un OF sans sa part est bloqué ; sous le seuil, l\'article est à commander avant de devenir le goulot. La qualité passe en premier : seuls les outils en bon état comptent.'],
+          ['Stock by operation', 'Tools and subcontracted parts each operation needs, with the stock and the need of orders. An order without its share is blocked; below the threshold, the item should be ordered before it becomes the bottleneck. Quality comes first: only tools in good condition count.'],
+          ['工程別の在庫', '各工程に必要な工具と外注部品、在庫とOFの必要数です。割り当てのないOFは未準備になり、基準を下回った品目はボトルネックになる前に発注します。品質が最優先で、良好な状態の工具だけを数えます。'])
       ],
       regles: [
         N('regles', 'Les réglages qui guident le calcul, modifiables sans toucher au programme.',

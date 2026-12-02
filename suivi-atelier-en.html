@@ -97,6 +97,7 @@ select.small{padding:4px 6px;font-size:13px;max-width:100%}
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.filters button{padding:5px 10px;font-size:13px;border-radius:999px}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .pr{display:inline-block;font-weight:700;font-size:13px;padding:3px 8px;border-radius:4px}.pr.p1{background:var(--bad-bg);color:var(--bad)}.pr.p2{background:var(--warn-bg);color:var(--warn)}.pr.p3{background:var(--soft);color:var(--muted)}
 .why{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.ckl td{vertical-align:middle}.ckl input[type=checkbox]{width:26px;height:26px}.ckl input[type=text]{width:100%;max-width:110px;min-width:56px}.ckl th,.ckl td{padding-left:8px;padding-right:8px}.ckl tr.ok td{background:var(--ok-bg)}
 .pick.p3{grid-template-columns:repeat(3,minmax(0,1fr))}.pick button small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
 .pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .times{display:flex;flex-wrap:wrap;gap:12px}
@@ -151,6 +152,8 @@ select.re{font-size:13px;padding:4px 6px;margin-top:6px;max-width:100%}
     <nav aria-label="Views">
       <a href="#vue">Overview</a>
       <a href="#arret">Log a stop</a>
+      <a href="#demande">Make a request</a>
+      <a href="#fiche">Inspection sheet</a>
       <a href="#outils">Tool requests</a>
       <a href="#actions">Actions</a>
       <a href="#ouverts">Open items <span class="count" id="nOpen"></span></a>
@@ -224,6 +227,47 @@ select.re{font-size:13px;padding:4px 6px;margin-top:6px;max-width:100%}
   <div class="tablebox"><table class="cards"><thead><tr><th>When</th><th>Item</th><th>Change</th><th>Team</th><th></th></tr></thead><tbody id="histRows"></tbody></table></div>
 </section>
 
+<section id="v-demande" hidden>
+  <h2>Make a request</h2>
+  <div class="feeds"><b>A request logged here does not get lost.</b> It goes straight to the team that can act, with a response time, and you can follow it in <a href="#ouverts">Open items</a>. If the machine is stopped, an answer is expected within 2 h.</div>
+  <div class="entry">
+    <div class="card">
+      <p class="step">1. Type of request <span class="stepn">· the team notified is shown under each type</span></p>
+      <div class="pick" id="pickQ"></div>
+      <p class="step" style="margin-top:16px">2. Machine</p>
+      <div class="pick" id="pickQM"></div>
+      <p class="hint" id="qOf" style="margin-top:8px"></p>
+      <p class="step" style="margin-top:16px">3. Is it blocking?</p>
+      <div class="pick p3" id="pickB"></div>
+      <label for="qTxt" style="margin-top:12px">In a few words<textarea id="qTxt" maxlength="300" placeholder="E.g. add the bore dimension to the OF file, new operators do not check it"></textarea></label>
+      <div class="savebar"><button class="primary big" id="qSave">Send the request</button></div>
+      <div class="toast" id="qToast" role="status"></div>
+    </div>
+    <div class="card">
+      <h3>Recent requests</h3>
+      <p class="hint">Older ones stay visible until they are resolved: a request forgotten for months moves up in priority.</p>
+      <div class="tablebox" style="border:0"><table><thead><tr><th>When</th><th>Request</th><th>Sent to</th><th>Status</th></tr></thead><tbody id="reqRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-fiche" hidden>
+  <h2>OF inspection sheet</h2>
+  <div class="feeds"><b>The measuring points from the OF file, each with a tick box.</b> New operators know exactly what to check, nothing is forgotten, and the team leader sees what was checked. A point missing? A request goes to methods in one click.</div>
+  <div class="entry">
+    <div class="card">
+      <p class="step">Machine</p>
+      <div class="pick" id="pickFM"></div>
+      <div id="fiche" style="margin-top:14px"></div>
+      <div class="toast" id="fToast" role="status"></div>
+    </div>
+    <div class="card">
+      <h3>Latest checks</h3>
+      <div class="tablebox" style="border:0"><table><thead><tr><th>When</th><th>OF</th><th>Part no.</th><th>Points ticked</th></tr></thead><tbody id="chkRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
 <section id="v-outils" hidden>
   <h2>Tool requests</h2>
   <p class="lead">Each repair or purchase request has a status and a date. Those left unanswered are escalated automatically.</p>
@@ -279,14 +323,21 @@ const CODES=[
  {k:'reg',l:'Setup / changeover'},{k:'ctl',l:'Waiting for inspection'},{k:'ope',l:'No operator'},
  {k:'nc',l:'Non-conforming part (upstream)'},{k:'pan',l:'Breakdown'},{k:'mat',l:'Waiting for material / tool'},{k:'aut',l:'Other'}];
 // OF planned for each machine, filled in by planning with the next-day plan (sample)
-const PLAN=[{of:'OF-2401',ph:'20',q:3,r0:true,due:-3},{of:'OF-2404',ph:'30',q:2,wa:true,due:-5},{of:'OF-2411',ph:'20',q:5,r0:true,due:0},{of:'OF-2408',ph:'10',q:15,due:-2},{of:'OF-2413',ph:'40',q:25,wa:true,due:2}];
+const PLAN=[{of:'OF-2401',p:'P-114',n:'Rear housing',ph:'20',q:3,r0:true,due:-3},{of:'OF-2404',p:'P-160',n:'Casing',ph:'30',q:2,wa:true,due:-5},{of:'OF-2411',p:'P-185',n:'Elbow fitting',ph:'20',q:5,r0:true,due:0},{of:'OF-2408',p:'P-133',n:'Cover',ph:'10',q:15,due:-2},{of:'OF-2413',p:'P-190',n:'Spacer',ph:'40',q:25,wa:true,due:2}];
 // Plan published from planning-atelier.html (same site, same browser), if any
 let PUBP=null;try{PUBP=JSON.parse(localStorage.getItem('izutech-planning-j1-en')||'null')}catch(e){}
 const CL=k=>k?CODES.find(c=>c.k===k).l:'No reason';
 // who each reason goes to (same teams as the action plan)
 const OWN={reg:'Methods',ctl:'Quality',ope:'Team leader',nc:'Quality',pan:'Maintenance',mat:'Supply',aut:'Team leader',none:'Team leader'};
 const TOOLOWN='Purchasing / maintenance';
-const OWNDEF=()=>Object.fromEntries([...Object.entries(OWN),['tool',TOOLOWN]].map(([k,t])=>[k,{t,p:''}]));
+// operator requests (from the action plan: measuring points in the OF file, fixture fit, previous-phase defects, subcontracted parts, programs, 3D checks, know-how, training, workstation, safety)
+const RQ=[{k:'mes',l:'Measuring points to add to the OF file',o:'Methods'},{k:'mont',l:'Part does not fit the fixture',o:'Methods'},{k:'amont',l:'Defect from the previous phase',o:'Quality'},{k:'st',l:'Subcontracted part out of tolerance',o:'Quality'},{k:'prog',l:'Program to fix or check',o:'Methods'},{k:'outil',l:'Tool to repair or buy',o:'Purchasing / maintenance'},{k:'c3d',l:'3D inspection point to review',o:'Quality'},{k:'doc',l:'Work instruction to write or fix',o:'Team leader'},{k:'form',l:'Training or next skill level',o:'Team leader'},{k:'amel',l:'Idea to improve the workstation',o:'Continuous improvement'},{k:'secu',l:'Safety',o:'Team leader'},{k:'raut',l:'Other request',o:'Team leader'}];
+const QL=k=>(RQ.find(x=>x.k===k)||{l:k}).l;
+const BLK=[['Machine stopped','answer within 2 h'],['A hindrance, machine running','answer within 48 h'],['Idea, not urgent','answer within 7 days']];
+const RS=['Open','Taken on','Resolved'];
+// measuring points per part (fictitious); a part with none shows the "ask methods" button
+const MPTS={'P-114':[['Bore Ø 32 H7','32.000 – 32.025'],['Distance between the 2 bores','85 ± 0.02'],['Flatness of the seating face','0.02'],['M8 threads (×4)','go / no-go plug']],'P-185':[['Outside Ø 25 h6','24.987 – 25.000'],['Elbow angle','90° ± 0.1°'],['Surface finish of the bearing face','Ra 0.8']],'P-133':[['Thickness','6 ± 0.05'],['Centring Ø 60 g6','59.971 – 59.990'],['Position of the 6 holes','Ø 0.1']],'P-190':[['Length','40 ± 0.02'],['Parallelism of the faces','0.01']]};
+const OWNDEF=()=>Object.fromEntries([...Object.entries(OWN),['tool',TOOLOWN],...RQ.filter(x=>x.k!=='outil').map(x=>['q_'+x.k,x.o])].map(([k,t])=>[k,{t,p:''}]));
 const TEAMS=['Methods','Quality','Maintenance','Supply','Team leader','Purchasing / maintenance','Production','Planning','Continuous improvement','Site management'];
 let own=OWNDEF(),asg={}; // editable reason → team (+ optional person) mapping; per-item reassignments
 const ownOf=c=>{const o=own[c]||own.none;return o.t+(o.p?` (${o.p.replace(/[<>&"]/g,'')})`:'')};
@@ -305,6 +356,12 @@ let tools=[
  {n:'Probe – broken stylus',m:0,t:'Repair',u:'High',d:d(11,3),s:1},
  {n:'Chuck – worn jaws',m:1,t:'Purchase',u:'Normal',d:d(11,8),s:0},
  {n:'Torque wrench 5–25 N·m',m:2,t:'Purchase',u:'Low',d:d(10,20),s:3}];
+let reqs=[
+ {k:'mes',m:1,b:1,x:'Add to the OF file of part P-160 Casing the measuring points to check, with tick boxes for new operators',d:d(5,10,9,0),s:0},
+ {k:'mont',m:0,b:0,x:'The part does not seat on the fixture. Seen several times already',d:d(11,9,6,40),s:0},
+ {k:'st',m:1,b:1,x:'Subcontracted part: the 2 holes are not centred',d:d(11,8,14,0),s:1},
+ {k:'amel',m:0,b:2,x:'The stop light cannot be seen from the aisle',d:d(11,4,15,0),s:0}];
+let chks=[];
 const AS=['To do','In progress','Done'];
 let acts=[
  {a:'Record a reason for every stop with 7 simple codes',o:'Continuous improvement',d:d(11,4),s:1},
@@ -316,16 +373,16 @@ let acts=[
  {a:'Daily 5-minute meeting at the machines, with tool request follow-up',o:'Team leaders',d:d(11,7),s:2}];
 acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(2027,0,29)});
 const sh=x=>new Date(x.getTime()+OFF);
-stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));
+stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));reqs.forEach(x=>x.d=sh(x.d));
 // Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
 const KEY='izutech-suivi-atelier-v3-en';
 let hist=[]; // status changes made in Points ouverts, newest first
 let ost={}; // open-item status by key: {st:1 taken, done:time resolved}
-const SAMPLE=JSON.stringify({stops,tools,acts,ost});
-function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));return o}
-try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{};hist=o.hist||[];own=Object.assign(OWNDEF(),o.own||{});asg=o.asg||{}}}catch(e){}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost,hist,own,asg}))}catch(e){}}
-function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;ost={};hist=[];own=OWNDEF();asg={};render()}
+const SAMPLE=JSON.stringify({stops,tools,acts,ost,reqs,chks});
+function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));(o.reqs||[]).forEach(x=>x.d=new Date(x.d));(o.chks||[]).forEach(x=>x.at=new Date(x.at));return o}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{};hist=o.hist||[];own=Object.assign(OWNDEF(),o.own||{});asg=o.asg||{};if(o.reqs)reqs=o.reqs;chks=o.chks||[]}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost,hist,own,asg,reqs,chks}))}catch(e){}}
+function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;reqs=o.reqs;chks=o.chks;ost={};hist=[];own=OWNDEF();asg={};render()}
 
 const $=id=>document.getElementById(id);
 const fmtD=x=>x.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'});
@@ -366,14 +423,21 @@ function openItems(){const week=new Date(TODAY);week.setDate(week.getDate()-7);c
   tools.forEach((o,i)=>{if(o.s>=3)return;const due=new Date(o.d.getTime()+48*36e5);const p=planned(o.m);let sc=0;const why=[];
     if(o.u==='High'){sc+=2;why.push('high urgency')}if(p&&p.r0){sc+=1;why.push(`R0 on the machine (${p.of})`)}if(due<TODAY){sc+=1;why.push('response time exceeded')}
     out.push({k:'T|'+i,sc,why,what:`Tool: ${o.n} (${MACH[o.m]})`,p,m:o.m,own:asg['T|'+i]||ownOf('tool'),since:o.d,due,dueTxt:'48 h',st:o.s>=1?1:0,stTxt:ST[o.s],kind:'t',i})});
+  reqs.forEach((r,i)=>{if(r.s>=2)return;const m=r.m>=0?r.m:null,p=m!=null?planned(m):null;let sc=0;const why=[];
+    if(r.b===0){sc+=2;why.push('machine stopped')}
+    if(p&&p.r0){sc+=1;why.push(`R0 on the machine (${p.of})`)}else if(p&&(p.wa||p.due<0)){sc+=1;why.push(`${p.wa?'WA':'late order'} on the machine (${p.of})`)}
+    const same=reqs.filter(y=>y.k===r.k&&y.m===r.m&&y.s<2).length;if(same>=2){sc+=1;why.push(`${same} requests of the same type`)}
+    if(TODAY-r.d>30*864e5){sc+=3;why.push('open for more than 30 days')}
+    const due=new Date(r.d.getTime()+(r.b===0?2:r.b===1?48:168)*36e5);if(due<TODAY){sc+=1;why.push('response time exceeded')}
+    out.push({k:'R|'+i,sc,why,what:`Request: ${QL(r.k)}${m!=null?` (${MACH[m]})`:''}`,x:escT(r.x),p,m,own:asg['R|'+i]||ownOf('q_'+r.k),since:r.d,due,dueTxt:r.b===0?'2 h (machine stopped)':r.b===1?'48 h':'7 days (idea)',st:r.s>=1?1:0,stTxt:RS[r.s],kind:'r',i})});
   acts.forEach((a,i)=>{if(a.s>=2)return;let sc=1;const why=['action plan'];if(a.d<TODAY){sc+=3;why.push('deadline passed')}
     out.push({k:'A|'+i,sc,why,what:`Action ${i+1}: ${a.a}`,p:null,own:asg['A|'+i]||a.o,since:null,due:a.d,dueTxt:'deadline',st:a.s,stTxt:AS[a.s],kind:'a',i})});
   out.forEach(x=>x.pr=x.sc>=5?1:x.sc>=3?2:3);
   return out.sort((a,b)=>a.pr-b.pr||b.sc-a.sc||(a.since||a.due)-(b.since||b.due))}
 let oF='',lastOI=[];
-const getS=k=>{const[t,i]=k.split('|');return t==='S'?(ost[k]?JSON.parse(JSON.stringify(ost[k])):null):t==='T'?tools[+i].s:acts[+i].s};
-const setS=(k,v)=>{const[t,i]=k.split('|');if(t==='S'){if(v)ost[k]=v;else delete ost[k]}else if(t==='T')tools[+i].s=v;else acts[+i].s=v};
-const labS=(k,v)=>{const t=k[0];return t==='S'?(!v?'Open':v.done?'Resolved':'Taken on'):t==='T'?ST[v]:AS[v]};
+const getS=k=>{const[t,i]=k.split('|');return t==='S'?(ost[k]?JSON.parse(JSON.stringify(ost[k])):null):t==='T'?tools[+i].s:t==='R'?reqs[+i].s:acts[+i].s};
+const setS=(k,v)=>{const[t,i]=k.split('|');if(t==='S'){if(v)ost[k]=v;else delete ost[k]}else if(t==='T')tools[+i].s=v;else if(t==='R')reqs[+i].s=v;else acts[+i].s=v};
+const labS=(k,v)=>{const t=k[0];return t==='S'?(!v?'Open':v.done?'Resolved':'Taken on'):t==='T'?ST[v]:t==='R'?RS[v]:AS[v]};
 const sameS=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const getV=(k,f)=>f==='own'?(asg[k]||null):getS(k);
 const setV=(k,f,v)=>{if(f==='own'){if(v)asg[k]=v;else delete asg[k]}else setS(k,v)};
@@ -383,13 +447,13 @@ function renderHist(){$('histRows').innerHTML=hist.map((h,j)=>{const at=new Date
   return `<tr${h.u?' class="undone"':''}><td class="mono" data-label="When"><span>${fmtD(at)} ${fmtT(at)}<span class="why">${ago(at)}</span></span></td><td class="main" data-label="">${h.what}</td><td data-label="Change"><span>${h.f==='own'?'Reassigned: ':''}${h.fr} → <b>${h.to}</b></span></td><td data-label="Team">${h.own}</td><td data-label="">${h.u?`<span class="chip n">undone at ${fmtT(new Date(h.u))}</span>`:canUndo(j)?`<button class="small" data-undo="${j}">Undo</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="5" class="hint">Nothing yet. When an item is taken on, moved forward or resolved, it shows up here.</td></tr>'}
 const ago=x=>{const h=Math.round((TODAY-x)/36e5);return h<1?'under 1 h ago':h<48?`${h} h ago`:`${Math.round(h/24)} d ago`};
 const pieceTxt=p=>p?`${p.of}${p.r0?' <span class="chip bad">R0</span>':''}${p.wa?' <span class="chip warn">WA</span>':''}${p.due<0?` <span class="chip bad">${-p.due} d late</span>`:''}`:'—';
-function renderOpen(OI){lastOI=OI;renderHist();if(!document.activeElement||!document.activeElement.closest('#ownRows'))renderOwn();renderTo();
+function renderOpen(OI){lastOI=OI;renderHist();qPick();renderReqs();renderChks();if(!document.activeElement||!document.activeElement.closest('#fiche'))renderFiche();if(!document.activeElement||!document.activeElement.closest('#ownRows'))renderOwn();renderTo();
   const owners=[...new Set(OI.map(x=>x.own))];if(oF&&!owners.includes(oF))oF='';
   $('oFilt').innerHTML=[['','All teams'],...owners.map(o=>[o,o])].map(([v,l])=>`<button data-f="${v}" aria-pressed="${v===oF}">${l} <span class="hint">${v?OI.filter(x=>x.own===v).length:OI.length}</span></button>`).join('');
   const L=OI.filter(x=>!oF||x.own===oF);
   $('openRows').innerHTML=L.map(x=>{const late=x.due<TODAY;
-    const btn=x.kind==='s'?(x.st?`<button class="small" data-ok="${x.k}">Mark resolved</button>`:`<button class="small" data-take="${x.k}">Take it on</button>`):`<button class="small" data-adv="${x.k}">→ ${x.kind==='t'?ST[tools[x.i].s+1]:AS[acts[x.i].s+1]}</button>`;
-    return `<tr><td data-label="Priority"><span class="pr p${x.pr}">P${x.pr}</span></td><td class="main" data-label="">${x.what}<span class="why">${x.why.join(' · ')}</span></td><td data-label="Part at stake">${pieceTxt(x.p)}</td><td data-label="Assigned to">${x.own}</td><td class="mono" data-label="Since"><span>${x.since?`${fmtD(x.since)} ${fmtT(x.since)}<span class="why">${ago(x.since)}</span>`:'—'}</span></td><td data-label="Answer expected"><span><span class="chip ${late?'bad':'n'}">${late?'Overdue · ':''}${fmtD(x.due)} ${fmtT(x.due)}</span><span class="why">${x.dueTxt}</span></span></td><td data-label="Status">${x.kind==='s'?`<span class="chip ${x.st?'warn':'bad'}">${x.st?'Taken on':'Open'}</span>`:`<span class="chip ${x.st?'warn':'bad'}">${x.stTxt}</span>`} ${btn}<select class="re" data-re="${x.k}" aria-label="Reassign this item"><option value="">Reassign…</option>${TEAMS.filter(t=>t!==x.own).map(t=>`<option>${t}</option>`).join('')}</select></td></tr>`}).join('')||'<tr><td colspan="7" class="hint">No open item.</td></tr>';
+    const btn=x.kind==='s'?(x.st?`<button class="small" data-ok="${x.k}">Mark resolved</button>`:`<button class="small" data-take="${x.k}">Take it on</button>`):`<button class="small" data-adv="${x.k}">→ ${x.kind==='t'?ST[tools[x.i].s+1]:x.kind==='r'?RS[reqs[x.i].s+1]:AS[acts[x.i].s+1]}</button>`;
+    return `<tr><td data-label="Priority"><span class="pr p${x.pr}">P${x.pr}</span></td><td class="main" data-label="">${x.what}${x.x?`<span class="why" style="color:var(--ink)">${x.x}</span>`:''}<span class="why">${x.why.join(' · ')}</span></td><td data-label="Part at stake">${pieceTxt(x.p)}</td><td data-label="Assigned to">${x.own}</td><td class="mono" data-label="Since"><span>${x.since?`${fmtD(x.since)} ${fmtT(x.since)}<span class="why">${ago(x.since)}</span>`:'—'}</span></td><td data-label="Answer expected"><span><span class="chip ${late?'bad':'n'}">${late?'Overdue · ':''}${fmtD(x.due)} ${fmtT(x.due)}</span><span class="why">${x.dueTxt}</span></span></td><td data-label="Status">${x.kind==='s'?`<span class="chip ${x.st?'warn':'bad'}">${x.st?'Taken on':'Open'}</span>`:`<span class="chip ${x.st?'warn':'bad'}">${x.stTxt}</span>`} ${btn}<select class="re" data-re="${x.k}" aria-label="Reassign this item"><option value="">Reassign…</option>${TEAMS.filter(t=>t!==x.own).map(t=>`<option>${t}</option>`).join('')}</select></td></tr>`}).join('')||'<tr><td colspan="7" class="hint">No open item.</td></tr>';
 }
 function render(){
   persist();
@@ -461,14 +525,14 @@ $('oFilt').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;o
 $('openRows').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.take||b.dataset.ok||b.dataset.adv;if(!k)return;
   const it=lastOI.find(x=>x.k===k),prev=getS(k);
   if(b.dataset.take)ost[k]={st:1};else if(b.dataset.ok)ost[k]={done:new Date().toISOString()};
-  else{const[t,i]=k.split('|');if(t==='T')tools[+i].s++;else acts[+i].s=Math.min(2,acts[+i].s+1)}
-  const next=getS(k),gone=(next&&next.done)||(k[0]==='T'&&next>=3)||(k[0]==='A'&&next>=2);
+  else{const[t,i]=k.split('|');if(t==='T')tools[+i].s++;else if(t==='R')reqs[+i].s=Math.min(2,reqs[+i].s+1);else acts[+i].s=Math.min(2,acts[+i].s+1)}
+  const next=getS(k),gone=(next&&next.done)||(k[0]==='T'&&next>=3)||(k[0]==='A'&&next>=2)||(k[0]==='R'&&next>=2);
   hist.unshift({at:new Date().toISOString(),k,what:it?it.what:k,own:it?it.own:'',fr:labS(k,prev),to:labS(k,next),prev,next});hist=hist.slice(0,50);render();
   $('oMsg').innerHTML=`“${it?it.what:k}”: ${labS(k,next)}.${gone?' It leaves the list and stays in the history below.':''}<button class="small" data-undo="0">Undo</button>`};
 $('openRows').onchange=e=>{const x=e.target.closest('select[data-re]');if(!x||!x.value)return;const k=x.dataset.re,it=lastOI.find(y=>y.k===k),prev=asg[k]||null,from=it?it.own:'';
   asg[k]=x.value;hist.unshift({at:new Date().toISOString(),k,f:'own',what:it?it.what:k,own:x.value,fr:from,to:x.value,prev,next:x.value});hist=hist.slice(0,50);render();
   $('oMsg').innerHTML=`“${it?it.what:k}” reassigned to ${x.value}.<button class="small" data-undo="0">Undo</button>`};
-function renderOwn(){$('ownRows').innerHTML=[...CODES.map(c=>[c.k,c.l]),['none','Stop with no reason'],['tool','Tool request']].map(([k,l])=>`<tr><td class="main" data-label="">${l}</td><td data-label="Team notified"><select class="ownsel" data-ot="${k}">${TEAMS.map(t=>`<option${own[k].t===t?' selected':''}>${t}</option>`).join('')}</select></td><td data-label="Person (optional)"><input type="text" data-op="${k}" value="${own[k].p.replace(/"/g,'&quot;')}" placeholder="e.g. quality manager" maxlength="40"></td></tr>`).join('')}
+function renderOwn(){$('ownRows').innerHTML=[...CODES.map(c=>[c.k,c.l]),['none','Stop with no reason'],['tool','Tool request'],...RQ.filter(x=>x.k!=='outil').map(x=>['q_'+x.k,'Request: '+x.l])].map(([k,l])=>`<tr><td class="main" data-label="">${l}</td><td data-label="Team notified"><select class="ownsel" data-ot="${k}">${TEAMS.map(t=>`<option${own[k].t===t?' selected':''}>${t}</option>`).join('')}</select></td><td data-label="Person (optional)"><input type="text" data-op="${k}" value="${own[k].p.replace(/"/g,'&quot;')}" placeholder="e.g. quality manager" maxlength="40"></td></tr>`).join('')}
 function renderTo(){document.querySelectorAll('[data-to]').forEach(x=>x.textContent='→ '+ownOf(x.dataset.to))}
 $('ownRows').onchange=e=>{const t=e.target;if(t.dataset.ot){own[t.dataset.ot].t=t.value}else if(t.dataset.op!=null){own[t.dataset.op].p=t.value.trim().slice(0,40)}else return;render()};
 $('oMsg').onclick=e=>{const b=e.target.closest('button[data-undo]');if(b)undo(+b.dataset.undo)};
@@ -481,7 +545,45 @@ $('toolRows').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)retur
 $('actRows').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=acts[+b.dataset.a];a.s=(a.s+1)%3;render()};
 ['r1','r2','r3','r4'].forEach(id=>$(id).addEventListener('input',render));
 // routing
-const VIEWS=['vue','arret','ouverts','outils','actions','remontees','regles'];
+const VIEWS=['vue','arret','demande','fiche','ouverts','outils','actions','remontees','regles'];
+// ---- operator requests
+let qK=null,qM=-1,qB=1;
+const escT=t=>String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+function qPick(){$('pickQ').innerHTML=RQ.map(x=>`<button data-q="${x.k}" aria-pressed="${x.k===qK}">${x.l}<span class="to">→ ${x.k==='outil'?ownOf('tool'):ownOf('q_'+x.k)}</span></button>`).join('');
+  $('pickQM').innerHTML=[[-1,'None / whole shop'],...MACH.map((m,i)=>[i,m])].map(([i,l])=>`<button data-qm="${i}" aria-pressed="${i===qM}">${l}</button>`).join('');
+  $('pickB').innerHTML=BLK.map(([l,h],i)=>`<button data-b="${i}" aria-pressed="${i===qB}">${l}<small>${h}</small></button>`).join('');
+  const p=qM>=0?planned(qM):null;$('qOf').textContent=p?`Current OF on this machine: ${p.of}${p.p?` · ${p.p} ${p.n}`:''}`:''}
+$('pickQ').onclick=e=>{const b=e.target.closest('button');if(!b)return;qK=b.dataset.q;qPick()};
+$('pickQM').onclick=e=>{const b=e.target.closest('button');if(!b)return;qM=+b.dataset.qm;qPick()};
+$('pickB').onclick=e=>{const b=e.target.closest('button');if(!b)return;qB=+b.dataset.b;qPick()};
+$('qSave').onclick=()=>{const x=$('qTxt').value.trim().slice(0,300);
+  if(!qK){$('qToast').textContent='Pick a type of request.';return}
+  if(!x){$('qToast').textContent='Add a few words so the right person understands the request.';$('qTxt').focus();return}
+  if(qK==='outil'){tools.push({n:x,m:qM>=0?qM:0,t:'Réparation',u:qB===0?'Haute':'Normale',d:new Date(),s:0});$('qToast').textContent=`Tool request sent to: ${ownOf('tool')}. Tracked in Tool requests and Open items.`}
+  else{const p=qM>=0?planned(qM):null;reqs.push({k:qK,m:qM,b:qB,x,d:new Date(),s:0,of:p?p.of:''});$('qToast').textContent=`Request sent to: ${ownOf('q_'+qK)}. ${BLK[qB][1].replace('answer','Answer')}. Visible in Open items.`}
+  $('qTxt').value='';qK=null;render()};
+function renderReqs(){const L=reqs.map((r,i)=>[r,i]).sort((a,b)=>b[0].d-a[0].d).slice(0,8);
+  $('reqRows').innerHTML=L.map(([r,i])=>`<tr><td class="mono">${fmtD(r.d)}</td><td>${QL(r.k)}${r.m>=0?` · ${MACH[r.m]}`:''}<span class="why">${escT(r.x)}</span></td><td>${asg['R|'+i]||ownOf('q_'+r.k)}</td><td><span class="chip ${r.s>=2?'ok':r.s?'warn':'bad'}">${RS[r.s]}</span></td></tr>`).join('')||'<tr><td colspan="4" class="hint">No requests.</td></tr>'}
+// ---- OF control sheet
+let fM=0;
+function renderFiche(){$('pickFM').innerHTML=MACH.map((m,i)=>`<button data-fm="${i}" aria-pressed="${i===fM}">${m}</button>`).join('');
+  const p=planned(fM);const pts=p&&p.p?MPTS[p.p]:null;
+  if(!p){$('fiche').innerHTML='<p class="hint">No OF planned on this machine.</p>';return}
+  const head=`<p><b>${p.of}</b>${p.p?` · ${p.p} ${p.n}`:''} · phase ${p.ph}</p>`;
+  if(!pts){const ask=reqs.find(r=>r.k==='mes'&&r.m===fM&&r.s<2);
+    $('fiche').innerHTML=head+`<p class="hint">No measuring points in this OF's file.</p>`+(ask?`<p>Request already sent on ${fmtD(ask.d)} to ${ownOf('q_mes')} (${RS[ask.s].toLowerCase()}), tracked in <a href="#ouverts">Open items</a>.</p>`:`<button class="primary" id="fAsk">Ask for the measuring points to be added</button>`);return}
+  $('fiche').innerHTML=head+`<label style="max-width:160px">Part no.<input type="number" id="fN" min="1" value="1"></label><div class="tablebox" style="margin-top:10px"><table class="ckl"><thead><tr><th>Checked</th><th>Point to check</th><th>Tolerance</th><th>Value</th></tr></thead><tbody>${pts.map(([c,t],j)=>`<tr><td><input type="checkbox" data-fc="${j}" aria-label="Checked: ${c}"></td><td>${c}</td><td class="mono">${t}</td><td><input type="text" data-fv="${j}" aria-label="Measured value: ${c}"></td></tr>`).join('')}</tbody></table></div>
+  <div class="savebar"><button class="primary big" id="fSave">Save the check</button><button id="fMiss">A point is missing or wrong</button></div>`}
+$('pickFM').onclick=e=>{const b=e.target.closest('button');if(!b)return;fM=+b.dataset.fm;$('fToast').textContent='';renderFiche()};
+$('fiche').onchange=e=>{const c=e.target.closest('input[data-fc]');if(c)c.closest('tr').classList.toggle('ok',c.checked)};
+$('fiche').onclick=e=>{const p=planned(fM);
+  if(e.target.id==='fAsk'){reqs.push({k:'mes',m:fM,b:1,x:`Add to the file of OF ${p.of}${p.p?` (${p.p} ${p.n})`:''} the measuring points to check, with tick boxes for new operators`,d:new Date(),s:0,of:p.of});render();$('fToast').textContent=`Request sent to: ${ownOf('q_mes')}. Visible in Open items.`}
+  else if(e.target.id==='fMiss'){qK='mes';qM=fM;qB=1;$('qTxt').value=`${p.of} : `;qPick();location.hash='#demande'}
+  else if(e.target.id==='fSave'){const pts=MPTS[p.p],c=[...document.querySelectorAll('#fiche input[data-fc]')],ok=c.filter(x=>x.checked).length,n=Math.max(1,+$('fN').value||1);
+    chks.unshift({at:new Date(),m:fM,of:p.of,n,ok,tot:pts.length,v:[...document.querySelectorAll('#fiche input[data-fv]')].map(x=>x.value.slice(0,20))});chks=chks.slice(0,30);
+    $('fToast').textContent=ok===pts.length?`Check saved: part no. ${n}, ${ok}/${pts.length} points checked.`:`Saved with ${pts.length-ok} point${pts.length-ok>1?'s':''} not ticked: the team leader will see it.`;
+    $('fN').value=n+1;c.forEach(x=>{x.checked=false;x.closest('tr').classList.remove('ok')});document.querySelectorAll('#fiche input[data-fv]').forEach(x=>x.value='');persist();renderChks()}};
+function renderChks(){$('chkRows').innerHTML=chks.slice(0,8).map(c=>`<tr><td class="mono">${fmtD(c.at)} ${fmtT(c.at)}</td><td>${c.of}</td><td class="num">${c.n}</td><td><span class="chip ${c.ok===c.tot?'ok':'warn'}">${c.ok}/${c.tot}</span></td></tr>`).join('')||'<tr><td colspan="4" class="hint">No checks saved.</td></tr>'}
 function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue';
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));

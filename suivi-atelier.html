@@ -97,6 +97,7 @@ select.small{padding:4px 6px;font-size:13px;max-width:100%}
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.filters button{padding:5px 10px;font-size:13px;border-radius:999px}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .pr{display:inline-block;font-weight:700;font-size:13px;padding:3px 8px;border-radius:4px}.pr.p1{background:var(--bad-bg);color:var(--bad)}.pr.p2{background:var(--warn-bg);color:var(--warn)}.pr.p3{background:var(--soft);color:var(--muted)}
 .why{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.ckl td{vertical-align:middle}.ckl input[type=checkbox]{width:26px;height:26px}.ckl input[type=text]{width:100%;max-width:110px;min-width:56px}.ckl th,.ckl td{padding-left:8px;padding-right:8px}.ckl tr.ok td{background:var(--ok-bg)}
 .pick.p3{grid-template-columns:repeat(3,minmax(0,1fr))}.pick button small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
 .pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .times{display:flex;flex-wrap:wrap;gap:12px}
@@ -151,6 +152,8 @@ select.re{font-size:13px;padding:4px 6px;margin-top:6px;max-width:100%}
     <nav aria-label="Vues">
       <a href="#vue">Vue d'ensemble</a>
       <a href="#arret">Saisir un arrêt</a>
+      <a href="#demande">Faire une demande</a>
+      <a href="#fiche">Fiche de contrôle</a>
       <a href="#outils">Demandes d'outils</a>
       <a href="#actions">Actions</a>
       <a href="#ouverts">Points ouverts <span class="count" id="nOpen"></span></a>
@@ -224,6 +227,47 @@ select.re{font-size:13px;padding:4px 6px;margin-top:6px;max-width:100%}
   <div class="tablebox"><table class="cards"><thead><tr><th>Quand</th><th>Point</th><th>Changement</th><th>Équipe</th><th></th></tr></thead><tbody id="histRows"></tbody></table></div>
 </section>
 
+<section id="v-demande" hidden>
+  <h2>Faire une demande</h2>
+  <div class="feeds"><b>Une demande notée ici ne se perd pas.</b> Elle part tout de suite à l'équipe qui peut agir, avec un délai de réponse, et vous suivez où elle en est dans <a href="#ouverts">Points ouverts</a>. Si la machine est arrêtée, la réponse est attendue sous 2 h.</div>
+  <div class="entry">
+    <div class="card">
+      <p class="step">1. Type de demande <span class="stepn">· l'équipe prévenue est indiquée sous chaque type</span></p>
+      <div class="pick" id="pickQ"></div>
+      <p class="step" style="margin-top:16px">2. Machine</p>
+      <div class="pick" id="pickQM"></div>
+      <p class="hint" id="qOf" style="margin-top:8px"></p>
+      <p class="step" style="margin-top:16px">3. Est-ce que ça bloque ?</p>
+      <div class="pick p3" id="pickB"></div>
+      <label for="qTxt" style="margin-top:12px">En quelques mots<textarea id="qTxt" maxlength="300" placeholder="Ex. : ajouter au dossier de l'OF la cote de l'alésage, les nouveaux ne la contrôlent pas"></textarea></label>
+      <div class="savebar"><button class="primary big" id="qSave">Envoyer la demande</button></div>
+      <div class="toast" id="qToast" role="status"></div>
+    </div>
+    <div class="card">
+      <h3>Demandes récentes</h3>
+      <p class="hint">Les plus anciennes restent visibles tant qu'elles ne sont pas résolues : une demande oubliée depuis des mois remonte en priorité.</p>
+      <div class="tablebox" style="border:0"><table><thead><tr><th>Quand</th><th>Demande</th><th>Envoyée à</th><th>Statut</th></tr></thead><tbody id="reqRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-fiche" hidden>
+  <h2>Fiche de contrôle de l'OF</h2>
+  <div class="feeds"><b>Les points de mesure du dossier de l'OF, avec une case à cocher.</b> Les nouveaux opérateurs savent exactement quoi contrôler, rien n'est oublié, et le chef d'équipe voit ce qui a été vérifié. Un point manque ? Une demande part aux méthodes en un clic.</div>
+  <div class="entry">
+    <div class="card">
+      <p class="step">Machine</p>
+      <div class="pick" id="pickFM"></div>
+      <div id="fiche" style="margin-top:14px"></div>
+      <div class="toast" id="fToast" role="status"></div>
+    </div>
+    <div class="card">
+      <h3>Derniers contrôles</h3>
+      <div class="tablebox" style="border:0"><table><thead><tr><th>Quand</th><th>OF</th><th>Pièce n°</th><th>Points cochés</th></tr></thead><tbody id="chkRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
 <section id="v-outils" hidden>
   <h2>Demandes d'outils</h2>
   <p class="lead">Chaque demande de réparation ou d'achat a un statut et une date. Celles qui restent sans réponse remontent automatiquement.</p>
@@ -279,14 +323,21 @@ const CODES=[
  {k:'reg',l:'Réglage / changement'},{k:'ctl',l:'Attente contrôle'},{k:'ope',l:"Pas d'opérateur"},
  {k:'nc',l:'Pièce non conforme (amont)'},{k:'pan',l:'Panne'},{k:'mat',l:'Attente matière / outil'},{k:'aut',l:'Autre'}];
 // OF planned for each machine, filled in by planning with the next-day plan (sample)
-const PLAN=[{of:'OF-2401',ph:'20',q:3,r0:true,due:-3},{of:'OF-2404',ph:'30',q:2,wa:true,due:-5},{of:'OF-2411',ph:'20',q:5,r0:true,due:0},{of:'OF-2408',ph:'10',q:15,due:-2},{of:'OF-2413',ph:'40',q:25,wa:true,due:2}];
+const PLAN=[{of:'OF-2401',p:'P-114',n:'Carter arrière',ph:'20',q:3,r0:true,due:-3},{of:'OF-2404',p:'P-160',n:'Boîtier',ph:'30',q:2,wa:true,due:-5},{of:'OF-2411',p:'P-185',n:'Raccord coudé',ph:'20',q:5,r0:true,due:0},{of:'OF-2408',p:'P-133',n:'Couvercle',ph:'10',q:15,due:-2},{of:'OF-2413',p:'P-190',n:'Entretoise',ph:'40',q:25,wa:true,due:2}];
 // Plan published from planning-atelier.html (same site, same browser), if any
 let PUBP=null;try{PUBP=JSON.parse(localStorage.getItem('izutech-planning-j1')||'null')}catch(e){}
 const CL=k=>k?CODES.find(c=>c.k===k).l:'Sans motif';
 // who each reason goes to (same teams as the action plan)
 const OWN={reg:'Méthodes',ctl:'Qualité',ope:"Chef d'équipe",nc:'Qualité',pan:'Maintenance',mat:'Approvisionnement',aut:"Chef d'équipe",none:"Chef d'équipe"};
 const TOOLOWN='Achats / maintenance';
-const OWNDEF=()=>Object.fromEntries([...Object.entries(OWN),['tool',TOOLOWN]].map(([k,t])=>[k,{t,p:''}]));
+// operator requests (from the action plan: measuring points in the OF file, fixture fit, previous-phase defects, subcontracted parts, programs, 3D checks, know-how, training, workstation, safety)
+const RQ=[{k:'mes',l:"Points de mesure à ajouter au dossier de l'OF",o:'Méthodes'},{k:'mont',l:"Pièce qui ne se monte pas sur l'outillage",o:'Méthodes'},{k:'amont',l:'Défaut venant de la phase précédente',o:'Qualité'},{k:'st',l:'Pièce sous-traitée hors tolérance',o:'Qualité'},{k:'prog',l:'Programme à corriger ou à vérifier',o:'Méthodes'},{k:'outil',l:'Outil à réparer ou à acheter',o:'Achats / maintenance'},{k:'c3d',l:'Point de contrôle 3D à revoir',o:'Qualité'},{k:'doc',l:'Mode opératoire à écrire ou corriger',o:"Chef d'équipe"},{k:'form',l:'Formation ou passage de niveau',o:"Chef d'équipe"},{k:'amel',l:'Idée pour améliorer le poste',o:'Amélioration continue'},{k:'secu',l:'Sécurité',o:"Chef d'équipe"},{k:'raut',l:'Autre demande',o:"Chef d'équipe"}];
+const QL=k=>(RQ.find(x=>x.k===k)||{l:k}).l;
+const BLK=[['Machine arrêtée','réponse sous 2 h'],['Ça gêne, la machine tourne','réponse sous 48 h'],['Idée, pas urgent','réponse sous 7 jours']];
+const RS=['Ouvert','Pris en charge','Résolu'];
+// measuring points per part (fictitious); a part with none shows the "ask methods" button
+const MPTS={'P-114':[['Alésage Ø 32 H7','32,000 – 32,025'],["Entraxe des 2 alésages",'85 ± 0,02'],["Planéité de la face d'appui",'0,02'],['Taraudages M8 (×4)','tampon entre / n\'entre pas']],'P-185':[['Ø extérieur 25 h6','24,987 – 25,000'],['Angle du coude','90° ± 0,1°'],['État de surface de la portée','Ra 0,8']],'P-133':[['Épaisseur','6 ± 0,05'],['Ø de centrage 60 g6','59,971 – 59,990'],['Position des 6 perçages','Ø 0,1']],'P-190':[['Longueur','40 ± 0,02'],['Parallélisme des faces','0,01']]};
+const OWNDEF=()=>Object.fromEntries([...Object.entries(OWN),['tool',TOOLOWN],...RQ.filter(x=>x.k!=='outil').map(x=>['q_'+x.k,x.o])].map(([k,t])=>[k,{t,p:''}]));
 const TEAMS=['Méthodes','Qualité','Maintenance','Approvisionnement',"Chef d'équipe",'Achats / maintenance','Production','Planification','Amélioration continue','Direction du site'];
 let own=OWNDEF(),asg={}; // editable reason → team (+ optional person) mapping; per-item reassignments
 const ownOf=c=>{const o=own[c]||own.none;return o.t+(o.p?` (${o.p.replace(/[<>&"]/g,'')})`:'')};
@@ -305,6 +356,12 @@ let tools=[
  {n:'Palpeur – stylet cassé',m:0,t:'Réparation',u:'Haute',d:d(11,3),s:1},
  {n:'Mandrin – mors usés',m:1,t:'Achat',u:'Normale',d:d(11,8),s:0},
  {n:'Clé dynamométrique 5–25 N·m',m:2,t:'Achat',u:'Basse',d:d(10,20),s:3}];
+let reqs=[
+ {k:'mes',m:1,b:1,x:"Ajouter au dossier de l'OF de la pièce P-160 Boîtier les points de mesure à contrôler, avec des cases à cocher pour les nouveaux opérateurs",d:d(5,10,9,0),s:0},
+ {k:'mont',m:0,b:0,x:"La pièce ne se met pas en place sur le montage. Déjà vu plusieurs fois",d:d(11,9,6,40),s:0},
+ {k:'st',m:1,b:1,x:'Pièce sous-traitée : les 2 trous ne sont pas centrés',d:d(11,8,14,0),s:1},
+ {k:'amel',m:0,b:2,x:"Le voyant d'arrêt ne se voit pas depuis l'allée",d:d(11,4,15,0),s:0}];
+let chks=[];
 const AS=['À faire','En cours','Fait'];
 let acts=[
  {a:"Noter un motif pour chaque arrêt avec 7 codes simples",o:'Amélioration continue',d:d(11,4),s:1},
@@ -316,16 +373,16 @@ let acts=[
  {a:"Point quotidien de 5 min aux machines, avec suivi des demandes d'outils",o:"Chefs d'équipe",d:d(11,7),s:2}];
 acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(2027,0,29)});
 const sh=x=>new Date(x.getTime()+OFF);
-stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));
+stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));reqs.forEach(x=>x.d=sh(x.d));
 // Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
 const KEY='izutech-suivi-atelier-v3';
 let hist=[]; // status changes made in Points ouverts, newest first
 let ost={}; // open-item status by key: {st:1 taken, done:time resolved}
-const SAMPLE=JSON.stringify({stops,tools,acts,ost});
-function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));return o}
-try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{};hist=o.hist||[];own=Object.assign(OWNDEF(),o.own||{});asg=o.asg||{}}}catch(e){}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost,hist,own,asg}))}catch(e){}}
-function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;ost={};hist=[];own=OWNDEF();asg={};render()}
+const SAMPLE=JSON.stringify({stops,tools,acts,ost,reqs,chks});
+function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));(o.reqs||[]).forEach(x=>x.d=new Date(x.d));(o.chks||[]).forEach(x=>x.at=new Date(x.at));return o}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{};hist=o.hist||[];own=Object.assign(OWNDEF(),o.own||{});asg=o.asg||{};if(o.reqs)reqs=o.reqs;chks=o.chks||[]}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost,hist,own,asg,reqs,chks}))}catch(e){}}
+function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;reqs=o.reqs;chks=o.chks;ost={};hist=[];own=OWNDEF();asg={};render()}
 
 const $=id=>document.getElementById(id);
 const fmtD=x=>x.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
@@ -366,14 +423,21 @@ function openItems(){const week=new Date(TODAY);week.setDate(week.getDate()-7);c
   tools.forEach((o,i)=>{if(o.s>=3)return;const due=new Date(o.d.getTime()+48*36e5);const p=planned(o.m);let sc=0;const why=[];
     if(o.u==='Haute'){sc+=2;why.push('urgence haute')}if(p&&p.r0){sc+=1;why.push(`R0 sur la machine (${p.of})`)}if(due<TODAY){sc+=1;why.push('délai dépassé')}
     out.push({k:'T|'+i,sc,why,what:`Outil : ${o.n} (${MACH[o.m]})`,p,m:o.m,own:asg['T|'+i]||ownOf('tool'),since:o.d,due,dueTxt:'48 h',st:o.s>=1?1:0,stTxt:ST[o.s],kind:'t',i})});
+  reqs.forEach((r,i)=>{if(r.s>=2)return;const m=r.m>=0?r.m:null,p=m!=null?planned(m):null;let sc=0;const why=[];
+    if(r.b===0){sc+=2;why.push('machine arrêtée')}
+    if(p&&p.r0){sc+=1;why.push(`R0 sur la machine (${p.of})`)}else if(p&&(p.wa||p.due<0)){sc+=1;why.push(`${p.wa?'WA':'OF en retard'} sur la machine (${p.of})`)}
+    const same=reqs.filter(y=>y.k===r.k&&y.m===r.m&&y.s<2).length;if(same>=2){sc+=1;why.push(`${same} demandes du même type`)}
+    if(TODAY-r.d>30*864e5){sc+=3;why.push('ouverte depuis plus de 30 jours')}
+    const due=new Date(r.d.getTime()+(r.b===0?2:r.b===1?48:168)*36e5);if(due<TODAY){sc+=1;why.push('délai dépassé')}
+    out.push({k:'R|'+i,sc,why,what:`Demande : ${QL(r.k)}${m!=null?` (${MACH[m]})`:''}`,x:escT(r.x),p,m,own:asg['R|'+i]||ownOf('q_'+r.k),since:r.d,due,dueTxt:r.b===0?'2 h (machine arrêtée)':r.b===1?'48 h':'7 jours (idée)',st:r.s>=1?1:0,stTxt:RS[r.s],kind:'r',i})});
   acts.forEach((a,i)=>{if(a.s>=2)return;let sc=1;const why=["plan d'action"];if(a.d<TODAY){sc+=3;why.push('échéance dépassée')}
     out.push({k:'A|'+i,sc,why,what:`Action ${i+1} : ${a.a}`,p:null,own:asg['A|'+i]||a.o,since:null,due:a.d,dueTxt:'échéance',st:a.s,stTxt:AS[a.s],kind:'a',i})});
   out.forEach(x=>x.pr=x.sc>=5?1:x.sc>=3?2:3);
   return out.sort((a,b)=>a.pr-b.pr||b.sc-a.sc||(a.since||a.due)-(b.since||b.due))}
 let oF='',lastOI=[];
-const getS=k=>{const[t,i]=k.split('|');return t==='S'?(ost[k]?JSON.parse(JSON.stringify(ost[k])):null):t==='T'?tools[+i].s:acts[+i].s};
-const setS=(k,v)=>{const[t,i]=k.split('|');if(t==='S'){if(v)ost[k]=v;else delete ost[k]}else if(t==='T')tools[+i].s=v;else acts[+i].s=v};
-const labS=(k,v)=>{const t=k[0];return t==='S'?(!v?'Ouvert':v.done?'Résolu':'Pris en charge'):t==='T'?ST[v]:AS[v]};
+const getS=k=>{const[t,i]=k.split('|');return t==='S'?(ost[k]?JSON.parse(JSON.stringify(ost[k])):null):t==='T'?tools[+i].s:t==='R'?reqs[+i].s:acts[+i].s};
+const setS=(k,v)=>{const[t,i]=k.split('|');if(t==='S'){if(v)ost[k]=v;else delete ost[k]}else if(t==='T')tools[+i].s=v;else if(t==='R')reqs[+i].s=v;else acts[+i].s=v};
+const labS=(k,v)=>{const t=k[0];return t==='S'?(!v?'Ouvert':v.done?'Résolu':'Pris en charge'):t==='T'?ST[v]:t==='R'?RS[v]:AS[v]};
 const sameS=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const getV=(k,f)=>f==='own'?(asg[k]||null):getS(k);
 const setV=(k,f,v)=>{if(f==='own'){if(v)asg[k]=v;else delete asg[k]}else setS(k,v)};
@@ -383,13 +447,13 @@ function renderHist(){$('histRows').innerHTML=hist.map((h,j)=>{const at=new Date
   return `<tr${h.u?' class="undone"':''}><td class="mono" data-label="Quand"><span>${fmtD(at)} ${fmtT(at)}<span class="why">${ago(at)}</span></span></td><td class="main" data-label="">${h.what}</td><td data-label="Changement"><span>${h.f==='own'?'Réassigné : ':''}${h.fr} → <b>${h.to}</b></span></td><td data-label="Équipe">${h.own}</td><td data-label="">${h.u?`<span class="chip n">annulé à ${fmtT(new Date(h.u))}</span>`:canUndo(j)?`<button class="small" data-undo="${j}">Annuler</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="5" class="hint">Rien encore. Quand un point est pris en charge, avancé ou résolu, il apparaît ici.</td></tr>'}
 const ago=x=>{const h=Math.round((TODAY-x)/36e5);return h<1?'moins d\'1 h':h<48?`il y a ${h} h`:`il y a ${Math.round(h/24)} j`};
 const pieceTxt=p=>p?`${p.of}${p.r0?' <span class="chip bad">R0</span>':''}${p.wa?' <span class="chip warn">WA</span>':''}${p.due<0?` <span class="chip bad">retard ${-p.due} j</span>`:''}`:'—';
-function renderOpen(OI){lastOI=OI;renderHist();if(!document.activeElement||!document.activeElement.closest('#ownRows'))renderOwn();renderTo();
+function renderOpen(OI){lastOI=OI;renderHist();qPick();renderReqs();renderChks();if(!document.activeElement||!document.activeElement.closest('#fiche'))renderFiche();if(!document.activeElement||!document.activeElement.closest('#ownRows'))renderOwn();renderTo();
   const owners=[...new Set(OI.map(x=>x.own))];if(oF&&!owners.includes(oF))oF='';
   $('oFilt').innerHTML=[['','Toutes les équipes'],...owners.map(o=>[o,o])].map(([v,l])=>`<button data-f="${v}" aria-pressed="${v===oF}">${l} <span class="hint">${v?OI.filter(x=>x.own===v).length:OI.length}</span></button>`).join('');
   const L=OI.filter(x=>!oF||x.own===oF);
   $('openRows').innerHTML=L.map(x=>{const late=x.due<TODAY;
-    const btn=x.kind==='s'?(x.st?`<button class="small" data-ok="${x.k}">Marquer résolu</button>`:`<button class="small" data-take="${x.k}">Prendre en charge</button>`):`<button class="small" data-adv="${x.k}">→ ${x.kind==='t'?ST[tools[x.i].s+1]:AS[acts[x.i].s+1]}</button>`;
-    return `<tr><td data-label="Priorité"><span class="pr p${x.pr}">P${x.pr}</span></td><td class="main" data-label="">${x.what}<span class="why">${x.why.join(' · ')}</span></td><td data-label="Pièce en jeu">${pieceTxt(x.p)}</td><td data-label="Attribué à">${x.own}</td><td class="mono" data-label="Depuis"><span>${x.since?`${fmtD(x.since)} ${fmtT(x.since)}<span class="why">${ago(x.since)}</span>`:'—'}</span></td><td data-label="Réponse attendue"><span><span class="chip ${late?'bad':'n'}">${late?'Dépassé · ':''}${fmtD(x.due)} ${fmtT(x.due)}</span><span class="why">${x.dueTxt}</span></span></td><td data-label="Statut">${x.kind==='s'?`<span class="chip ${x.st?'warn':'bad'}">${x.st?'Pris en charge':'Ouvert'}</span>`:`<span class="chip ${x.st?'warn':'bad'}">${x.stTxt}</span>`} ${btn}<select class="re" data-re="${x.k}" aria-label="Réassigner ce point"><option value="">Réassigner…</option>${TEAMS.filter(t=>t!==x.own).map(t=>`<option>${t}</option>`).join('')}</select></td></tr>`}).join('')||'<tr><td colspan="7" class="hint">Aucun point ouvert.</td></tr>';
+    const btn=x.kind==='s'?(x.st?`<button class="small" data-ok="${x.k}">Marquer résolu</button>`:`<button class="small" data-take="${x.k}">Prendre en charge</button>`):`<button class="small" data-adv="${x.k}">→ ${x.kind==='t'?ST[tools[x.i].s+1]:x.kind==='r'?RS[reqs[x.i].s+1]:AS[acts[x.i].s+1]}</button>`;
+    return `<tr><td data-label="Priorité"><span class="pr p${x.pr}">P${x.pr}</span></td><td class="main" data-label="">${x.what}${x.x?`<span class="why" style="color:var(--ink)">${x.x}</span>`:''}<span class="why">${x.why.join(' · ')}</span></td><td data-label="Pièce en jeu">${pieceTxt(x.p)}</td><td data-label="Attribué à">${x.own}</td><td class="mono" data-label="Depuis"><span>${x.since?`${fmtD(x.since)} ${fmtT(x.since)}<span class="why">${ago(x.since)}</span>`:'—'}</span></td><td data-label="Réponse attendue"><span><span class="chip ${late?'bad':'n'}">${late?'Dépassé · ':''}${fmtD(x.due)} ${fmtT(x.due)}</span><span class="why">${x.dueTxt}</span></span></td><td data-label="Statut">${x.kind==='s'?`<span class="chip ${x.st?'warn':'bad'}">${x.st?'Pris en charge':'Ouvert'}</span>`:`<span class="chip ${x.st?'warn':'bad'}">${x.stTxt}</span>`} ${btn}<select class="re" data-re="${x.k}" aria-label="Réassigner ce point"><option value="">Réassigner…</option>${TEAMS.filter(t=>t!==x.own).map(t=>`<option>${t}</option>`).join('')}</select></td></tr>`}).join('')||'<tr><td colspan="7" class="hint">Aucun point ouvert.</td></tr>';
 }
 function render(){
   persist();
@@ -461,14 +525,14 @@ $('oFilt').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;o
 $('openRows').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.take||b.dataset.ok||b.dataset.adv;if(!k)return;
   const it=lastOI.find(x=>x.k===k),prev=getS(k);
   if(b.dataset.take)ost[k]={st:1};else if(b.dataset.ok)ost[k]={done:new Date().toISOString()};
-  else{const[t,i]=k.split('|');if(t==='T')tools[+i].s++;else acts[+i].s=Math.min(2,acts[+i].s+1)}
-  const next=getS(k),gone=(next&&next.done)||(k[0]==='T'&&next>=3)||(k[0]==='A'&&next>=2);
+  else{const[t,i]=k.split('|');if(t==='T')tools[+i].s++;else if(t==='R')reqs[+i].s=Math.min(2,reqs[+i].s+1);else acts[+i].s=Math.min(2,acts[+i].s+1)}
+  const next=getS(k),gone=(next&&next.done)||(k[0]==='T'&&next>=3)||(k[0]==='A'&&next>=2)||(k[0]==='R'&&next>=2);
   hist.unshift({at:new Date().toISOString(),k,what:it?it.what:k,own:it?it.own:'',fr:labS(k,prev),to:labS(k,next),prev,next});hist=hist.slice(0,50);render();
   $('oMsg').innerHTML=`« ${it?it.what:k} » : ${labS(k,next)}.${gone?' Il sort de la liste et reste dans l\'historique ci-dessous.':''}<button class="small" data-undo="0">Annuler</button>`};
 $('openRows').onchange=e=>{const x=e.target.closest('select[data-re]');if(!x||!x.value)return;const k=x.dataset.re,it=lastOI.find(y=>y.k===k),prev=asg[k]||null,from=it?it.own:'';
   asg[k]=x.value;hist.unshift({at:new Date().toISOString(),k,f:'own',what:it?it.what:k,own:x.value,fr:from,to:x.value,prev,next:x.value});hist=hist.slice(0,50);render();
   $('oMsg').innerHTML=`« ${it?it.what:k} » réassigné à ${x.value}.<button class="small" data-undo="0">Annuler</button>`};
-function renderOwn(){$('ownRows').innerHTML=[...CODES.map(c=>[c.k,c.l]),['none','Arrêt sans motif'],['tool',"Demande d'outil"]].map(([k,l])=>`<tr><td class="main" data-label="">${l}</td><td data-label="Équipe prévenue"><select class="ownsel" data-ot="${k}">${TEAMS.map(t=>`<option${own[k].t===t?' selected':''}>${t}</option>`).join('')}</select></td><td data-label="Personne (facultatif)"><input type="text" data-op="${k}" value="${own[k].p.replace(/"/g,'&quot;')}" placeholder="ex. responsable qualité" maxlength="40"></td></tr>`).join('')}
+function renderOwn(){$('ownRows').innerHTML=[...CODES.map(c=>[c.k,c.l]),['none','Arrêt sans motif'],['tool',"Demande d'outil"],...RQ.filter(x=>x.k!=='outil').map(x=>['q_'+x.k,'Demande : '+x.l])].map(([k,l])=>`<tr><td class="main" data-label="">${l}</td><td data-label="Équipe prévenue"><select class="ownsel" data-ot="${k}">${TEAMS.map(t=>`<option${own[k].t===t?' selected':''}>${t}</option>`).join('')}</select></td><td data-label="Personne (facultatif)"><input type="text" data-op="${k}" value="${own[k].p.replace(/"/g,'&quot;')}" placeholder="ex. responsable qualité" maxlength="40"></td></tr>`).join('')}
 function renderTo(){document.querySelectorAll('[data-to]').forEach(x=>x.textContent='→ '+ownOf(x.dataset.to))}
 $('ownRows').onchange=e=>{const t=e.target;if(t.dataset.ot){own[t.dataset.ot].t=t.value}else if(t.dataset.op!=null){own[t.dataset.op].p=t.value.trim().slice(0,40)}else return;render()};
 $('oMsg').onclick=e=>{const b=e.target.closest('button[data-undo]');if(b)undo(+b.dataset.undo)};
@@ -481,7 +545,45 @@ $('toolRows').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)retur
 $('actRows').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=acts[+b.dataset.a];a.s=(a.s+1)%3;render()};
 ['r1','r2','r3','r4'].forEach(id=>$(id).addEventListener('input',render));
 // routing
-const VIEWS=['vue','arret','ouverts','outils','actions','remontees','regles'];
+const VIEWS=['vue','arret','demande','fiche','ouverts','outils','actions','remontees','regles'];
+// ---- operator requests
+let qK=null,qM=-1,qB=1;
+const escT=t=>String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+function qPick(){$('pickQ').innerHTML=RQ.map(x=>`<button data-q="${x.k}" aria-pressed="${x.k===qK}">${x.l}<span class="to">→ ${x.k==='outil'?ownOf('tool'):ownOf('q_'+x.k)}</span></button>`).join('');
+  $('pickQM').innerHTML=[[-1,'Aucune / atelier'],...MACH.map((m,i)=>[i,m])].map(([i,l])=>`<button data-qm="${i}" aria-pressed="${i===qM}">${l}</button>`).join('');
+  $('pickB').innerHTML=BLK.map(([l,h],i)=>`<button data-b="${i}" aria-pressed="${i===qB}">${l}<small>${h}</small></button>`).join('');
+  const p=qM>=0?planned(qM):null;$('qOf').textContent=p?`OF en cours sur cette machine : ${p.of}${p.p?` · ${p.p} ${p.n}`:''}`:''}
+$('pickQ').onclick=e=>{const b=e.target.closest('button');if(!b)return;qK=b.dataset.q;qPick()};
+$('pickQM').onclick=e=>{const b=e.target.closest('button');if(!b)return;qM=+b.dataset.qm;qPick()};
+$('pickB').onclick=e=>{const b=e.target.closest('button');if(!b)return;qB=+b.dataset.b;qPick()};
+$('qSave').onclick=()=>{const x=$('qTxt').value.trim().slice(0,300);
+  if(!qK){$('qToast').textContent='Choisissez un type de demande.';return}
+  if(!x){$('qToast').textContent='Ajoutez quelques mots pour que la bonne personne comprenne la demande.';$('qTxt').focus();return}
+  if(qK==='outil'){tools.push({n:x,m:qM>=0?qM:0,t:'Réparation',u:qB===0?'Haute':'Normale',d:new Date(),s:0});$('qToast').textContent=`Demande d'outil envoyée à : ${ownOf('tool')}. Suivie dans Demandes d'outils et Points ouverts.`}
+  else{const p=qM>=0?planned(qM):null;reqs.push({k:qK,m:qM,b:qB,x,d:new Date(),s:0,of:p?p.of:''});$('qToast').textContent=`Demande envoyée à : ${ownOf('q_'+qK)}. Réponse attendue ${BLK[qB][1].replace('réponse ','')}. Visible dans Points ouverts.`}
+  $('qTxt').value='';qK=null;render()};
+function renderReqs(){const L=reqs.map((r,i)=>[r,i]).sort((a,b)=>b[0].d-a[0].d).slice(0,8);
+  $('reqRows').innerHTML=L.map(([r,i])=>`<tr><td class="mono">${fmtD(r.d)}</td><td>${QL(r.k)}${r.m>=0?` · ${MACH[r.m]}`:''}<span class="why">${escT(r.x)}</span></td><td>${asg['R|'+i]||ownOf('q_'+r.k)}</td><td><span class="chip ${r.s>=2?'ok':r.s?'warn':'bad'}">${RS[r.s]}</span></td></tr>`).join('')||'<tr><td colspan="4" class="hint">Aucune demande.</td></tr>'}
+// ---- OF control sheet
+let fM=0;
+function renderFiche(){$('pickFM').innerHTML=MACH.map((m,i)=>`<button data-fm="${i}" aria-pressed="${i===fM}">${m}</button>`).join('');
+  const p=planned(fM);const pts=p&&p.p?MPTS[p.p]:null;
+  if(!p){$('fiche').innerHTML='<p class="hint">Aucun OF prévu sur cette machine.</p>';return}
+  const head=`<p><b>${p.of}</b>${p.p?` · ${p.p} ${p.n}`:''} · phase ${p.ph}</p>`;
+  if(!pts){const ask=reqs.find(r=>r.k==='mes'&&r.m===fM&&r.s<2);
+    $('fiche').innerHTML=head+`<p class="hint">Aucun point de mesure dans le dossier de cet OF.</p>`+(ask?`<p>Demande déjà envoyée le ${fmtD(ask.d)} à ${ownOf('q_mes')} (${RS[ask.s].toLowerCase()}), suivie dans <a href="#ouverts">Points ouverts</a>.</p>`:`<button class="primary" id="fAsk">Demander l'ajout des points de mesure</button>`);return}
+  $('fiche').innerHTML=head+`<label style="max-width:160px">Pièce n°<input type="number" id="fN" min="1" value="1"></label><div class="tablebox" style="margin-top:10px"><table class="ckl"><thead><tr><th>Vérifié</th><th>Point à contrôler</th><th>Tolérance</th><th>Valeur</th></tr></thead><tbody>${pts.map(([c,t],j)=>`<tr><td><input type="checkbox" data-fc="${j}" aria-label="Vérifié : ${c}"></td><td>${c}</td><td class="mono">${t}</td><td><input type="text" data-fv="${j}" aria-label="Valeur mesurée : ${c}"></td></tr>`).join('')}</tbody></table></div>
+  <div class="savebar"><button class="primary big" id="fSave">Enregistrer le contrôle</button><button id="fMiss">Un point manque ou est faux</button></div>`}
+$('pickFM').onclick=e=>{const b=e.target.closest('button');if(!b)return;fM=+b.dataset.fm;$('fToast').textContent='';renderFiche()};
+$('fiche').onchange=e=>{const c=e.target.closest('input[data-fc]');if(c)c.closest('tr').classList.toggle('ok',c.checked)};
+$('fiche').onclick=e=>{const p=planned(fM);
+  if(e.target.id==='fAsk'){reqs.push({k:'mes',m:fM,b:1,x:`Ajouter au dossier de l'OF ${p.of}${p.p?` (${p.p} ${p.n})`:''} les points de mesure à contrôler, avec des cases à cocher pour les nouveaux opérateurs`,d:new Date(),s:0,of:p.of});render();$('fToast').textContent=`Demande envoyée à : ${ownOf('q_mes')}. Visible dans Points ouverts.`}
+  else if(e.target.id==='fMiss'){qK='mes';qM=fM;qB=1;$('qTxt').value=`${p.of} : `;qPick();location.hash='#demande'}
+  else if(e.target.id==='fSave'){const pts=MPTS[p.p],c=[...document.querySelectorAll('#fiche input[data-fc]')],ok=c.filter(x=>x.checked).length,n=Math.max(1,+$('fN').value||1);
+    chks.unshift({at:new Date(),m:fM,of:p.of,n,ok,tot:pts.length,v:[...document.querySelectorAll('#fiche input[data-fv]')].map(x=>x.value.slice(0,20))});chks=chks.slice(0,30);
+    $('fToast').textContent=ok===pts.length?`Contrôle enregistré : pièce n° ${n}, ${ok}/${pts.length} points vérifiés.`:`Enregistré avec ${pts.length-ok} point${pts.length-ok>1?'s':''} non coché${pts.length-ok>1?'s':''} : le chef d'équipe le verra.`;
+    $('fN').value=n+1;c.forEach(x=>{x.checked=false;x.closest('tr').classList.remove('ok')});document.querySelectorAll('#fiche input[data-fv]').forEach(x=>x.value='');persist();renderChks()}};
+function renderChks(){$('chkRows').innerHTML=chks.slice(0,8).map(c=>`<tr><td class="mono">${fmtD(c.at)} ${fmtT(c.at)}</td><td>${c.of}</td><td class="num">${c.n}</td><td><span class="chip ${c.ok===c.tot?'ok':'warn'}">${c.ok}/${c.tot}</span></td></tr>`).join('')||'<tr><td colspan="4" class="hint">Aucun contrôle enregistré.</td></tr>'}
 function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue';
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));

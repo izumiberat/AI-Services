@@ -395,6 +395,20 @@ T = [
 ("'Aucun retard à annoncer.'", "'No delay to announce.'", "'連絡する遅れはありません。'"),
 ("'Texte prêt ci-dessous : sélectionné, à copier.'", "'Text ready below, selected for copying.'", "'下にテキストを用意し、選択しました。コピーしてください。'"),
 ("'Copié : à coller dans le mail au client ou au service client.'", "'Copied: paste it into the email to the customer or customer service.'", "'コピーしました。顧客や顧客対応へのメールに貼り付けてください。'"),
+("<h3>Le plan d'hier a-t-il été tenu ?</h3>", "<h3>Was yesterday's plan kept?</h3>", '<h3>昨日の計画は守られたか</h3>'),
+("Le plan diffusé hier comparé à ce qui a été fait, déclaré en fin d'équipe. Chaque écart reprend son motif depuis les arrêts saisis à l'atelier : on sait si le planning est suivi et, sinon, pourquoi. Ce qui manque reste dans la file et repasse dans le plan.", "Yesterday's published plan compared with what was made, as declared at the end of each shift. Each gap takes its reason from the stops logged on the shop floor: you know whether the plan is followed and, if not, why. What is missing stays in the queue and goes back into the plan.", '昨日配布した計画と、勤務の終わりに申告された実績の比較。差の理由は現場で記録された停止から自動で入ります。計画が守られているか、守られていなければ理由が分かります。不足分は待ち行列に残り、次の計画に入ります。'),
+('<th>OF</th><th>Prévu</th><th>Fait</th><th>Écart</th><th>Motif</th>', '<th>OF</th><th>Planned</th><th>Made</th><th>Gap</th><th>Reason</th>', '<th>OF</th><th>計画</th><th>実績</th><th>差</th><th>理由</th>'),
+('`Plan tenu à ${pc} % · ${full}/${Y.length} OF complets`', '`Plan kept at ${pc}% · ${full}/${Y.length} OFs complete`', '`計画達成率 ${pc}% · 完了OF ${full}/${Y.length}`'),
+("${k==='none'?'Arrêt sans motif':CODEL[k]}", "${k==='none'?'Stop with no reason':CODEL[k]}", "${k==='none'?'理由なしの停止':CODEL[k]}"),
+('<span class="why">repris des arrêts saisis</span>', '<span class="why">from the stops logged</span>', '<span class="why">記録された停止から</span>'),
+('<span class="why">noté par le chef d\'équipe</span>', '<span class="why">noted by the team leader</span>', '<span class="why">班長の記録</span>'),
+('\'<span class="chip warn">Aucun arrêt saisi</span><span class="why">motif à demander au chef d\\\'équipe</span>\'', '\'<span class="chip warn">No stop logged</span><span class="why">ask the team leader for the reason</span>\'', '\'<span class="chip warn">停止の記録なし</span><span class="why">理由を班長に確認</span>\''),
+('data-label="Prévu"', 'data-label="Planned"', 'data-label="計画"'),
+('data-label="Fait"', 'data-label="Made"', 'data-label="実績"'),
+('data-label="Motif"', 'data-label="Reason"', 'data-label="理由"'),
+('aria-label="Pièces faites : ${o.of}"', 'aria-label="Pieces made: ${o.of}"', 'aria-label="実績数：${o.of}"'),
+("gap<0?gap+' pièce'+(gap<-1?'s':''):'tenu'", "gap<0?gap+' piece'+(gap<-1?'s':''):'kept'", "gap<0?gap+'個':'達成'"),
+("mm=m=>m>=60?`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,'0')}`:`${Math.round(m)} min`;", "mm=m=>m>=60?`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,'0')}`:`${Math.round(m)} min`;", "mm=m=>m>=60?`${Math.floor(m/60)}時間${String(Math.round(m%60)).padStart(2,'0')}分`:`${Math.round(m)}分`;"),
 ]
 LANG = {'en': 1, 'ja': 2}
 def build(lang):

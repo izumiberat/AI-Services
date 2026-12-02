@@ -339,6 +339,16 @@ T = [
 ("'non','oui','oui','oui']", "'no','yes','yes','yes']", "'no','yes','yes','yes']"),
 ("?' <span class=\"chip warn\">J+2</span>':''", "?' <span class=\"chip warn\">D+2</span>':''", "?' <span class=\"chip warn\">翌々日</span>':''"),
 ("modele-planning.csv", "planning-template.csv", "planning-template.csv"),
+("Points ouverts qui touchent le plan", "Open items that affect the plan", "計画に影響する未解決事項"),
+("`Point ouvert P1 : ${x.what}`", "`P1 open item: ${x.what}`", "`P1の未解決事項：${x.what}`"),
+("'Vérifier avec cette équipe avant de diffuser : la machine a des OF prévus demain.'", "'Check with this team before sharing the plan: the machine has orders planned tomorrow.'", "'計画を配信する前にこのチームに確認してください。この機械には明日のOFが予定されています。'"),
+("`<p class=\"hint\">Aucun point ouvert reçu dans ce navigateur. <a href=\"suivi-atelier.html#ouverts\">Ouvrir les points ouverts</a> du suivi d'atelier pour les voir ici.</p>`", "`<p class=\"hint\">No open items received in this browser. <a href=\"suivi-atelier.html#ouverts\">Open the open items</a> of the shop-floor tracking page to see them here.</p>`", "`<p class=\"hint\">このブラウザでは未解決事項を受け取っていません。現場フォローの<a href=\"suivi-atelier.html#ouverts\">未解決事項</a>を開くと、ここに表示されます。</p>`"),
+("réponse ${x.late?'<b>dépassée</b>':'attendue le '+fmtD(new Date(x.due))+' '+", "response ${x.late?'<b>overdue</b>':'due '+fmtD(new Date(x.due))+' '+", "回答${x.late?'<b>期限切れ</b>':'期限 '+fmtD(new Date(x.due))+' '+"),
+("'<p class=\"hint\">Aucun point ouvert sur les machines.</p>'", "'<p class=\"hint\">No open items on the machines.</p>'", "'<p class=\"hint\">機械に関する未解決事項はありません。</p>'"),
+("`${L.length-8} autres sur les machines. `", "`${L.length-8} more on the machines. `", "`機械に関するその他${L.length-8}件。`"),
+("`${nO} action${nO>1?'s':''} du plan d'action en plus. `", "`plus ${nO} action-plan item${nO>1?'s':''}. `", "`ほかにアクションプラン${nO}件。`"),
+("Repris des <a href=\"suivi-atelier.html#ouverts\">points ouverts</a> du suivi d'atelier, avec la même priorité et la même équipe.", "Taken from the <a href=\"suivi-atelier.html#ouverts\">open items</a> of the shop-floor tracking page, with the same priority and team.", "現場フォローの<a href=\"suivi-atelier.html#ouverts\">未解決事項</a>から、同じ優先度と担当で表示しています。"),
+("${no.length} point${no.length>1?'s':''} ouvert${no.length>1?'s':''}", "${no.length} open item${no.length>1?'s':''}", "未解決${no.length}件"),
 ]
 LANG = {'en': 1, 'ja': 2}
 def build(lang):

@@ -161,7 +161,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 .ptin{width:70px;font-family:var(--mono);text-align:right;padding:4px 6px}
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:10px;overflow-x:auto;padding-bottom:4px}
 .col{background:var(--soft);border-radius:8px;padding:8px;min-height:90px;border:2px dashed transparent}
-.col h4{margin:0 0 6px;font-size:13px}.col h4 small{display:block;font-weight:400;color:var(--muted)}
+.col h4{margin:0 0 6px;font-size:13px}.opn{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;background:var(--warn-bg);color:var(--warn);text-decoration:none;white-space:nowrap}.opn.p1{background:var(--bad-bg);color:var(--bad)}.col h4 small{display:block;font-weight:400;color:var(--muted)}
 .col.okdrop{border-color:var(--accent)}.col.nodrop{opacity:.45}
 .ofc{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 8px;margin-bottom:6px;font-size:13px;cursor:grab}
 .ofc.dragging{opacity:.4}.ofc.later{border-color:var(--warn)}.ofc.man{border-left:3px solid var(--accent)}
@@ -254,6 +254,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   </div>
   <div class="grid two">
     <div class="card"><h3>Arrêts saisis à l'atelier (7 jours)</h3><div id="stops"></div></div>
+    <div class="card"><h3>Points ouverts qui touchent le plan</h3><div id="opens"></div></div>
   </div>
   <h3 class="dethd">Détail par machine</h3>
   <div id="detail"></div>
@@ -447,6 +448,7 @@ function plan(){let F={mv:{},boost:new Set()},P=planCore(F);const chg=[],tried=n
     if(best){F=best.F;P=best.P;chg.push({of:c.o.of,t:best.t})}}
   P.chg=chg;P.late=lateOFs(P);P.when=new Date();return P}
 
+function readOpen(){try{const raw=localStorage.getItem(KEY.replace('planning-v1','suivi-open'));return raw?JSON.parse(raw):null}catch(e){return null}}
 function readStops(){try{const raw=localStorage.getItem(STOPS);if(!raw)return null;const o=JSON.parse(raw);return o.stops.map(x=>({m:x.m,s:new Date(x.s),e:new Date(x.e),c:x.c}))}catch(e){return null}}
 const CODEL={reg:'Réglage / changement',ctl:'Attente contrôle',ope:"Pas d'opérateur",nc:'Pièce non conforme (amont)',pan:'Panne',mat:'Attente matière / outil',aut:'Autre'};
 
@@ -487,6 +489,8 @@ function render(recalc){
   SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i])A.push({lv:1,who:"Chef d'équipe",t:`${m.n} sans opérateur qualifié en équipe ${s.n.toLowerCase()}`,s:'La machine ne tourne pas sur cette équipe : voir la matrice de compétences.'})}));
   const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
   if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])A.push({lv:2,who:'Maintenance',t:`Panne déclarée sur ${MACH[x.m].n} le ${fmtD(x.s)}`,s:'Confirmer que la machine est disponible demain, sinon la marquer indisponible dans les règles.'})});
+  const OP=readOpen(),opM=i=>OP?OP.items.filter(x=>x.m===i):[];
+  if(OP)OP.items.filter(x=>x.pr===1&&x.m!=null&&MACH[x.m]&&P.lists[x.m]&&P.lists[x.m].length).forEach(x=>A.push({lv:2,who:x.own,t:`Point ouvert P1 : ${x.what}`,s:'Vérifier avec cette équipe avant de diffuser : la machine a des OF prévus demain.'}));
   A.sort((a,b)=>b.lv-a.lv);
   $('alerts').innerHTML=A.map(e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s}</div></div></div>`).join('')||'<p class="hint">Rien à traiter.</p>';
   // stops from the shop-floor entry page (same browser)
@@ -496,6 +500,11 @@ function render(recalc){
       const by={};L.forEach(x=>{const k=x.c||'none';by[k]=(by[k]||0)+(x.e-x.s)/36e5});const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
       return `<div class="bar"><span>${m.n}</span><span class="track"><span class="fill${top&&top[0]==='none'?' none':''}" style="width:${Math.min(100,100*tot/12)}%;display:block"></span></span><span class="v">${h1(tot)} h</span></div>${top?`<div class="hint" style="margin:-2px 0 6px">surtout : ${top[0]==='none'?'sans motif':CODEL[top[0]]||top[0]}</div>`:''}`}).join('')+
       `<p class="hint">Repris de la <a href="suivi-atelier.html#arret">saisie des arrêts</a>. Les attentes contrôle et les pièces non conformes aident à fixer les temps de contrôle et à prévenir la phase précédente.</p>`}
+  // open items from the shop-floor page (same browser): those tied to a machine
+  if(!OP)$('opens').innerHTML=`<p class="hint">Aucun point ouvert reçu dans ce navigateur. <a href="suivi-atelier.html#ouverts">Ouvrir les points ouverts</a> du suivi d'atelier pour les voir ici.</p>`;
+  else{const L=OP.items.filter(x=>x.m!=null&&MACH[x.m]),nO=OP.items.length-L.length;
+    $('opens').innerHTML=(L.slice(0,8).map(x=>`<div class="esc"><span class="lvl l${4-x.pr}">P${x.pr}</span><div class="t"><div>${x.what}</div><div class="s">${x.own} · réponse ${x.late?'<b>dépassée</b>':'attendue le '+fmtD(new Date(x.due))+' '+new Date(x.due).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div></div></div>`).join('')||'<p class="hint">Aucun point ouvert sur les machines.</p>')
+      +`<p class="hint">${L.length>8?`${L.length-8} autres sur les machines. `:''}${nO?`${nO} action${nO>1?'s':''} du plan d'action en plus. `:''}Repris des <a href="suivi-atelier.html#ouverts">points ouverts</a> du suivi d'atelier, avec la même priorité et la même équipe.</p>`}
   // missing information: estimated or absent values, with who should provide them
   const EST={tp:['Temps de réglage (TP) estimé','Méthodes'],tu:["Temps d'usinage par pièce (TU) estimé",'Méthodes'],c3:['Temps de contrôle 3D estimé','Qualité'],lv:['Niveau requis non confirmé','Méthodes et chef d\'équipe'],m:['Machines possibles non renseignées (toutes par défaut)','Méthodes']};
   const usedP=new Set(S.ofs.map(o=>o.p));const miss=[];
@@ -515,7 +524,8 @@ function render(recalc){
       <div class="ctl"><select data-mv="${o.of}" aria-label="Machine pour ${o.of}">${pt.m.map(j=>`<option value="${j}" ${j===i?'selected':''} ${R.off[j]?'disabled':''}>${MACH[j].n}</option>`).join('')}</select><button type="button" data-up="${o.of}" aria-label="Monter ${o.of}" ${k?'':'disabled'}>↑</button><button type="button" data-dn="${o.of}" aria-label="Descendre ${o.of}" ${k<L.length-1?'':'disabled'}>↓</button></div></div>`};
   const twin=(o,k)=>`<div class="ofc twin"><span class="rk">${k+1}</span><b>${o.of}</b> <span class="chip n">OP2</span><div class="meta">${o.p} ${PARTS[o.p].n} · même OF, pièce retournée après l'OP1</div></div>`;
   $('board').innerHTML=MACH.map((m,i)=>{const dv=+S.delay[i]||0;const L=P.lists[i];
-    const head=`<h4>${m.n}<small>${R.off[i]?'indisponible':m.t+(m.pal===2?' · 2 palettes':'')}</small><select data-dly="${i}" aria-label="Retard sur ${m.n}">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`Retard ${h===R.hs?'1 équipe':h===2*R.hs?'2 équipes':h1(h)+' h'}`:'Pas de retard'}</option>`).join('')}</select></h4>`;
+    const no=opM(i),np1=no.filter(x=>x.pr===1).length;
+    const head=`<h4>${m.n}${no.length?` <a class="opn${np1?' p1':''}" href="suivi-atelier.html#ouverts" title="${no.map(x=>'P'+x.pr+' '+x.what).join(' / ').replace(/"/g,'')}">${no.length} point${no.length>1?'s':''} ouvert${no.length>1?'s':''}</a>`:''}<small>${R.off[i]?'indisponible':m.t+(m.pal===2?' · 2 palettes':'')}</small><select data-dly="${i}" aria-label="Retard sur ${m.n}">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`Retard ${h===R.hs?'1 équipe':h===2*R.hs?'2 équipes':h1(h)+' h'}`:'Pas de retard'}</option>`).join('')}</select></h4>`;
     let body;
     if(m.pal===2){const rowOf=new Map(P.res[i].rows.map(x=>[x.o.of,x]));const ln={1:[],2:[]};let alt=1;
       L.forEach((o,k)=>{const r=rowOf.get(o.of);let p=r?r.pal:null;if(p==null){p=ln[1].length<=ln[2].length?1:2}

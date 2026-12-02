@@ -161,7 +161,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 .ptin{width:70px;font-family:var(--mono);text-align:right;padding:4px 6px}
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:10px;overflow-x:auto;padding-bottom:4px}
 .col{background:var(--soft);border-radius:8px;padding:8px;min-height:90px;border:2px dashed transparent}
-.col h4{margin:0 0 6px;font-size:13px}.col h4 small{display:block;font-weight:400;color:var(--muted)}
+.col h4{margin:0 0 6px;font-size:13px}.opn{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;background:var(--warn-bg);color:var(--warn);text-decoration:none;white-space:nowrap}.opn.p1{background:var(--bad-bg);color:var(--bad)}.col h4 small{display:block;font-weight:400;color:var(--muted)}
 .col.okdrop{border-color:var(--accent)}.col.nodrop{opacity:.45}
 .ofc{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 8px;margin-bottom:6px;font-size:13px;cursor:grab}
 .ofc.dragging{opacity:.4}.ofc.later{border-color:var(--warn)}.ofc.man{border-left:3px solid var(--accent)}
@@ -254,6 +254,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   </div>
   <div class="grid two">
     <div class="card"><h3>現場で記録された停止（7日間）</h3><div id="stops"></div></div>
+    <div class="card"><h3>計画に影響する未解決事項</h3><div id="opens"></div></div>
   </div>
   <h3 class="dethd">機械別の詳細</h3>
   <div id="detail"></div>
@@ -447,6 +448,7 @@ function plan(){let F={mv:{},boost:new Set()},P=planCore(F);const chg=[],tried=n
     if(best){F=best.F;P=best.P;chg.push({of:c.o.of,t:best.t})}}
   P.chg=chg;P.late=lateOFs(P);P.when=new Date();return P}
 
+function readOpen(){try{const raw=localStorage.getItem(KEY.replace('planning-v1','suivi-open'));return raw?JSON.parse(raw):null}catch(e){return null}}
 function readStops(){try{const raw=localStorage.getItem(STOPS);if(!raw)return null;const o=JSON.parse(raw);return o.stops.map(x=>({m:x.m,s:new Date(x.s),e:new Date(x.e),c:x.c}))}catch(e){return null}}
 const CODEL={reg:'段取り・切替',ctl:'検査待ち',ope:'作業者不在',nc:'前工程の不適合品',pan:'故障',mat:'材料・工具待ち',aut:'その他'};
 
@@ -487,6 +489,8 @@ function render(recalc){
   SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i])A.push({lv:1,who:'班長',t:`${m.n}：${s.n}に有資格の作業者がいない`,s:'このシフトは機械が動きません。スキル表を確認してください。'})}));
   const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
   if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])A.push({lv:2,who:'保全',t:`${fmtD(x.s)}に${MACH[x.m].n}で故障を記録`,s:'明日使えるか確認し、使えなければルールで使用不可にしてください。'})});
+  const OP=readOpen(),opM=i=>OP?OP.items.filter(x=>x.m===i):[];
+  if(OP)OP.items.filter(x=>x.pr===1&&x.m!=null&&MACH[x.m]&&P.lists[x.m]&&P.lists[x.m].length).forEach(x=>A.push({lv:2,who:x.own,t:`P1の未解決事項：${x.what}`,s:'計画を配信する前にこのチームに確認してください。この機械には明日のOFが予定されています。'}));
   A.sort((a,b)=>b.lv-a.lv);
   $('alerts').innerHTML=A.map(e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s}</div></div></div>`).join('')||'<p class="hint">対応事項はありません。</p>';
   // stops from the shop-floor entry page (same browser)
@@ -496,6 +500,11 @@ function render(recalc){
       const by={};L.forEach(x=>{const k=x.c||'none';by[k]=(by[k]||0)+(x.e-x.s)/36e5});const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
       return `<div class="bar"><span>${m.n}</span><span class="track"><span class="fill${top&&top[0]==='none'?' none':''}" style="width:${Math.min(100,100*tot/12)}%;display:block"></span></span><span class="v">${h1(tot)} h</span></div>${top?`<div class="hint" style="margin:-2px 0 6px">主な要因：${top[0]==='none'?'理由なし':CODEL[top[0]]||top[0]}</div>`:''}`}).join('')+
       `<p class="hint"><a href="suivi-atelier-ja.html#arret">停止記録</a>より。検査待ちや不適合品の情報は、検査時間の設定と前工程への連絡に役立ちます。</p>`}
+  // open items from the shop-floor page (same browser): those tied to a machine
+  if(!OP)$('opens').innerHTML=`<p class="hint">このブラウザでは未解決事項を受け取っていません。現場フォローの<a href="suivi-atelier-ja.html#ouverts">未解決事項</a>を開くと、ここに表示されます。</p>`;
+  else{const L=OP.items.filter(x=>x.m!=null&&MACH[x.m]),nO=OP.items.length-L.length;
+    $('opens').innerHTML=(L.slice(0,8).map(x=>`<div class="esc"><span class="lvl l${4-x.pr}">P${x.pr}</span><div class="t"><div>${x.what}</div><div class="s">${x.own} · 回答${x.late?'<b>期限切れ</b>':'期限 '+fmtD(new Date(x.due))+' '+new Date(x.due).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}</div></div></div>`).join('')||'<p class="hint">機械に関する未解決事項はありません。</p>')
+      +`<p class="hint">${L.length>8?`機械に関するその他${L.length-8}件。`:''}${nO?`ほかにアクションプラン${nO}件。`:''}現場フォローの<a href="suivi-atelier-ja.html#ouverts">未解決事項</a>から、同じ優先度と担当で表示しています。</p>`}
   // missing information: estimated or absent values, with who should provide them
   const EST={tp:['段取り時間（TP）が推定値','生産技術'],tu:['1個あたり加工時間（TU）が推定値','生産技術'],c3:['三次元測定時間が推定値','品質'],lv:['必要レベルが未確認','生産技術・班長'],m:['加工可能な機械が未入力（全機械を仮定）','生産技術']};
   const usedP=new Set(S.ofs.map(o=>o.p));const miss=[];
@@ -515,7 +524,8 @@ function render(recalc){
       <div class="ctl"><select data-mv="${o.of}" aria-label="${o.of}の機械">${pt.m.map(j=>`<option value="${j}" ${j===i?'selected':''} ${R.off[j]?'disabled':''}>${MACH[j].n}</option>`).join('')}</select><button type="button" data-up="${o.of}" aria-label="${o.of}を上へ" ${k?'':'disabled'}>↑</button><button type="button" data-dn="${o.of}" aria-label="${o.of}を下へ" ${k<L.length-1?'':'disabled'}>↓</button></div></div>`};
   const twin=(o,k)=>`<div class="ofc twin"><span class="rk">${k+1}</span><b>${o.of}</b> <span class="chip n">OP2</span><div class="meta">${o.p} ${PARTS[o.p].n} · 同じOF、OP1の後に反転</div></div>`;
   $('board').innerHTML=MACH.map((m,i)=>{const dv=+S.delay[i]||0;const L=P.lists[i];
-    const head=`<h4>${m.n}<small>${R.off[i]?'使用不可':m.t+(m.pal===2?' · 2パレット':'')}</small><select data-dly="${i}" aria-label="${m.n}の遅れ">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`遅れ ${h===R.hs?'1シフト':h===2*R.hs?'2シフト':h1(h)+' h'}`:'遅れなし'}</option>`).join('')}</select></h4>`;
+    const no=opM(i),np1=no.filter(x=>x.pr===1).length;
+    const head=`<h4>${m.n}${no.length?` <a class="opn${np1?' p1':''}" href="suivi-atelier-ja.html#ouverts" title="${no.map(x=>'P'+x.pr+' '+x.what).join(' / ').replace(/"/g,'')}">未解決${no.length}件</a>`:''}<small>${R.off[i]?'使用不可':m.t+(m.pal===2?' · 2パレット':'')}</small><select data-dly="${i}" aria-label="${m.n}の遅れ">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`遅れ ${h===R.hs?'1シフト':h===2*R.hs?'2シフト':h1(h)+' h'}`:'遅れなし'}</option>`).join('')}</select></h4>`;
     let body;
     if(m.pal===2){const rowOf=new Map(P.res[i].rows.map(x=>[x.o.of,x]));const ln={1:[],2:[]};let alt=1;
       L.forEach((o,k)=>{const r=rowOf.get(o.of);let p=r?r.pal:null;if(p==null){p=ln[1].length<=ln[2].length?1:2}

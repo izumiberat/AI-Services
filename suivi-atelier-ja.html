@@ -158,6 +158,7 @@ select.re{font-size:13px;padding:4px 6px;margin-top:6px;max-width:100%}
       <a href="#fiche">検査シート</a>
       <a href="#serie">段取り替え</a>
       <a href="#oee">毎日のOEE</a>
+      <a href="#consignes">勤務の終わり <span class="count" id="nHnd"></span></a>
       <a href="#outils">工具依頼</a>
       <a href="#actions">アクション</a>
       <a href="#ouverts">未解決事項 <span class="count" id="nOpen"></span></a>
@@ -334,6 +335,31 @@ select.re{font-size:13px;padding:4px 6px;margin-top:6px;max-width:100%}
   </div>
 </section>
 
+<section id="v-consignes" hidden>
+  <h2>勤務の終わり：変化点と伝達事項</h2>
+  <div class="feeds"><b>勤務中に何が変わったか、次の勤務帯が知っておくべきこと。</b>変化点（工具、プログラム、ロット、作業者、寸法補正）を品質確認の結果と一緒に記録。次の勤務帯が読んだことを確認します。記入にかかった時間も記録し、計画に反映します。</div>
+  <div class="entry">
+    <div class="card">
+      <p class="step">1. 機械</p>
+      <div class="pick" id="pickHM"></div>
+      <p class="step" style="margin-top:16px">2. 勤務中の変化点</p>
+      <div class="pick" id="pickHC"></div>
+      <p class="step" style="margin-top:16px">3. 変化点後の品質確認</p>
+      <div class="pick p3" id="pickHQ"></div>
+      <label for="hTxt" style="margin-top:16px"><span>4. 次の勤務帯への伝達事項</span><textarea id="hTxt" maxlength="300" placeholder="例：14時に工具T12を交換、次の3個は32 H7の寸法を確認"></textarea></label>
+      <label for="hMin" style="margin-top:12px;max-width:220px">記入時間（分）<input type="number" id="hMin" min="0" max="60" value="5"></label>
+      <div class="savebar"><button class="primary big" id="hSave">次の勤務帯へ伝達</button></div>
+      <div class="toast" id="hToast" role="status"></div>
+    </div>
+    <div class="card">
+      <h3>未確認の伝達事項</h3>
+      <div id="hOpen"></div>
+      <h3 style="margin-top:16px">確認済み</h3>
+      <div id="hRead"></div>
+    </div>
+  </div>
+</section>
+
 <section id="v-outils" hidden>
   <h2>工具依頼</h2>
   <p class="lead">修理・購入の依頼にはそれぞれ状態と日付があります。回答のない依頼は自動でエスカレーションされます。</p>
@@ -434,6 +460,11 @@ let chg=[
  {at:d(11,8,15,40),m:0,of:'OF-2401',s:d(11,8,14,30),e:d(11,8,15,5),fs:d(11,8,15,5),fv:d(11,8,15,40),ok:7,tot:7},
  {at:d(11,7,23,50),m:1,of:'OF-2404',s:d(11,7,22,0),e:d(11,7,23,10),fs:d(11,7,23,10),fv:d(11,7,23,50),ok:5,tot:7,miss:[2,4]},
  {at:d(11,9,9,30),m:1,of:'OF-2404',s:d(11,9,8,10),e:d(11,9,9,0),fs:d(11,9,9,0),fv:d(11,9,9,30),ok:7,tot:7}];
+// shift handovers: change points, quality result, notes to the next shift (fictitious)
+const HCH=['工具','プログラム','ロット・材料','作業者','寸法補正','その他'];const HQ=['確認OK','要注意','不適合'];
+let hnd=[
+ {at:d(11,9,4,50),m:1,ch:[0,4],q:1,x:'勤務の途中で工具T57を交換、寸法85 ± 0.02が上限ぎりぎり：次の2個を確認',min:6,rd:null},
+ {at:d(11,8,20,55),m:0,ch:[1],q:0,x:'パレット2のプログラムを修正（プローブのアプローチ短縮）、1個で確認済み',min:4,rd:d(11,8,21,10)}];
 // daily production declared per machine (fictitious): opening hours, standard hours produced, good and reworked pieces
 let decl=[[0,2,23,9.5,6,0],[1,2,23,8.9,5,0],[0,3,23,8.8,5,1],[1,3,23,9.6,6,0],[0,4,23,10.2,7,0],[1,4,23,7.8,4,1],[0,7,23,9.1,6,0],[1,7,23,9.9,6,0],[0,8,23,8.6,5,0],[1,8,23,9.2,6,1]].map(([m,day,o,hs,g,b])=>({m,d:d(11,day,12),o,hs,g,b}));
 const AS=['未着手','進行中','完了'];
@@ -447,16 +478,16 @@ let acts=[
  {a:'機械の前で毎日5分の打合せ（工具依頼のフォローを含む）',o:'班長',d:d(11,7),s:2}];
 acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(2027,0,29)});
 const sh=x=>new Date(x.getTime()+OFF);
-stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});chg.forEach(x=>['at','s','e','fs','fv'].forEach(k=>x[k]=sh(x[k])));decl.forEach(x=>x.d=sh(x.d));tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));reqs.forEach(x=>x.d=sh(x.d));
+stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});chg.forEach(x=>['at','s','e','fs','fv'].forEach(k=>x[k]=sh(x[k])));hnd.forEach(x=>{x.at=sh(x.at);if(x.rd)x.rd=sh(x.rd)});decl.forEach(x=>x.d=sh(x.d));tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));reqs.forEach(x=>x.d=sh(x.d));
 // Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
 const KEY='izutech-suivi-atelier-v3-ja';
 let hist=[]; // status changes made in Points ouverts, newest first
 let ost={}; // open-item status by key: {st:1 taken, done:time resolved}
-const SAMPLE=JSON.stringify({stops,tools,acts,ost,reqs,chks,chg,decl});
-function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));(o.reqs||[]).forEach(x=>x.d=new Date(x.d));(o.chks||[]).forEach(x=>x.at=new Date(x.at));(o.chg||[]).forEach(x=>['at','s','e','fs','fv'].forEach(k=>x[k]=new Date(x[k])));(o.decl||[]).forEach(x=>x.d=new Date(x.d));return o}
-try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{};hist=o.hist||[];own=Object.assign(OWNDEF(),o.own||{});asg=o.asg||{};if(o.reqs)reqs=o.reqs;chks=o.chks||[];if(o.chg)chg=o.chg;if(o.decl)decl=o.decl}}catch(e){}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost,hist,own,asg,reqs,chks,chg,decl}))}catch(e){}}
-function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;reqs=o.reqs;chks=o.chks;chg=o.chg;decl=o.decl;ost={};hist=[];own=OWNDEF();asg={};render()}
+const SAMPLE=JSON.stringify({stops,tools,acts,ost,reqs,chks,chg,decl,hnd});
+function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));(o.reqs||[]).forEach(x=>x.d=new Date(x.d));(o.chks||[]).forEach(x=>x.at=new Date(x.at));(o.chg||[]).forEach(x=>['at','s','e','fs','fv'].forEach(k=>x[k]=new Date(x[k])));(o.decl||[]).forEach(x=>x.d=new Date(x.d));(o.hnd||[]).forEach(x=>{x.at=new Date(x.at);if(x.rd)x.rd=new Date(x.rd)});return o}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{};hist=o.hist||[];own=Object.assign(OWNDEF(),o.own||{});asg=o.asg||{};if(o.reqs)reqs=o.reqs;chks=o.chks||[];if(o.chg)chg=o.chg;if(o.decl)decl=o.decl;if(o.hnd)hnd=o.hnd}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost,hist,own,asg,reqs,chks,chg,decl,hnd}))}catch(e){}}
+function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;reqs=o.reqs;chks=o.chks;chg=o.chg;decl=o.decl;hnd=o.hnd;ost={};hist=[];own=OWNDEF();asg={};render()}
 
 const $=id=>document.getElementById(id);
 const fmtD=x=>x.toLocaleDateString('ja-JP',{day:'2-digit',month:'2-digit'});
@@ -521,7 +552,7 @@ function renderHist(){$('histRows').innerHTML=hist.map((h,j)=>{const at=new Date
   return `<tr${h.u?' class="undone"':''}><td class="mono" data-label="日時"><span>${fmtD(at)} ${fmtT(at)}<span class="why">${ago(at)}</span></span></td><td class="main" data-label="">${h.what}</td><td data-label="変更"><span>${h.f==='own'?'担当変更：':''}${h.fr} → <b>${h.to}</b></span></td><td data-label="担当チーム">${h.own}</td><td data-label="">${h.u?`<span class="chip n">${fmtT(new Date(h.u))}に取り消し</span>`:canUndo(j)?`<button class="small" data-undo="${j}">元に戻す</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="5" class="hint">まだありません。項目を対応中・進行・解決にすると、ここに表示されます。</td></tr>'}
 const ago=x=>{const h=Math.round((TODAY-x)/36e5);return h<1?'1時間以内':h<48?`${h}時間前`:`${Math.round(h/24)}日前`};
 const pieceTxt=p=>p?`${p.of}${p.r0?' <span class="chip bad">R0</span>':''}${p.wa?' <span class="chip warn">WA</span>':''}${p.due<0?` <span class="chip bad">${-p.due}日遅れ</span>`:''}`:'—';
-function renderOpen(OI){lastOI=OI;renderHist();qPick();renderReqs();renderChks();renderSerie();renderOee();if(!document.activeElement||!document.activeElement.closest('#fiche'))renderFiche();if(!document.activeElement||!document.activeElement.closest('#ownRows'))renderOwn();renderTo();
+function renderOpen(OI){lastOI=OI;renderHist();qPick();renderReqs();renderChks();renderSerie();renderOee();renderHnd();if(!document.activeElement||!document.activeElement.closest('#fiche'))renderFiche();if(!document.activeElement||!document.activeElement.closest('#ownRows'))renderOwn();renderTo();
   const owners=[...new Set(OI.map(x=>x.own))];if(oF&&!owners.includes(oF))oF='';
   $('oFilt').innerHTML=[['','全チーム'],...owners.map(o=>[o,o])].map(([v,l])=>`<button data-f="${v}" aria-pressed="${v===oF}">${l} <span class="hint">${v?OI.filter(x=>x.own===v).length:OI.length}</span></button>`).join('');
   const L=OI.filter(x=>!oF||x.own===oF);
@@ -619,7 +650,7 @@ $('toolRows').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)retur
 $('actRows').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=acts[+b.dataset.a];a.s=(a.s+1)%3;render()};
 ['r1','r2','r3','r4'].forEach(id=>$(id).addEventListener('input',render));
 // routing
-const VIEWS=['vue','arret','demande','fiche','serie','oee','ouverts','outils','actions','remontees','regles'];
+const VIEWS=['vue','arret','demande','fiche','serie','oee','consignes','ouverts','outils','actions','remontees','regles'];
 // ---- operator requests
 let qK=null,qM=-1,qB=1;
 const escT=t=>String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
@@ -710,6 +741,25 @@ $('eSave').onclick=()=>{const day=eDayV(),o=+$('eOpen').value,hs=+$('eHs').value
   decl=decl.filter(x=>!(x.m===eM&&dKey(x.d)===dKey(day)));decl.push({m:eM,d:day,o,hs,g,b});const r=oeeOf([decl[decl.length-1]]);
   $('eHs').value='';$('eGood').value='';$('eBad').value='0';render();
   $('eToast').textContent=`記録しました：${MACH[eM]}、${fmtD(day)}、OEE ${pc(r.E)}（稼働率${pc(r.D)}、性能${pc(r.P)}、良品率${pc(r.Q)}）。`};
+// ---- end of shift: change points and handover
+let hM=0,hC=[],hQ=0;
+function renderHnd(){$('pickHM').innerHTML=MACH.map((m,i)=>`<button data-hm="${i}" aria-pressed="${i===hM}">${m}</button>`).join('');
+  $('pickHC').innerHTML=HCH.map((l,i)=>`<button data-hc="${i}" aria-pressed="${hC.includes(i)}">${l}</button>`).join('');
+  $('pickHQ').innerHTML=HQ.map((l,i)=>`<button data-hq="${i}" aria-pressed="${i===hQ}">${l}</button>`).join('');
+  const card=x=>{const i=hnd.indexOf(x);return `<div class="esc"><span class="lvl ${x.q===2?'l3':x.q===1?'l2':'l1'}">${HQ[x.q]}</span><div class="t"><div>${MACH[x.m]} · ${x.ch.length?x.ch.map(c=>HCH[c]).join('、'):'変化点なし'}</div><div class="s" style="color:var(--ink)">${escT(x.x)}</div><div class="s">${fmtD(x.at)} ${fmtT(x.at)} · 記入${x.min}分${x.rd?` · ${fmtT(x.rd)}に確認`:''}</div>${x.rd?'':`<button class="small" data-hr="${i}" style="margin-top:6px">次の勤務帯が確認</button>`}</div></div>`};
+  const U=hnd.filter(x=>!x.rd);$('nHnd').textContent=U.length;$('nHnd').hidden=!U.length;
+  $('hOpen').innerHTML=U.map(card).join('')||'<p class="hint">すべて確認済みです。</p>';
+  $('hRead').innerHTML=hnd.filter(x=>x.rd).slice(0,5).map(card).join('')||'<p class="hint">まだありません。</p>'}
+$('pickHM').onclick=e=>{const b=e.target.closest('button');if(!b)return;hM=+b.dataset.hm;renderHnd()};
+$('pickHC').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.hc;hC=hC.includes(i)?hC.filter(x=>x!==i):[...hC,i];renderHnd()};
+$('pickHQ').onclick=e=>{const b=e.target.closest('button');if(!b)return;hQ=+b.dataset.hq;renderHnd()};
+$('hSave').onclick=()=>{const x=$('hTxt').value.trim().slice(0,300);
+  if(!x&&!hC.length){$('hToast').textContent='変化点か伝達事項を1つ以上入力してください。';$('hTxt').focus();return}
+  hnd.unshift({at:new Date(),m:hM,ch:[...hC].sort(),q:hQ,x:x||'—',min:Math.max(0,+$('hMin').value||0),rd:null});hnd=hnd.slice(0,40);
+  if(hQ===2)reqs.push({k:'amont',m:hM,b:0,x:`変化点後の不適合（${hC.map(c=>HCH[c]).join('、')||'—'}）：${x||'—'}`,d:new Date(),s:0});
+  const nc=hQ===2;$('hTxt').value='';hC=[];hQ=0;render();
+  $('hToast').textContent=`次の勤務帯へ伝達しました（${MACH[hM]}）。${nc?'不適合のため、品質への依頼も送信し、未解決事項に表示されます。':''}`};
+$('hOpen').onclick=e=>{const b=e.target.closest('button[data-hr]');if(!b)return;hnd[+b.dataset.hr].rd=new Date();render()};
 function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue';
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));

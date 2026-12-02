@@ -41,6 +41,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
 .langs{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}.langs a{padding:3px 8px;color:var(--accent);text-decoration:none}.langs a[aria-current]{background:var(--accent);color:var(--accent-ink)}
 .today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
 nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+nav.more{-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent)}
 nav a{flex:none;padding:9px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
 nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -94,7 +95,7 @@ select.small{padding:4px 6px;font-size:13px;max-width:100%}
 .exact{margin-top:10px;font-size:14px}.exact summary{cursor:pointer;color:var(--accent)}.exact .times{margin-top:8px}
 .savebar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.big{flex:1 1 220px;padding:14px;font-size:17px}
 .how{margin:-6px 0 12px;font-size:14px;color:var(--muted)}.how summary{cursor:pointer;color:var(--accent);font-weight:600}.how ul{margin:6px 0 0;padding-left:18px}.how li{margin:3px 0}
-.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.filters button{padding:5px 10px;font-size:13px;border-radius:999px}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.filters button{padding:5px 10px;font-size:13px;border-radius:999px}.filters button[aria-pressed="true"] .hint{color:inherit;opacity:.85}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .pr{display:inline-block;font-weight:700;font-size:13px;padding:3px 8px;border-radius:4px}.pr.p1{background:var(--bad-bg);color:var(--bad)}.pr.p2{background:var(--warn-bg);color:var(--warn)}.pr.p3{background:var(--soft);color:var(--muted)}
 .why{display:block;font-size:12px;color:var(--muted);margin-top:3px}
 .ckl td{vertical-align:middle}.ckl input[type=checkbox]{width:26px;height:26px}.ckl input[type=text]{width:100%;max-width:110px;min-width:56px}.ckl th,.ckl td{padding-left:8px;padding-right:8px}.ckl tr.ok td{background:var(--ok-bg)}
@@ -111,6 +112,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
 .hint{font-size:13px;color:var(--muted)}
 .histh{margin-top:22px}
 tr.undone td{opacity:.6}
+#stopRows td{padding:8px 6px}#stopRows td:first-child{white-space:normal;width:5.5em}#stopRows select{max-width:150px;font-size:13px}
 .toast button{margin-left:8px}
 .toast{margin-top:10px;font-size:14px;color:var(--ok);min-height:20px}
 .form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}
@@ -119,7 +121,8 @@ tr.undone td{opacity:.6}
 .rule input{width:76px;font-family:var(--mono);text-align:right}
 .rule .who{margin-left:auto}
 .ownsel{max-width:100%}
-select.re{font-size:13px;padding:4px 6px;margin-top:6px;max-width:100%}
+select.re{font-size:13px;padding:4px 6px;max-width:100%}
+.stc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stc button{white-space:nowrap}.stc select.re{flex-basis:100%}
 .note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
 @media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
 @media (max-width:640px){
@@ -564,7 +567,7 @@ function renderOpen(OI){lastOI=OI;renderHist();qPick();renderReqs();renderChks()
   const L=OI.filter(x=>!oF||x.own===oF);
   $('openRows').innerHTML=L.map(x=>{const late=x.due<TODAY;
     const btn=x.kind==='s'?(x.st?`<button class="small" data-ok="${x.k}">解決済みにする</button>`:`<button class="small" data-take="${x.k}">対応する</button>`):`<button class="small" data-adv="${x.k}">→ ${x.kind==='t'?ST[tools[x.i].s+1]:x.kind==='r'?RS[reqs[x.i].s+1]:AS[acts[x.i].s+1]}</button>`;
-    return `<tr><td data-label="優先度"><span class="pr p${x.pr}">P${x.pr}</span></td><td class="main" data-label="">${x.what}${x.x?`<span class="why" style="color:var(--ink)">${x.x}</span>`:''}<span class="why">${x.why.join(' · ')}</span></td><td data-label="関係する部品">${pieceTxt(x.p)}</td><td data-label="担当">${x.own}</td><td class="mono" data-label="発生"><span>${x.since?`${fmtD(x.since)} ${fmtT(x.since)}<span class="why">${ago(x.since)}</span>`:'—'}</span></td><td data-label="回答期限"><span><span class="chip ${late?'bad':'n'}">${late?'超過 · ':''}${fmtD(x.due)} ${fmtT(x.due)}</span><span class="why">${x.dueTxt}</span></span></td><td data-label="状態">${x.kind==='s'?`<span class="chip ${x.st?'warn':'bad'}">${x.st?'対応中':'未対応'}</span>`:`<span class="chip ${x.st?'warn':'bad'}">${x.stTxt}</span>`} ${btn}<select class="re" data-re="${x.k}" aria-label="この項目の担当を変更"><option value="">担当を変更…</option>${TEAMS.filter(t=>t!==x.own).map(t=>`<option>${t}</option>`).join('')}</select></td></tr>`}).join('')||'<tr><td colspan="7" class="hint">未解決事項はありません。</td></tr>';
+    return `<tr><td data-label="優先度"><span class="pr p${x.pr}">P${x.pr}</span></td><td class="main" data-label="">${x.what}${x.x?`<span class="why" style="color:var(--ink)">${x.x}</span>`:''}<span class="why">${x.why.join(' · ')}</span></td><td data-label="関係する部品">${pieceTxt(x.p)}</td><td data-label="担当">${x.own}</td><td class="mono" data-label="発生"><span>${x.since?`${fmtD(x.since)} ${fmtT(x.since)}<span class="why">${ago(x.since)}</span>`:'—'}</span></td><td data-label="回答期限"><span><span class="chip ${late?'bad':'n'}">${late?'超過 · ':''}${fmtD(x.due)} ${fmtT(x.due)}</span><span class="why">${x.dueTxt}</span></span></td><td data-label="状態"><span class="stc">${x.kind==='s'?`<span class="chip ${x.st?'warn':'bad'}">${x.st?'対応中':'未対応'}</span>`:`<span class="chip ${x.st?'warn':'bad'}">${x.stTxt}</span>`} ${btn}<select class="re" data-re="${x.k}" aria-label="この項目の担当を変更"><option value="">担当を変更…</option>${TEAMS.filter(t=>t!==x.own).map(t=>`<option>${t}</option>`).join('')}</select></span></td></tr>`}).join('')||'<tr><td colspan="7" class="hint">未解決事項はありません。</td></tr>';
 }
 function render(){
   persist();
@@ -601,7 +604,7 @@ let selM=0,selC=null,selP=0; // selP: 0 = whole machine, 1 or 2 = pallet (2-pall
 const PAL2=[0,1];const PALL=[['機械全体',''],['パレット1','T1–T49'],['パレット2','T50–T99']];
 const palTxt=s=>s.pal?`·P${s.pal}`:'';
 $('pickM').innerHTML=MACH.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===0}">${m}</button>`).join('');
-$('pickC').innerHTML=CODES.map(c=>`<button data-c="${c.k}" aria-pressed="false">${c.l}<span class="to" data-to="${c.k}">→ ${ownOf(c.k)}</span></button>`).join('');
+$('pickC').innerHTML=CODES.map(c=>`<button data-c="${c.k}" aria-pressed="false">${c.l}<span class="to" data-to="${c.k}">${toTxt(c.k)}</span></button>`).join('');
 function palPick(){const on=PAL2.includes(selM);$('palBox').hidden=!on;if(!on){selP=0;return}
   $('pickP').innerHTML=PALL.map(([l,t],i)=>`<button data-p="${i}" aria-pressed="${i===selP}">${l}${t?`<small>工具 ${t}</small>`:''}</button>`).join('')}
 $('pickP').onclick=e=>{const b=e.target.closest('button');if(!b)return;selP=+b.dataset.p;[...$('pickP').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
@@ -644,7 +647,8 @@ $('openRows').onchange=e=>{const x=e.target.closest('select[data-re]');if(!x||!x
   asg[k]=x.value;hist.unshift({at:new Date().toISOString(),k,f:'own',what:it?it.what:k,own:x.value,fr:from,to:x.value,prev,next:x.value});hist=hist.slice(0,50);render();
   $('oMsg').innerHTML=`「${it?it.what:k}」の担当を${x.value}に変更しました。<button class="small" data-undo="0">元に戻す</button>`};
 function renderOwn(){$('ownRows').innerHTML=[...CODES.map(c=>[c.k,c.l]),['ncp','不適合品：前工程での原因対策'],['none','理由なしの停止'],['tool','工具依頼'],...RQ.filter(x=>x.k!=='outil').map(x=>['q_'+x.k,'依頼：'+x.l])].map(([k,l])=>`<tr><td class="main" data-label="">${l}</td><td data-label="連絡先チーム"><select class="ownsel" data-ot="${k}">${TEAMS.map(t=>`<option${own[k].t===t?' selected':''}>${t}</option>`).join('')}</select></td><td data-label="担当者（任意）"><input type="text" data-op="${k}" value="${own[k].p.replace(/"/g,'&quot;')}" placeholder="例：品質責任者" maxlength="40"></td></tr>`).join('')}
-function renderTo(){document.querySelectorAll('[data-to]').forEach(x=>x.textContent='→ '+ownOf(x.dataset.to))}
+function toTxt(k){return '→ '+ownOf(k)+(k==='nc'?' + '+ownOf('ncp')+'（前工程）':'')}
+function renderTo(){document.querySelectorAll('[data-to]').forEach(x=>x.textContent=toTxt(x.dataset.to))}
 $('ownRows').onchange=e=>{const t=e.target;if(t.dataset.ot){own[t.dataset.ot].t=t.value}else if(t.dataset.op!=null){own[t.dataset.op].p=t.value.trim().slice(0,40)}else return;render()};
 $('oMsg').onclick=e=>{const b=e.target.closest('button[data-undo]');if(b)undo(+b.dataset.undo)};
 $('histRows').onclick=e=>{const b=e.target.closest('button[data-undo]');if(b)undo(+b.dataset.undo)};
@@ -774,6 +778,10 @@ window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 setDur(30);
 $('reset').onclick=resetDemo;
 render();route();
+// tabs that do not fit fade out on the right, and the current tab is scrolled into view
+(function(){const n=document.querySelector('nav');if(!n)return;const f=()=>n.classList.toggle('more',n.scrollLeft+n.clientWidth<n.scrollWidth-4);
+  const c=()=>{const a=n.querySelector('a[aria-current="page"]');if(a)n.scrollLeft=Math.max(0,a.offsetLeft-n.offsetLeft-40);f()};
+  n.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);window.addEventListener('hashchange',()=>setTimeout(c,0));c()})();
 </script>
 
 <script src="guide-atelier.js" defer></script>

@@ -59,7 +59,7 @@
     "custom.c1.t": "Replacing an old in-house tool",
     "custom.c1.d": "Is your business running on an Access database or an Excel workbook that has become fragile? It is rebuilt as a web application on your network, with your data and screens your team recognises.",
     "custom.c2.t": "Shop-floor tracking and planning",
-    "custom.c2.d": "Machine stops logged in seconds on a tablet, open issues sent to the right team, tomorrow's plan calculated from the work orders. See the mock-ups on fictitious data: <a href=\"suivi-atelier-en.html\">shop-floor tracking</a> and <a href=\"planning-atelier-en.html\">D+1 planning</a>.",
+    "custom.c2.d": "Machine stops logged in seconds on a tablet, open issues sent to the right team, tomorrow's plan calculated from the work orders. Demo on request.",
     "custom.c3.t": "Business tools connected to what you have",
     "custom.c3.d": "Quotes, jobs, stock, orders: a tool that builds on your ERP or accounting software instead of replacing it, with AI where it really saves time.",
     "custom.foot": "Quoted after a conversation about your current tools. Interfaces available in French, English and Japanese.",

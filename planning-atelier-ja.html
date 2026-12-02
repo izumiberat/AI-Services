@@ -108,6 +108,12 @@ textarea{width:100%;min-height:60px;resize:vertical}
 .rule{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
 .rule input{width:76px;font-family:var(--mono);text-align:right}
 .rule .who{margin-left:auto}
+.npl{display:flex;flex-wrap:wrap;gap:8px 14px;width:100%}.npl label{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px}.npl input{width:64px}
+.vsteps{margin:4px 0 10px;padding-left:20px}.vsteps li{margin:2px 0}
+.hsv{font-family:var(--mono);font-size:18px}
+.flash{outline:3px solid var(--accent);outline-offset:2px;background:var(--soft)!important}
+.sugg{display:block;margin-top:6px;font-size:12px;font-weight:400;text-align:left;white-space:normal;line-height:1.3;color:var(--accent)}
+#miss .s a,#alerts .s a{white-space:nowrap}
 .note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
 @media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
 @media (max-width:640px){
@@ -223,7 +229,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 <p class="netnote"><b>オンラインデモです。</b>実際には顧客の社内ネットワーク（サーバーまたは工場のPC）に設置します。OFはERPから、停止は現場の記録から取り込み、データは社外に出ません。</p>
 
 <section id="v-plan">
-  <h2><span id="dPlan"></span>の計画（16時に配布）</h2>
+  <h2><span id="dPlan"></span>の計画（<span class="pubT">16時</span>に配布）</h2>
   <p class="lead">計画はOF・部品・スキル・ルールから自動で計算されます。計画担当者は確認し、必要なら調整して配布します。</p>
   <details class="how"><summary>計画の計算方法</summary><p>準備済みのOFのみ、下で選んだ優先順位で並べる、同一OFは連続加工、もう一方のパレットで段取り、1人で2台持つ場合は長サイクルと短サイクルを組み合わせ、有資格の作業者、三次元測定時間、直前のR0用の余裕。OF・部品・スキル・ルールを変更したら、上の「計画を再計算」ボタンで更新します。</p></details>  <div class="prio"><label for="rPri"><b>優先順位</b></label><select id="rPri">
     <option value="r0late">R0 → 遅れ日数（遅れの大きい順）→ WA → FIFO</option>
@@ -235,7 +241,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <ol class="steps">
     <li><b>OFを更新</b><span>計画用Excelを取り込むか、<a href="#of">計画対象OF</a>で準備済みの項目にチェック。</span></li>
     <li><b>確認</b><span>下の確認欄に、遅れ・ブロック・不足と連絡先、可能な場合は計算済みの解決策が表示されます。</span></li>
-    <li><b>承認して配信</b><span>解決策を適用するか「確認済み」にチェックし、16時までに「承認して計画を配信」を押します。</span></li>
+    <li><b>承認して配信</b><span>解決策を適用するか「確認済み」にチェックし、<span class="pubT">16時</span>までに「承認して計画を配信」を押します。</span></li>
   </ol>
   <div class="grid kpis" id="kpis"></div>
   <div class="card" id="fins" style="margin-top:16px">
@@ -260,14 +266,15 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   </div>
   <div class="card valid" id="valid">
     <div class="vhead"><h3>配信前の確認</h3><span id="vSum" class="vsum" aria-live="polite"></span></div>
-    <p class="hint">計画が守れなくなる要因を自動で洗い出し、可能な場合は解決策を計算して示します。「適用」で計画を再計算し、「確認済み」でその項目を確認したことを記録します。</p>
+    <ol class="hint vsteps"><li>各項目を読みます。計画が守れなくなる要因が自動で示され、担当者も表示されます。</li><li>解決策がある場合は「適用」で追加され、計画が再計算されます。ない場合はツールの外で対応します（表示された担当者に連絡、遅れは顧客に連絡）。</li><li>対応済み、またはそのまま受け入れる場合は「確認済み」にチェックします。「確認済み」は計画を変えず、確認した記録を残すだけです。</li><li>すべて確認したら「承認して計画を配信」を押します。</li></ol>
     <div id="applied"></div>
     <div id="alerts"></div>
-    <div class="pubrow"><button class="primary" id="publish" type="button">承認して計画を配信</button><span class="hint" id="pubInfo">配布した計画は、停止記録画面の予定OFに自動入力されます。</span></div>
+    <div class="pubrow"><button class="primary" id="publish" type="button">承認して計画を配信</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">配布した計画は、停止記録画面の予定OFに自動入力されます。</span></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>機械別のOF割り当て</h3>
     <p class="hint" style="margin-top:-4px">OFを加工可能な別の機械へ（不可はグレー表示）、または別のOFの上へドラッグするとその前に入ります。スマホではメニューと矢印を使います。遅れ（停止、OFの超過）は列の上で入力すると、計画が自動で組み直されます。</p>
+    <p class="hint">これは翌日（D+1）の計画です。作業者にすでに渡した本日の計画は変わりません。変更は配信まで（<span class="pubT">16時</span>、ルールで設定可能）できます。</p>
     <p class="keyline"><span class="route"><span class="done">10 ✓</span><span class="cur">20</span><span>30</span></span> 工程表：完了、計画対象、今後 · <b>OP1 → OP2</b>：同じ部品を2つのパレットで</p>
     <div id="autobar" class="autobar"></div><div id="chgs"></div>
     <div class="board" id="board"></div>
@@ -280,6 +287,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <div class="card" style="margin-top:16px">
     <h3>機械・シフト別の負荷</h3>
     <div class="legend"><span><i class="sw set"></i>段取り（機械停止）</span><span><i class="sw L"></i>加工・長サイクル</span><span><i class="sw M"></i>中サイクル</span><span><i class="sw C"></i>短サイクル</span><span><i class="sw ctl"></i>三次元測定</span><span><i class="sw r0"></i>R0用の余裕</span><span><i class="sw dly"></i>遅れ・停止</span></div>
+    <p class="hint">翌日の計画をシフトごとに表示します。斜線の遅れは、割り当ての各列の上で選んだものです。計画担当者が入力し、作業者が本日記録した停止から候補が表示されます。</p>
     <div class="tl" id="tl"></div>
   </div>
   <div class="grid two">
@@ -293,6 +301,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 <section id="v-of" hidden>
   <h2>計画対象OF</h2>
   <p class="lead">各OFには難易度（必要な作業者レベル。部品から引継ぎ、変更可）があります。OFは準備ができたものだけが計画に入ります：前工程が全数完了（品質ルール）、プログラム承認済み、工具と材料あり。チェックを変えると計画が変わります。</p>
+  <p class="hint">未準備のOFには、足りないものと解消する担当者が表示されます（状態の列）。解消したらチェックを付けると、次の計算で計画に入ります。配信前の確認にも表示されます。</p>
   <div class="card" style="margin-bottom:12px">
     <h3>計画用Excelファイルを取り込む</h3>
     <p class="hint" style="margin-top:-4px">現在使っているExcel（またはCSV）を取り込みます。1行が1OFです。列は見出し（フランス語または英語）で認識します（OF, Part, Phase, Quantity, Due date, R0, WA, Entry date, Setup TP, Machining TU, 3D inspection, Level, Machines, Previous phase done, Program, Tools, Material）。必須はOF、部品、数量のみ。ファイルはこのブラウザ内で読み込まれ、送信されません。実際にはERPまたは共有ファイルを直接読み込みます。</p>
@@ -300,6 +309,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <label class="filebtn">Excel・CSVを取り込む<input type="file" id="imp" accept=".xlsx,.xls,.csv,.txt"></label>
       <button class="small" id="tpl" type="button">テンプレートをダウンロード（Excel用CSV）</button>
     </div>
+    <p class="hint">テンプレートは出発点にすぎません。取り込みは現在の工場のファイル（別の見出し、追加の列、別の順番）に合わせられます。導入時に、会社独自の見出しを認識対象に追加します。</p>
     <div class="toast" id="impInfo" role="status"></div>
   </div>
   <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>部品</th><th>工程</th><th>数量</th><th>納期</th><th>難易度</th><th>R0</th><th>WA</th><th>受付日</th><th>前工程完了</th><th>プログラム</th><th>工具</th><th>材料</th><th>状態</th></tr></thead><tbody id="ofRows"></tbody></table></div>
@@ -314,6 +324,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 <section id="v-pieces" hidden>
   <h2>部品</h2>
   <p class="lead">部品ごとのデータ（ERPまたは取込ファイルより）：OFごとの段取り（TP）、1個あたり加工（TU）、ロットごとの三次元測定、必要レベル、加工可能な機械。<span class="est">≈</span>の値は推定値です。実測したらここで修正してください。</p>
+  <p class="hint">各部品の工程順（工程10、20、30…、品名の下）はERPから取り込みます。OFの前工程は工程順で一つ前の工程で、計画に入る前にすべて完了している必要があります（品質ルール）。</p>
   <div class="tablebox"><table class="cards"><thead><tr><th>部品</th><th>品名</th><th>機械</th><th>段取りTP（h）</th><th>加工TU（h/個）</th><th>サイクル</th><th>三次元測定（h）</th><th>必要レベル</th></tr></thead><tbody id="ptRows"></tbody></table></div>
 </section>
 
@@ -321,7 +332,10 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <h2>ルール</h2>
   <p class="lead">計算の設定です。プログラムを変えずにここで変更できます。</p>
   <div class="rules">
-    <div class="rule"><span>シフトあたりの稼働時間</span><input type="number" id="rHs" min="4" max="8" step="0.5"><span>h</span></div>
+    <div class="rule"><span>翌日計画の配信期限</span><input type="time" id="rPub" style="width:auto"></div>
+    <div class="rule"><span>シフトの長さ</span><input type="number" id="rSh" min="4" max="12" step="0.5"><span>h</span></div>
+    <div class="rule"><span>シフトごとの計画的な非生産時間（分）</span><span id="rNp" class="npl"></span></div>
+    <div class="rule"><span>シフトあたりの稼働時間</span><b class="hsv" id="rHsV"></b><span class="hint">シフトの長さから非生産時間を引いた時間です。段取り（TP）と三次元測定はOFごとに、突発停止はR0用の余裕と入力した遅れで考慮します。</span></div>
     <div class="rule"><span>直前のR0用に確保する余裕</span><input type="number" id="rMr" min="0" max="40" step="5"><span>%</span></div>
     <div class="rule"><span>作業者1人あたりの最大台数</span><input type="number" id="rMx" min="1" max="3" step="1"></div>
     <div class="rule"><span>長サイクルの基準</span><input type="number" id="rLg" min="1" max="6" step="0.5"><span>h/個 以上</span></div>
@@ -378,11 +392,11 @@ const SAMPLE={
   {n:'Léa',s:'M',lv:[3,3,1,2,0]},{n:'Hugo',s:'M',lv:[2,1,0,3,1]},{n:'Nadia',s:'M',lv:[0,0,3,1,2]},
   {n:'Tom',s:'A',lv:[3,2,0,1,0]},{n:'Inès',s:'A',lv:[1,1,2,2,3]},{n:'Sami（新人）',s:'A',lv:[1,2,0,0,0]},
   {n:'Paul',s:'N',lv:[2,2,1,1,1]},{n:'Yanis（新人）',s:'N',lv:[1,1,2,0,0]}],
- rules:{pri:'r0late',hs:7.5,mr:10,mx:2,lg:2,off:[false,false,false,false,false]}};
+ rules:{pri:'r0late',hs:7.5,sh:8,np:{pause:20,reu:5,ctl:5,rap:5,net:5},pub:'16:00',mr:10,mx:2,lg:2,off:[false,false,false,false,false]}};
 const KEY='izutech-planning-v1-ja',PUB='izutech-planning-j1-ja',STOPS='izutech-suivi-atelier-v3-ja';
 let S=JSON.parse(JSON.stringify(SAMPLE));
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
-function fill(){if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -395,6 +409,10 @@ const dueDate=n=>n>0?dAdd(n):dSub(-n);
 const lateD=o=>o.due<0?` <span class="chip bad">${-o.due}日遅れ</span>`:o.due===0?' <span class="chip warn">本日納期</span>':'';
 const fmtD=x=>x.toLocaleDateString('ja-JP',{month:'numeric',day:'numeric',weekday:'short'});
 const h1=x=>(Math.round(x*10)/10).toFixed(1);
+function pubT(){const [H,M]=(S.rules.pub||'16:00').split(':');return +H+'時'+(M&&M!=='00'?(+M)+'分':'')}
+const NP=[['pause','休憩'],['reu','勤務開始・終了時のミーティング'],['ctl','機械の日常点検'],['rap','日報・停止・伝達事項の記入'],['net','清掃・整理整頓']];
+function setHs(){const r=S.rules;r.hs=Math.max(1,(+r.sh||8)-Object.values(r.np).reduce((a,b)=>a+(+b||0),0)/60)}
+function readHnd(){try{const o=JSON.parse(localStorage.getItem(STOPS));return o&&o.hnd?o.hnd:null}catch(e){return null}}
 const cls=tu=>tu>=S.rules.lg?'L':tu<1?'C':'M';
 const CLN={L:'長',M:'中',C:'短'};
 const okey=o=>o.p+'|'+o.ph;
@@ -520,7 +538,7 @@ function render(recalc){
   $('kpis').innerHTML=[
    [used/capT>0.95?'warn':'',`${capT?Math.round(100*used/capT):0} %`,`計画済みの能力（作業者がいる${h1(capT)} h中${h1(used)} h）`],
    ['ok',`${h1(saved+hid)} h`,`削減した段取り：同一OFの連続で${h1(saved)} h、もう一方のパレットでの準備で${h1(hid)} h`],
-   [blk.length?'bad':'ok',blk.length,'未準備のOF：16時までに解消'],
+   [blk.length?'bad':'ok',blk.length,`未準備のOF：${pubT()}までに解消`],
    [P.later.length?'warn':'ok',P.later.length,'翌々日に回る準備済みOF'],
    ['',`${h1(r0h)} h`,`直前のR0用に確保（${R.mr} %）`]].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
   // timeline
@@ -549,7 +567,7 @@ function render(recalc){
   P.late.forEach(x=>{const w=P.later.find(y=>y.o===x.o);const fx=fixesFor(x);
     const fx2=FR.find(y=>y.o===x.o);add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} 遅れ：必要日 ${fmtD(dueDate(x.o.due))}${x.o.due<1?'（すでに超過）':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'翌々日に完了。')+(fx2&&fx2.fd?`完了予定：${fmtD(fx2.fd)}。`:'')+(fx.length?'計算済みの解決策：':'+8時間でも自動の解決策はありません。顧客に新しい納期（翌々日完了）を連絡してください。'),fx)});
   blk.forEach(o=>{const B=blockers(o);
-    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} ブロック中：必要日 ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t}（${b.who}）`).join(' · ')+'。解消されると、次の計算で計画に入ります。',B.map(b=>({k:'unb',of:o.of,f:b.k,l:`解決済み：${b.t}`})))});
+    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} ブロック中：必要日 ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t}（${b.who}）`).join(' · ')+'。解消されると、次の計算で計画に入ります。'+`<a href="#of" data-focus="of-${o.of}">OFを見る</a>`,B.map(b=>({k:'unb',of:o.of,f:b.k,l:`解決済み：${b.t}`})))});
   SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:SH.findIndex(x=>x.k===o.s)].filter(a=>a===o).length;return `${o.n} (${SH.find(x=>x.k===o.s).n.toLowerCase()}${n?`、すでに${n}台担当`:''})`});
     add('res',`op|${si}|${i}`,2,'班長',`${m.n}：${s.n}に有資格の作業者なし`,q.length?`この機械の有資格者：${q.join('、')}。シフト変更か残業で機械を動かせます。`:'マトリクスに有資格者がいません。作業者を育成するか、OFを別の機械に移してください。')}}));
   const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
@@ -561,6 +579,7 @@ function render(recalc){
   const GN={late:'必要日に対する遅れ',blk:'ブロック中のOF',res:'機械とシフト',open:'未解決事項',info:'参考'};
   const todo=C.filter(c=>!S.ack[c.id]),nL=todo.filter(c=>c.g==='late').length;
   $('vSum').className='vsum'+(!todo.length?' ok':nL?'':' warn');
+  $('pubTodo').textContent=todo.length?`未確認の項目が${todo.length}件あります。配信前に確認してください。`:'';
   $('vSum').textContent=!todo.length?'✓ すべて確認済み：計画を配信できます':`確認待ち${todo.length}件${nL?` · 遅れ${nL}件`:''}`;
   $('alerts').innerHTML=Object.keys(GN).map(g=>{const L=C.filter(c=>c.g===g).sort((a,b)=>b.lv-a.lv);if(!L.length)return '';
     return `<h4 class="vg">${GN[g]} (${L.length})</h4>`+L.map(c=>`<div class="esc chk${S.ack[c.id]?' ack':''}"><span class="lvl l${c.lv}">${c.who}</span><div class="t"><div>${c.t}</div><div class="s">${c.s}</div>${c.fx.length?`<div class="fixes">${c.fx.map(f=>`<button type="button" class="small" data-fix='${JSON.stringify(f).replace(/'/g,'&#39;')}'>${f.k==='unb'?'':'適用：'}${f.l}</button>`).join('')}</div>`:''}</div><label class="vu"><input type="checkbox" data-ack="${c.id.replace(/"/g,'')}" ${S.ack[c.id]?'checked':''}> 確認済み</label></div>`).join('')}).join('')||'<p class="hint">確認事項はありません。</p>';
@@ -581,10 +600,10 @@ function render(recalc){
   // missing information: estimated or absent values, with who should provide them
   const EST={tp:['段取り時間（TP）が推定値','生産技術'],tu:['1個あたり加工時間（TU）が推定値','生産技術'],c3:['三次元測定時間が推定値','品質'],lv:['必要レベルが未確認','生産技術・班長'],m:['加工可能な機械が未入力（全機械を仮定）','生産技術']};
   const usedP=new Set(S.ofs.map(o=>o.p));const miss=[];
-  Object.entries(EST).forEach(([k,[t,who]])=>{const L=[...usedP].filter(c=>PARTS[c]&&(PARTS[c].est||[]).includes(k));if(L.length)miss.push({who,t,items:L.map(c=>`${c} ${PARTS[c].n}`)})});
-  const ne=S.ofs.filter(o=>o.noEnt);if(ne.length&&S.rules.pri!=='due')miss.push({who:'計画',t:'FIFO用の受付日なし（ファイルの順番を使用）',items:ne.map(o=>o.of)});
-  const nd=S.ofs.filter(o=>o.noDue);if(nd.length)miss.push({who:'計画',t:'納期なし（翌々日と仮定）',items:nd.map(o=>o.of)});
-  const noSk=MACH.map((m,i)=>i).filter(i=>!S.ops.some(o=>o.lv[i]>=2));if(noSk.length)miss.push({who:'班長',t:'スキル表でレベル2以上の作業者がいない機械',items:noSk.map(i=>MACH[i].n)});
+  Object.entries(EST).forEach(([k,[t,who]])=>{const L=[...usedP].filter(c=>PARTS[c]&&(PARTS[c].est||[]).includes(k));if(L.length)miss.push({who,t,items:L.map(c=>`<a href="#pieces" data-focus="pt-${c}">${c} ${PARTS[c].n}</a>`)})});
+  const ne=S.ofs.filter(o=>o.noEnt);if(ne.length&&S.rules.pri!=='due')miss.push({who:'計画',t:'FIFO用の受付日なし（ファイルの順番を使用）',items:ne.map(o=>`<a href="#of" data-focus="of-${o.of}">${o.of}</a>`)});
+  const nd=S.ofs.filter(o=>o.noDue);if(nd.length)miss.push({who:'計画',t:'納期なし（翌々日と仮定）',items:nd.map(o=>`<a href="#of" data-focus="of-${o.of}">${o.of}</a>`)});
+  const noSk=MACH.map((m,i)=>i).filter(i=>!S.ops.some(o=>o.lv[i]>=2));if(noSk.length)miss.push({who:'班長',t:'スキル表でレベル2以上の作業者がいない機械',items:noSk.map(i=>`<a href="#competences" data-focus="skRows">${MACH[i].n}</a>`)});
   $('miss').innerHTML=miss.length?miss.map(x=>`<div class="esc"><span class="lvl l2">${x.who}</span><div class="t"><div>${x.t}</div><div class="s">${x.items.join(' · ')}</div></div></div>`).join('')+'<p class="hint">推定値は<a href="#pieces">部品</a>タブで<span class="est">≈</span>と表示され、そこで直接修正できます。</p>':'<p class="hint">使用するデータはすべて入力済みです。</p>';
   // board (drag and drop)
   const laterSet=new Set(P.later.map(x=>x.o.of)),lateMap=new Map(P.late.map(x=>[x.o.of,x])),chgMap=new Map(P.chg.map(x=>[x.of,x.t]));
@@ -598,7 +617,7 @@ function render(recalc){
   const twin=(o,k)=>`<div class="ofc twin"><span class="rk">${k+1}</span><b>${o.of}</b> <span class="chip n">OP2</span><div class="meta">${o.p} ${PARTS[o.p].n} · 同じOF、OP1の後に反転</div></div>`;
   $('board').innerHTML=MACH.map((m,i)=>{const dv=+S.delay[i]||0;const L=P.lists[i];
     const no=opM(i),np1=no.filter(x=>x.pr===1).length;
-    const head=`<h4>${m.n}${no.length?` <a class="opn${np1?' p1':''}" href="suivi-atelier-ja.html#ouverts" title="${no.map(x=>'P'+x.pr+' '+x.what).join(' / ').replace(/"/g,'')}">未解決${no.length}件</a>`:''}<small>${R.off[i]?'使用不可':m.t+(m.pal===2?' · 2パレット':'')}</small><select data-dly="${i}" aria-label="${m.n}の遅れ">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`遅れ ${h===R.hs?'1シフト':h===2*R.hs?'2シフト':h1(h)+' h'}`:'遅れなし'}</option>`).join('')}</select></h4>`;
+    const head=`<h4>${m.n}${no.length?` <a class="opn${np1?' p1':''}" href="suivi-atelier-ja.html#ouverts" title="${no.map(x=>'P'+x.pr+' '+x.what).join(' / ').replace(/"/g,'')}">未解決${no.length}件</a>`:''}<small>${R.off[i]?'使用不可':m.t+(m.pal===2?' · 2パレット':'')}</small><select data-dly="${i}" aria-label="${m.n}の遅れ">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`遅れ ${h===R.hs?'1シフト':h===2*R.hs?'2シフト':h1(h)+' h'}`:'遅れなし'}</option>`).join('')}</select>${sugg(i,dv)}</h4>`;
     let body;
     if(m.pal===2){const rowOf=new Map(P.res[i].rows.map(x=>[x.o.of,x]));const ln={1:[],2:[]};let alt=1;
       L.forEach((o,k)=>{const r=rowOf.get(o.of);let p=r?r.pal:null;if(p==null){p=ln[1].length<=ln[2].length?1:2}
@@ -614,12 +633,15 @@ function render(recalc){
       r.rows.map((x,k)=>`<tr><td class="num" data-label="順番">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">翌々日に完了</span>':''}</td><td data-label="部品">${x.o.p} ${x.P.n} · 工程${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">Lv${LV(x.o)}</span></td><td class="num" data-label="数量">${x.o.q}</td><td data-label="段取り">${x.setNote}${x.setNote==='段取り'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="加工">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="三次元測定">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="パレット">${x.pal===0?'1（OP1）+ 2（OP2）':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="作業者">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></details>`}).join('');
   // OF table
   const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
-  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr><td class="main" data-label="">${o.of}</td><td data-label="部品">${o.p} ${PARTS[o.p].n}</td><td data-label="工程">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="数量">${o.q}</td><td class="mono" data-label="納期">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="難易度"><select class="small" data-ofl="${o.of}" aria-label="${o.of}の必要レベル">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>レベル${n}${n===PARTS[o.p].lv?'（部品）':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="受付日">${fmtD(dSub(o.ent||0))}</td><td data-label="前工程">${ck(o,'prev')}</td><td data-label="プログラム">${ck(o,'prog')}</td><td data-label="工具">${ck(o,'tools')}</td><td data-label="材料">${ck(o,'mat')}</td><td data-label="状態">${b.length?`<span class="chip bad">未準備</span>`:`<span class="chip ok">準備済み</span>`}</td></tr>`}).join('');
+  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr id="of-${o.of}"><td class="main" data-label="">${o.of}</td><td data-label="部品">${o.p} ${PARTS[o.p].n}</td><td data-label="工程">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="数量">${o.q}</td><td class="mono" data-label="納期">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="難易度"><select class="small" data-ofl="${o.of}" aria-label="${o.of}の必要レベル">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>レベル${n}${n===PARTS[o.p].lv?'（部品）':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="受付日">${fmtD(dSub(o.ent||0))}</td><td data-label="前工程">${ck(o,'prev')}</td><td data-label="プログラム">${ck(o,'prog')}</td><td data-label="工具">${ck(o,'tools')}</td><td data-label="材料">${ck(o,'mat')}</td><td data-label="状態">${b.length?`<span class="chip bad">未準備</span>`:`<span class="chip ok">準備済み</span>`}${b.length?`<span class="why">${b.map(x=>x.t+' ('+x.who+')').join(' · ')}</span>`:''}</td></tr>`}).join('');
   // skills
   $('skHead').innerHTML=`<tr><th>作業者</th><th>シフト</th>${MACH.map(m=>`<th>${m.n}</th>`).join('')}</tr>`;
   $('skRows').innerHTML=S.ops.map((o,oi)=>`<tr><td>${o.n}</td><td>${SH.find(s=>s.k===o.s).n}</td>${o.lv.map((v,i)=>`<td><select class="small lv${v}" data-op="${oi}" data-m="${i}" aria-label="${MACH[i].n}での${o.n}のレベル">${[0,1,2,3].map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
-  $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr><td class="main" data-label="">${k}</td><td data-label="品名">${p.n}</td><td data-label="機械">${p.m.map(i=>MACH[i].n).join(', ')}</td>${['tp','tu'].map(f=>`<td class="num" data-label="${f==='tp'?'段取りTP':'加工TU'}">${(p.est||[]).includes(f)?'<span class="est" title="推定値">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="${f}" value="${p[f]}" aria-label="${f.toUpperCase()} ${k}"></td>`).join('')}<td data-label="サイクル"><span class="chip n">${CLN[cls(p.tu)]}</span></td><td class="num" data-label="三次元測定">${(p.est||[]).includes('c3')?'<span class="est" title="推定値">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="c3" value="${p.c3}" aria-label="三次元測定 ${k}"></td><td data-label="レベル">${(p.est||[]).includes('lv')?'<span class="est" title="推定値">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="レベル ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
-  $('rHs').value=R.hs;$('rPri').value=R.pri;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
+  $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr id="pt-${k}"><td class="main" data-label="">${k}</td><td data-label="品名"><span>${p.n}${p.g?`<span class="why">工程順：${p.g.map(x=>x[0]+' '+x[1]).join(' → ')}</span>`:''}</span></td><td data-label="機械">${p.m.map(i=>MACH[i].n).join(', ')}</td>${['tp','tu'].map(f=>`<td class="num" data-label="${f==='tp'?'段取りTP':'加工TU'}">${(p.est||[]).includes(f)?'<span class="est" title="推定値">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="${f}" value="${p[f]}" aria-label="${f.toUpperCase()} ${k}"></td>`).join('')}<td data-label="サイクル"><span class="chip n">${CLN[cls(p.tu)]}</span></td><td class="num" data-label="三次元測定">${(p.est||[]).includes('c3')?'<span class="est" title="推定値">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="c3" value="${p.c3}" aria-label="三次元測定 ${k}"></td><td data-label="レベル">${(p.est||[]).includes('lv')?'<span class="est" title="推定値">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="レベル ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
+  $('rPub').value=R.pub;$('rSh').value=R.sh;$('rHsV').textContent=h1(R.hs)+' h';
+  const HN=readHnd(),avg=HN&&HN.length?Math.round(HN.reduce((a,x)=>a+(+x.min||0),0)/HN.length):null;
+  $('rNp').innerHTML=NP.map(([k,l])=>`<label>${l}<input type="number" min="0" max="120" step="5" data-np="${k}" value="${R.np[k]||0}">${k==='rap'&&avg!=null?`<span class="hint">（勤務終了時の入力の平均：${avg}分）</span>`:''}</label>`).join('');
+  document.querySelectorAll('.pubT').forEach(x=>x.textContent=pubT());$('rPri').value=R.pri;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
   $('rOff').innerHTML=MACH.map((m,i)=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-off="${i}" ${R.off[i]?'checked':''}>${m.n}</label>`).join('');
 }
 $('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;edit();return}
@@ -629,7 +651,12 @@ $('ptRows').onchange=e=>{const x=e.target.closest('[data-pt]');if(!x)return;cons
 $('rPri').onchange=()=>{S.rules.pri=$('rPri').value;render(true)};
 $('recalc').onclick=()=>render(true);
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
-[['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
+$('rPub').addEventListener('change',()=>{if(/^\d\d:\d\d$/.test($('rPub').value)){S.rules.pub=$('rPub').value;persist();render()}});
+$('rSh').addEventListener('change',()=>{const v=parseFloat($('rSh').value);S.rules.sh=v>=4&&v<=12?v:8;setHs();edit()});
+$('rNp').addEventListener('change',e=>{const x=e.target.closest('input[data-np]');if(!x)return;const v=parseFloat(x.value);S.rules.np[x.dataset.np]=v>=0?v:0;setHs();edit()});
+// links to the value to fix: open the tab, then highlight the row
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-focus]');if(!a)return;const id=a.dataset.focus;setTimeout(()=>{const el=$(id);if(!el)return;el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2500);const f=el.querySelector('input,select');if(f)f.focus({preventScroll:true})},120)});
+[['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
 function weekStart(k){const x=new Date(TODAY);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7)+7*k);return x}
 const wkL=k=>weekStart(k).toLocaleDateString('ja-JP',{day:'2-digit',month:'2-digit'});
@@ -672,6 +699,9 @@ $('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new D
   let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
   $('pubInfo').innerHTML=ok?`${new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}に配布しました。<a href="suivi-atelier-ja.html#arret">停止記録画面</a>に予定OFが自動入力されています。`:'このブラウザに保存できません（プライベートモード？）。'};
 // --- drag and drop / manual moves
+function sugg(i,dv){const ST=readStops();if(!ST)return '';const t0=new Date(TODAY);t0.setHours(0,0,0,0);const h=ST.filter(x=>x.m===i&&x.s>=t0).reduce((a,x)=>a+(x.e-x.s)/36e5,0);if(h<0.75)return '';
+  const O=[1,2,4,S.rules.hs,2*S.rules.hs],v=O.reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a);if(v===dv)return '';
+  return `<button type="button" class="small sugg" data-sdl="${i}" data-h="${v}" title="現場の停止記録で本日この機械に入力された停止">本日記録された停止：${h1(h)} 時間 · 遅れとして反映</button>`}
 function curList(i){return LAST.lists[i].map(o=>o.of)}
 function moveOF(of,m,beforeOf){const o=S.ofs.find(x=>x.of===of);if(!o||!PARTS[o.p].m.includes(m)||S.rules.off[m])return;
   MACH.forEach((x,i)=>{if(S.ord[i])S.ord[i]=S.ord[i].filter(y=>y!==of)});
@@ -684,7 +714,7 @@ $('board').addEventListener('dragend',()=>{dragOf=null;document.querySelectorAll
 $('board').addEventListener('dragover',e=>{const col=e.target.closest('.col');if(col&&dragOf&&col.classList.contains('okdrop'))e.preventDefault()});
 $('board').addEventListener('drop',e=>{const col=e.target.closest('.col');if(!col||!dragOf)return;e.preventDefault();const t=e.target.closest('.ofc');moveOF(dragOf,+col.dataset.m,t&&t.dataset.of!==dragOf?t.dataset.of:null)});
 $('board').addEventListener('change',e=>{const x=e.target.closest('select[data-mv]');if(x)moveOF(x.dataset.mv,+x.value,null)});
-$('board').addEventListener('click',e=>{const u=e.target.closest('button[data-up],button[data-dn]');if(!u)return;const of=u.dataset.up||u.dataset.dn;
+$('board').addEventListener('click',e=>{const sd=e.target.closest('button[data-sdl]');if(sd){S.delay[+sd.dataset.sdl]=+sd.dataset.h;render(true);return}const u=e.target.closest('button[data-up],button[data-dn]');if(!u)return;const of=u.dataset.up||u.dataset.dn;
   const i=LAST.lists.findIndex(L=>L.some(o=>o.of===of));const L=curList(i);const k=L.indexOf(of);const j=u.dataset.up?k-1:k+1;if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];S.ord[i]=L;S.man[of]=i;render(true)});
 $('auto').onclick=()=>{S.man={};S.ord={};render(true)};
 $('board').addEventListener('change',e=>{const x=e.target.closest('select[data-dly]');if(!x)return;S.delay[+x.dataset.dly]=+x.value;render(true)});

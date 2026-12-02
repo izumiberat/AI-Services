@@ -108,6 +108,12 @@ textarea{width:100%;min-height:60px;resize:vertical}
 .rule{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
 .rule input{width:76px;font-family:var(--mono);text-align:right}
 .rule .who{margin-left:auto}
+.npl{display:flex;flex-wrap:wrap;gap:8px 14px;width:100%}.npl label{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px}.npl input{width:64px}
+.vsteps{margin:4px 0 10px;padding-left:20px}.vsteps li{margin:2px 0}
+.hsv{font-family:var(--mono);font-size:18px}
+.flash{outline:3px solid var(--accent);outline-offset:2px;background:var(--soft)!important}
+.sugg{display:block;margin-top:6px;font-size:12px;font-weight:400;text-align:left;white-space:normal;line-height:1.3;color:var(--accent)}
+#miss .s a,#alerts .s a{white-space:nowrap}
 .note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
 @media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
 @media (max-width:640px){
@@ -223,7 +229,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 <p class="netnote"><b>Démonstration en ligne.</b> Chez le client, l'outil est installé sur son propre réseau (serveur ou PC de l'atelier) : les OF viennent de l'ERP, les arrêts de la saisie atelier, et aucune donnée ne sort de l'entreprise.</p>
 
 <section id="v-plan">
-  <h2>Plan du <span id="dPlan"></span>, à diffuser à 16 h</h2>
+  <h2>Plan du <span id="dPlan"></span>, à diffuser à <span class="pubT">16 h</span></h2>
   <p class="lead">Le plan se calcule tout seul à partir des OF, des pièces, des compétences et des règles. Le planificateur vérifie, ajuste si besoin et diffuse.</p>
   <details class="how"><summary>Comment le plan est calculé</summary><p>OF prêts seulement, rangés selon l'ordre de priorité choisi ci-dessous, OF identiques enchaînés, réglage préparé sur l'autre palette, cycles longs et courts associés quand un opérateur tient 2 machines, opérateurs qualifiés, temps de contrôle 3D compté, marge gardée pour les R0 de dernière minute. Après une modification (OF, pièces, compétences, règles), le bouton « Recalculer le plan » en haut le met à jour.</p></details>  <div class="prio"><label for="rPri"><b>Ordre de priorité</b></label><select id="rPri">
     <option value="r0late">R0, puis retard en jours (le plus en retard d'abord), puis WA, puis FIFO</option>
@@ -235,7 +241,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <ol class="steps">
     <li><b>Mettre à jour les OF</b><span>Importer le fichier Excel du planning ou cocher ce qui est prêt dans <a href="#of">OF à planifier</a>.</span></li>
     <li><b>Vérifier</b><span>La vérification ci-dessous liste les retards, blocages et manques, avec qui prévenir et une solution calculée quand il y en a une.</span></li>
-    <li><b>Valider et diffuser</b><span>Appliquer les solutions ou cocher « Vu », puis « Valider et diffuser le plan » avant 16 h.</span></li>
+    <li><b>Valider et diffuser</b><span>Appliquer les solutions ou cocher « Vu », puis « Valider et diffuser le plan » avant <span class="pubT">16 h</span>.</span></li>
   </ol>
   <div class="grid kpis" id="kpis"></div>
   <div class="card" id="fins" style="margin-top:16px">
@@ -260,14 +266,15 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   </div>
   <div class="card valid" id="valid">
     <div class="vhead"><h3>Vérification avant diffusion</h3><span id="vSum" class="vsum" aria-live="polite"></span></div>
-    <p class="hint">Tout ce qui peut empêcher le plan de tenir, trouvé automatiquement, avec une solution calculée quand il y en a une. « Appliquer » recalcule le plan ; « Vu » note que vous avez vérifié le point.</p>
+    <ol class="hint vsteps"><li>Lire chaque point : ce qui peut empêcher le plan de tenir, trouvé automatiquement, avec la personne concernée.</li><li>Si une solution est proposée, « Appliquer » l'ajoute et recalcule le plan. Sinon, agir en dehors de l'outil : prévenir la personne indiquée, ou le client pour un retard.</li><li>Cocher « Vu » quand le point est traité ou accepté tel quel. « Vu » ne change pas le plan : il garde la trace que le point a été vérifié.</li><li>Quand tout est vu, « Valider et diffuser le plan ».</li></ol>
     <div id="applied"></div>
     <div id="alerts"></div>
-    <div class="pubrow"><button class="primary" id="publish" type="button">Valider et diffuser le plan</button><span class="hint" id="pubInfo">Le plan diffusé pré-remplit l'OF prévu sur l'écran de saisie des arrêts.</span></div>
+    <div class="pubrow"><button class="primary" id="publish" type="button">Valider et diffuser le plan</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">Le plan diffusé pré-remplit l'OF prévu sur l'écran de saisie des arrêts.</span></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Répartition des OF par machine</h3>
     <p class="hint" style="margin-top:-4px">Glisser un OF vers une autre machine possible (les autres sont grisées) ou sur un autre OF pour le placer avant ; sur téléphone, le menu et les flèches. Un retard (arrêt, OF qui déborde) se saisit en haut de la colonne : le plan se réorganise tout seul.</p>
+    <p class="hint">C'est le plan de demain (J+1) : le plan en cours aujourd'hui, déjà donné aux opérateurs, ne change pas. Les modifications se font jusqu'à la diffusion (<span class="pubT">16 h</span>, heure réglable dans Règles).</p>
     <p class="keyline"><span class="route"><span class="done">10 ✓</span><span class="cur">20</span><span>30</span></span> gamme : phase faite, à planifier, à venir · <b>OP1 → OP2</b> : même pièce sur les 2 palettes</p>
     <div id="autobar" class="autobar"></div><div id="chgs"></div>
     <div class="board" id="board"></div>
@@ -280,6 +287,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <div class="card" style="margin-top:16px">
     <h3>Charge par machine et par équipe</h3>
     <div class="legend"><span><i class="sw set"></i>Réglage machine arrêtée</span><span><i class="sw L"></i>Usinage cycle long</span><span><i class="sw M"></i>Cycle moyen</span><span><i class="sw C"></i>Cycle court</span><span><i class="sw ctl"></i>Contrôle 3D</span><span><i class="sw r0"></i>Marge R0</span><span><i class="sw dly"></i>Retard / arrêt</span></div>
+    <p class="hint">Le plan de demain, équipe par équipe. Le retard hachuré est celui choisi en haut de chaque colonne de la répartition : le planificateur le saisit, et l'outil le propose à partir des arrêts saisis aujourd'hui par les opérateurs.</p>
     <div class="tl" id="tl"></div>
   </div>
   <div class="grid two">
@@ -293,6 +301,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 <section id="v-of" hidden>
   <h2>OF à planifier</h2>
   <p class="lead">Chaque OF a une complexité (niveau d'opérateur requis, repris de la pièce et modifiable). Un OF n'entre dans le plan que s'il est prêt : phase précédente entièrement terminée (règle qualité), programme validé, outils et matière disponibles. Cocher ou décocher pour voir le plan changer.</p>
+  <p class="hint">Un OF bloqué indique ce qui manque et qui doit le lever (colonne État). Quand c'est levé, cocher la case : l'OF entre dans le plan au prochain calcul. Les blocages apparaissent aussi dans la vérification avant diffusion.</p>
   <div class="card" style="margin-bottom:12px">
     <h3>Reprendre le fichier Excel du planning</h3>
     <p class="hint" style="margin-top:-4px">Importer le fichier Excel (ou CSV) utilisé aujourd'hui : une ligne par OF. Les colonnes sont reconnues par leur titre (OF, Pièce ou Article, Phase, Quantité, Besoin, R0, WA, Date d'entrée, Réglage TP, Usinage TU, Contrôle 3D, Niveau, Machines, Phase préc. finie, Programme, Outils, Matière) ; seules OF, Pièce et Quantité sont obligatoires. Le fichier est lu dans ce navigateur et n'est envoyé nulle part. Chez le client, l'outil lit directement l'ERP ou le fichier partagé.</p>
@@ -300,6 +309,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <label class="filebtn">Importer un fichier Excel ou CSV<input type="file" id="imp" accept=".xlsx,.xls,.csv,.txt"></label>
       <button class="small" id="tpl" type="button">Télécharger le modèle (CSV pour Excel)</button>
     </div>
+    <p class="hint">Le modèle n'est qu'un point de départ : l'import s'adapte au fichier actuel de l'atelier (autres intitulés, colonnes en plus, autre ordre). À l'installation, les intitulés propres à l'entreprise sont ajoutés à la reconnaissance.</p>
     <div class="toast" id="impInfo" role="status"></div>
   </div>
   <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>Pièce</th><th>Phase</th><th>Qté</th><th>Besoin</th><th>Complexité</th><th>R0</th><th>WA</th><th>Entré le</th><th>Phase préc. finie</th><th>Programme</th><th>Outils</th><th>Matière</th><th>État</th></tr></thead><tbody id="ofRows"></tbody></table></div>
@@ -314,6 +324,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 <section id="v-pieces" hidden>
   <h2>Pièces</h2>
   <p class="lead">Données par pièce, reprises de l'ERP ou du fichier importé : réglage par OF (TP), usinage par pièce (TU), contrôle 3D par lot, niveau requis et machines possibles. Les valeurs marquées <span class="est">≈</span> sont estimées : les corriger ici dès qu'elles sont mesurées.</p>
+  <p class="hint">La gamme de chaque pièce (phases 10, 20, 30…, sous la désignation) vient de l'ERP. Pour un OF, la phase précédente est celle qui la précède dans la gamme : elle doit être entièrement terminée (règle qualité) avant que l'OF entre dans le plan.</p>
   <div class="tablebox"><table class="cards"><thead><tr><th>Pièce</th><th>Désignation</th><th>Machines</th><th>Réglage TP (h)</th><th>Usinage TU (h/pce)</th><th>Cycle</th><th>Contrôle 3D (h)</th><th>Niveau requis</th></tr></thead><tbody id="ptRows"></tbody></table></div>
 </section>
 
@@ -321,7 +332,10 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <h2>Règles</h2>
   <p class="lead">Les réglages qui guident le calcul. Ils se changent ici, sans toucher au programme.</p>
   <div class="rules">
-    <div class="rule"><span>Heures utiles par équipe</span><input type="number" id="rHs" min="4" max="8" step="0.5"><span>h</span></div>
+    <div class="rule"><span>Heure limite de diffusion du plan J+1</span><input type="time" id="rPub" style="width:auto"></div>
+    <div class="rule"><span>Durée d'une équipe</span><input type="number" id="rSh" min="4" max="12" step="0.5"><span>h</span></div>
+    <div class="rule"><span>Temps planifiés hors production, par équipe (min)</span><span id="rNp" class="npl"></span></div>
+    <div class="rule"><span>Heures utiles par équipe</span><b class="hsv" id="rHsV"></b><span class="hint">Durée de l'équipe moins les temps hors production. Les réglages (TP) et le contrôle 3D sont comptés OF par OF ; les arrêts imprévus, par la marge R0 et les retards saisis.</span></div>
     <div class="rule"><span>Marge gardée pour les R0 de dernière minute</span><input type="number" id="rMr" min="0" max="40" step="5"><span>%</span></div>
     <div class="rule"><span>Machines au plus par opérateur</span><input type="number" id="rMx" min="1" max="3" step="1"></div>
     <div class="rule"><span>Cycle long à partir de</span><input type="number" id="rLg" min="1" max="6" step="0.5"><span>h par pièce</span></div>
@@ -378,11 +392,11 @@ const SAMPLE={
   {n:'Léa',s:'M',lv:[3,3,1,2,0]},{n:'Hugo',s:'M',lv:[2,1,0,3,1]},{n:'Nadia',s:'M',lv:[0,0,3,1,2]},
   {n:'Tom',s:'A',lv:[3,2,0,1,0]},{n:'Inès',s:'A',lv:[1,1,2,2,3]},{n:'Sami (nouveau)',s:'A',lv:[1,2,0,0,0]},
   {n:'Paul',s:'N',lv:[2,2,1,1,1]},{n:'Yanis (nouveau)',s:'N',lv:[1,1,2,0,0]}],
- rules:{pri:'r0late',hs:7.5,mr:10,mx:2,lg:2,off:[false,false,false,false,false]}};
+ rules:{pri:'r0late',hs:7.5,sh:8,np:{pause:20,reu:5,ctl:5,rap:5,net:5},pub:'16:00',mr:10,mx:2,lg:2,off:[false,false,false,false,false]}};
 const KEY='izutech-planning-v1',PUB='izutech-planning-j1',STOPS='izutech-suivi-atelier-v3';
 let S=JSON.parse(JSON.stringify(SAMPLE));
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
-function fill(){if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -395,6 +409,10 @@ const dueDate=n=>n>0?dAdd(n):dSub(-n);
 const lateD=o=>o.due<0?` <span class="chip bad">retard ${-o.due} j</span>`:o.due===0?' <span class="chip warn">dû aujourd\'hui</span>':'';
 const fmtD=x=>x.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'});
 const h1=x=>(Math.round(x*10)/10).toFixed(1).replace('.',',');
+function pubT(){const [H,M]=(S.rules.pub||'16:00').split(':');return +H+' h'+(M&&M!=='00'?' '+M:'')}
+const NP=[['pause','Pauses'],['reu',"Réunion de début et de fin d'équipe"],['ctl','Contrôle quotidien de la machine'],['rap','Remplissage du rapport, des arrêts et des consignes'],['net','Nettoyage et rangement']];
+function setHs(){const r=S.rules;r.hs=Math.max(1,(+r.sh||8)-Object.values(r.np).reduce((a,b)=>a+(+b||0),0)/60)}
+function readHnd(){try{const o=JSON.parse(localStorage.getItem(STOPS));return o&&o.hnd?o.hnd:null}catch(e){return null}}
 const cls=tu=>tu>=S.rules.lg?'L':tu<1?'C':'M';
 const CLN={L:'long',M:'moyen',C:'court'};
 const okey=o=>o.p+'|'+o.ph;
@@ -520,7 +538,7 @@ function render(recalc){
   $('kpis').innerHTML=[
    [used/capT>0.95?'warn':'',`${capT?Math.round(100*used/capT):0} %`,`de la capacité planifiée (${h1(used)} h sur ${h1(capT)} h avec opérateur)`],
    ['ok',`${h1(saved+hid)} h`,`de réglage évitées : ${h1(saved)} h en enchaînant les OF identiques, ${h1(hid)} h préparées sur l'autre palette`],
-   [blk.length?'bad':'ok',blk.length,'OF bloqués (pas prêts) : à débloquer avant 16 h'],
+   [blk.length?'bad':'ok',blk.length,`OF bloqués (pas prêts) : à débloquer avant ${pubT()}`],
    [P.later.length?'warn':'ok',P.later.length,'OF prêts reportés à J+2'],
    ['',`${h1(r0h)} h`,`gardées pour les R0 de dernière minute (${R.mr} %)`]].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
   // timeline
@@ -549,7 +567,7 @@ function render(recalc){
   P.late.forEach(x=>{const w=P.later.find(y=>y.o===x.o);const fx=fixesFor(x);
     const fx2=FR.find(y=>y.o===x.o);add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} en retard : besoin le ${fmtD(dueDate(x.o.due))}${x.o.due<1?' (déjà dépassé)':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finit J+2. ')+(fx2&&fx2.fd?`Fin prévue : ${fmtD(fx2.fd)}. `:'')+(fx.length?'Solutions calculées :':'Aucune solution automatique, même avec +8 h : prévenir le client du nouveau délai (fin J+2).'),fx)});
   blk.forEach(o=>{const B=blockers(o);
-    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} bloqué : besoin le ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t} (${b.who})`).join(' · ')+'. Une fois levé, il entre dans le plan au prochain calcul.',B.map(b=>({k:'unb',of:o.of,f:b.k,l:`Réglé : ${b.t.toLowerCase()}`})))});
+    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} bloqué : besoin le ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t} (${b.who})`).join(' · ')+'. Une fois levé, il entre dans le plan au prochain calcul. '+`<a href="#of" data-focus="of-${o.of}">Voir l\'OF</a>`,B.map(b=>({k:'unb',of:o.of,f:b.k,l:`Réglé : ${b.t.toLowerCase()}`})))});
   SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:SH.findIndex(x=>x.k===o.s)].filter(a=>a===o).length;return `${o.n} (${SH.find(x=>x.k===o.s).n.toLowerCase()}${n?`, déjà sur ${n} machine${n>1?'s':''}`:''})`});
     add('res',`op|${si}|${i}`,2,"Chef d'équipe",`${m.n} sans opérateur qualifié en équipe ${s.n.toLowerCase()}`,q.length?`Qualifiés sur cette machine : ${q.join(', ')}. Un changement d'équipe ou des heures en plus remettent la machine en route.`:'Personne de qualifié dans la matrice : former un opérateur ou passer les OF sur une autre machine.')}}));
   const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
@@ -561,6 +579,7 @@ function render(recalc){
   const GN={late:'Retards sur le besoin',blk:'OF bloqués',res:'Machines et équipes',open:'Points ouverts',info:'Pour information'};
   const todo=C.filter(c=>!S.ack[c.id]),nL=todo.filter(c=>c.g==='late').length;
   $('vSum').className='vsum'+(!todo.length?' ok':nL?'':' warn');
+  $('pubTodo').textContent=todo.length?`${todo.length} point${todo.length>1?'s':''} pas encore vu${todo.length>1?'s':''} : à vérifier avant de diffuser.`:'';
   $('vSum').textContent=!todo.length?'✓ Tout est vérifié : le plan peut être diffusé':`${todo.length} point${todo.length>1?'s':''} à vérifier${nL?` · ${nL} retard${nL>1?'s':''}`:''}`;
   $('alerts').innerHTML=Object.keys(GN).map(g=>{const L=C.filter(c=>c.g===g).sort((a,b)=>b.lv-a.lv);if(!L.length)return '';
     return `<h4 class="vg">${GN[g]} (${L.length})</h4>`+L.map(c=>`<div class="esc chk${S.ack[c.id]?' ack':''}"><span class="lvl l${c.lv}">${c.who}</span><div class="t"><div>${c.t}</div><div class="s">${c.s}</div>${c.fx.length?`<div class="fixes">${c.fx.map(f=>`<button type="button" class="small" data-fix='${JSON.stringify(f).replace(/'/g,'&#39;')}'>${f.k==='unb'?'':'Appliquer : '}${f.l}</button>`).join('')}</div>`:''}</div><label class="vu"><input type="checkbox" data-ack="${c.id.replace(/"/g,'')}" ${S.ack[c.id]?'checked':''}> Vu</label></div>`).join('')}).join('')||'<p class="hint">Rien à vérifier.</p>';
@@ -581,10 +600,10 @@ function render(recalc){
   // missing information: estimated or absent values, with who should provide them
   const EST={tp:['Temps de réglage (TP) estimé','Méthodes'],tu:["Temps d'usinage par pièce (TU) estimé",'Méthodes'],c3:['Temps de contrôle 3D estimé','Qualité'],lv:['Niveau requis non confirmé','Méthodes et chef d\'équipe'],m:['Machines possibles non renseignées (toutes par défaut)','Méthodes']};
   const usedP=new Set(S.ofs.map(o=>o.p));const miss=[];
-  Object.entries(EST).forEach(([k,[t,who]])=>{const L=[...usedP].filter(c=>PARTS[c]&&(PARTS[c].est||[]).includes(k));if(L.length)miss.push({who,t,items:L.map(c=>`${c} ${PARTS[c].n}`)})});
-  const ne=S.ofs.filter(o=>o.noEnt);if(ne.length&&S.rules.pri!=='due')miss.push({who:'Planning',t:"Date d'entrée manquante pour le FIFO (ordre du fichier utilisé)",items:ne.map(o=>o.of)});
-  const nd=S.ofs.filter(o=>o.noDue);if(nd.length)miss.push({who:'Planning',t:'Date de besoin manquante (J+2 par défaut)',items:nd.map(o=>o.of)});
-  const noSk=MACH.map((m,i)=>i).filter(i=>!S.ops.some(o=>o.lv[i]>=2));if(noSk.length)miss.push({who:"Chef d'équipe",t:'Machine sans opérateur de niveau 2 ou plus dans la matrice',items:noSk.map(i=>MACH[i].n)});
+  Object.entries(EST).forEach(([k,[t,who]])=>{const L=[...usedP].filter(c=>PARTS[c]&&(PARTS[c].est||[]).includes(k));if(L.length)miss.push({who,t,items:L.map(c=>`<a href="#pieces" data-focus="pt-${c}">${c} ${PARTS[c].n}</a>`)})});
+  const ne=S.ofs.filter(o=>o.noEnt);if(ne.length&&S.rules.pri!=='due')miss.push({who:'Planning',t:"Date d'entrée manquante pour le FIFO (ordre du fichier utilisé)",items:ne.map(o=>`<a href="#of" data-focus="of-${o.of}">${o.of}</a>`)});
+  const nd=S.ofs.filter(o=>o.noDue);if(nd.length)miss.push({who:'Planning',t:'Date de besoin manquante (J+2 par défaut)',items:nd.map(o=>`<a href="#of" data-focus="of-${o.of}">${o.of}</a>`)});
+  const noSk=MACH.map((m,i)=>i).filter(i=>!S.ops.some(o=>o.lv[i]>=2));if(noSk.length)miss.push({who:"Chef d'équipe",t:'Machine sans opérateur de niveau 2 ou plus dans la matrice',items:noSk.map(i=>`<a href="#competences" data-focus="skRows">${MACH[i].n}</a>`)});
   $('miss').innerHTML=miss.length?miss.map(x=>`<div class="esc"><span class="lvl l2">${x.who}</span><div class="t"><div>${x.t}</div><div class="s">${x.items.join(' · ')}</div></div></div>`).join('')+'<p class="hint">Les valeurs estimées sont marquées <span class="est">≈</span> dans l\'onglet <a href="#pieces">Pièces</a>, où elles se corrigent directement.</p>':'<p class="hint">Toutes les données utilisées sont renseignées.</p>';
   // board (drag and drop)
   const laterSet=new Set(P.later.map(x=>x.o.of)),lateMap=new Map(P.late.map(x=>[x.o.of,x])),chgMap=new Map(P.chg.map(x=>[x.of,x.t]));
@@ -598,7 +617,7 @@ function render(recalc){
   const twin=(o,k)=>`<div class="ofc twin"><span class="rk">${k+1}</span><b>${o.of}</b> <span class="chip n">OP2</span><div class="meta">${o.p} ${PARTS[o.p].n} · même OF, pièce retournée après l'OP1</div></div>`;
   $('board').innerHTML=MACH.map((m,i)=>{const dv=+S.delay[i]||0;const L=P.lists[i];
     const no=opM(i),np1=no.filter(x=>x.pr===1).length;
-    const head=`<h4>${m.n}${no.length?` <a class="opn${np1?' p1':''}" href="suivi-atelier.html#ouverts" title="${no.map(x=>'P'+x.pr+' '+x.what).join(' / ').replace(/"/g,'')}">${no.length} point${no.length>1?'s':''} ouvert${no.length>1?'s':''}</a>`:''}<small>${R.off[i]?'indisponible':m.t+(m.pal===2?' · 2 palettes':'')}</small><select data-dly="${i}" aria-label="Retard sur ${m.n}">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`Retard ${h===R.hs?'1 équipe':h===2*R.hs?'2 équipes':h1(h)+' h'}`:'Pas de retard'}</option>`).join('')}</select></h4>`;
+    const head=`<h4>${m.n}${no.length?` <a class="opn${np1?' p1':''}" href="suivi-atelier.html#ouverts" title="${no.map(x=>'P'+x.pr+' '+x.what).join(' / ').replace(/"/g,'')}">${no.length} point${no.length>1?'s':''} ouvert${no.length>1?'s':''}</a>`:''}<small>${R.off[i]?'indisponible':m.t+(m.pal===2?' · 2 palettes':'')}</small><select data-dly="${i}" aria-label="Retard sur ${m.n}">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`Retard ${h===R.hs?'1 équipe':h===2*R.hs?'2 équipes':h1(h)+' h'}`:'Pas de retard'}</option>`).join('')}</select>${sugg(i,dv)}</h4>`;
     let body;
     if(m.pal===2){const rowOf=new Map(P.res[i].rows.map(x=>[x.o.of,x]));const ln={1:[],2:[]};let alt=1;
       L.forEach((o,k)=>{const r=rowOf.get(o.of);let p=r?r.pal:null;if(p==null){p=ln[1].length<=ln[2].length?1:2}
@@ -614,12 +633,15 @@ function render(recalc){
       r.rows.map((x,k)=>`<tr><td class="num" data-label="Ordre">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finit J+2</span>':''}</td><td data-label="Pièce">${x.o.p} ${x.P.n} · ph. ${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">niv. ${LV(x.o)}</span></td><td class="num" data-label="Qté">${x.o.q}</td><td data-label="Réglage">${x.setNote}${x.setNote==='réglage'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Usinage">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Palette">${x.pal===0?'1 (OP1) + 2 (OP2)':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="Opérateur">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></details>`}).join('');
   // OF table
   const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
-  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr><td class="main" data-label="">${o.of}</td><td data-label="Pièce">${o.p} ${PARTS[o.p].n}</td><td data-label="Phase">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="Qté">${o.q}</td><td class="mono" data-label="Besoin">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="Complexité"><select class="small" data-ofl="${o.of}" aria-label="Niveau requis pour ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Niveau ${n}${n===PARTS[o.p].lv?' (pièce)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="Entré le">${fmtD(dSub(o.ent||0))}</td><td data-label="Phase préc.">${ck(o,'prev')}</td><td data-label="Programme">${ck(o,'prog')}</td><td data-label="Outils">${ck(o,'tools')}</td><td data-label="Matière">${ck(o,'mat')}</td><td data-label="État">${b.length?`<span class="chip bad">Bloqué</span>`:`<span class="chip ok">Prêt</span>`}</td></tr>`}).join('');
+  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr id="of-${o.of}"><td class="main" data-label="">${o.of}</td><td data-label="Pièce">${o.p} ${PARTS[o.p].n}</td><td data-label="Phase">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="Qté">${o.q}</td><td class="mono" data-label="Besoin">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="Complexité"><select class="small" data-ofl="${o.of}" aria-label="Niveau requis pour ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Niveau ${n}${n===PARTS[o.p].lv?' (pièce)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="Entré le">${fmtD(dSub(o.ent||0))}</td><td data-label="Phase préc.">${ck(o,'prev')}</td><td data-label="Programme">${ck(o,'prog')}</td><td data-label="Outils">${ck(o,'tools')}</td><td data-label="Matière">${ck(o,'mat')}</td><td data-label="État">${b.length?`<span class="chip bad">Bloqué</span>`:`<span class="chip ok">Prêt</span>`}${b.length?`<span class="why">${b.map(x=>x.t+' ('+x.who+')').join(' · ')}</span>`:''}</td></tr>`}).join('');
   // skills
   $('skHead').innerHTML=`<tr><th>Opérateur</th><th>Équipe</th>${MACH.map(m=>`<th>${m.n}</th>`).join('')}</tr>`;
   $('skRows').innerHTML=S.ops.map((o,oi)=>`<tr><td>${o.n}</td><td>${SH.find(s=>s.k===o.s).n}</td>${o.lv.map((v,i)=>`<td><select class="small lv${v}" data-op="${oi}" data-m="${i}" aria-label="Niveau de ${o.n} sur ${MACH[i].n}">${[0,1,2,3].map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
-  $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr><td class="main" data-label="">${k}</td><td data-label="Désignation">${p.n}</td><td data-label="Machines">${p.m.map(i=>MACH[i].n).join(', ')}</td>${['tp','tu'].map(f=>`<td class="num" data-label="${f==='tp'?'Réglage TP':'Usinage TU'}">${(p.est||[]).includes(f)?'<span class="est" title="Valeur estimée">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="${f}" value="${p[f]}" aria-label="${f.toUpperCase()} ${k}"></td>`).join('')}<td data-label="Cycle"><span class="chip n">${CLN[cls(p.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${(p.est||[]).includes('c3')?'<span class="est" title="Valeur estimée">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="c3" value="${p.c3}" aria-label="Contrôle 3D ${k}"></td><td data-label="Niveau">${(p.est||[]).includes('lv')?'<span class="est" title="Valeur estimée">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="Niveau ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
-  $('rHs').value=R.hs;$('rPri').value=R.pri;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
+  $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr id="pt-${k}"><td class="main" data-label="">${k}</td><td data-label="Désignation"><span>${p.n}${p.g?`<span class="why">Gamme : ${p.g.map(x=>x[0]+' '+x[1]).join(' → ')}</span>`:''}</span></td><td data-label="Machines">${p.m.map(i=>MACH[i].n).join(', ')}</td>${['tp','tu'].map(f=>`<td class="num" data-label="${f==='tp'?'Réglage TP':'Usinage TU'}">${(p.est||[]).includes(f)?'<span class="est" title="Valeur estimée">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="${f}" value="${p[f]}" aria-label="${f.toUpperCase()} ${k}"></td>`).join('')}<td data-label="Cycle"><span class="chip n">${CLN[cls(p.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${(p.est||[]).includes('c3')?'<span class="est" title="Valeur estimée">≈</span> ':''}<input class="ptin" type="number" min="0" step="0.05" data-pt="${k}" data-f="c3" value="${p.c3}" aria-label="Contrôle 3D ${k}"></td><td data-label="Niveau">${(p.est||[]).includes('lv')?'<span class="est" title="Valeur estimée">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="Niveau ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
+  $('rPub').value=R.pub;$('rSh').value=R.sh;$('rHsV').textContent=h1(R.hs)+' h';
+  const HN=readHnd(),avg=HN&&HN.length?Math.round(HN.reduce((a,x)=>a+(+x.min||0),0)/HN.length):null;
+  $('rNp').innerHTML=NP.map(([k,l])=>`<label>${l}<input type="number" min="0" max="120" step="5" data-np="${k}" value="${R.np[k]||0}">${k==='rap'&&avg!=null?`<span class="hint">(moyenne saisie en fin d'équipe : ${avg} min)</span>`:''}</label>`).join('');
+  document.querySelectorAll('.pubT').forEach(x=>x.textContent=pubT());$('rPri').value=R.pri;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
   $('rOff').innerHTML=MACH.map((m,i)=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-off="${i}" ${R.off[i]?'checked':''}>${m.n}</label>`).join('');
 }
 $('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;edit();return}
@@ -629,7 +651,12 @@ $('ptRows').onchange=e=>{const x=e.target.closest('[data-pt]');if(!x)return;cons
 $('rPri').onchange=()=>{S.rules.pri=$('rPri').value;render(true)};
 $('recalc').onclick=()=>render(true);
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
-[['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
+$('rPub').addEventListener('change',()=>{if(/^\d\d:\d\d$/.test($('rPub').value)){S.rules.pub=$('rPub').value;persist();render()}});
+$('rSh').addEventListener('change',()=>{const v=parseFloat($('rSh').value);S.rules.sh=v>=4&&v<=12?v:8;setHs();edit()});
+$('rNp').addEventListener('change',e=>{const x=e.target.closest('input[data-np]');if(!x)return;const v=parseFloat(x.value);S.rules.np[x.dataset.np]=v>=0?v:0;setHs();edit()});
+// links to the value to fix: open the tab, then highlight the row
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-focus]');if(!a)return;const id=a.dataset.focus;setTimeout(()=>{const el=$(id);if(!el)return;el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2500);const f=el.querySelector('input,select');if(f)f.focus({preventScroll:true})},120)});
+[['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
 function weekStart(k){const x=new Date(TODAY);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7)+7*k);return x}
 const wkL=k=>weekStart(k).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
@@ -672,6 +699,9 @@ $('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new D
   let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
   $('pubInfo').innerHTML=ok?`Plan diffusé à ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}. <a href="suivi-atelier.html#arret">Voir l'écran de saisie</a> : l'OF prévu y est pré-rempli.`:'Impossible d\'enregistrer dans ce navigateur (mode privé ?).'};
 // --- drag and drop / manual moves
+function sugg(i,dv){const ST=readStops();if(!ST)return '';const t0=new Date(TODAY);t0.setHours(0,0,0,0);const h=ST.filter(x=>x.m===i&&x.s>=t0).reduce((a,x)=>a+(x.e-x.s)/36e5,0);if(h<0.75)return '';
+  const O=[1,2,4,S.rules.hs,2*S.rules.hs],v=O.reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a);if(v===dv)return '';
+  return `<button type="button" class="small sugg" data-sdl="${i}" data-h="${v}" title="Arrêts saisis aujourd'hui sur cette machine dans la saisie atelier">Arrêts saisis aujourd'hui : ${h1(h)} h · reprendre comme retard</button>`}
 function curList(i){return LAST.lists[i].map(o=>o.of)}
 function moveOF(of,m,beforeOf){const o=S.ofs.find(x=>x.of===of);if(!o||!PARTS[o.p].m.includes(m)||S.rules.off[m])return;
   MACH.forEach((x,i)=>{if(S.ord[i])S.ord[i]=S.ord[i].filter(y=>y!==of)});
@@ -684,7 +714,7 @@ $('board').addEventListener('dragend',()=>{dragOf=null;document.querySelectorAll
 $('board').addEventListener('dragover',e=>{const col=e.target.closest('.col');if(col&&dragOf&&col.classList.contains('okdrop'))e.preventDefault()});
 $('board').addEventListener('drop',e=>{const col=e.target.closest('.col');if(!col||!dragOf)return;e.preventDefault();const t=e.target.closest('.ofc');moveOF(dragOf,+col.dataset.m,t&&t.dataset.of!==dragOf?t.dataset.of:null)});
 $('board').addEventListener('change',e=>{const x=e.target.closest('select[data-mv]');if(x)moveOF(x.dataset.mv,+x.value,null)});
-$('board').addEventListener('click',e=>{const u=e.target.closest('button[data-up],button[data-dn]');if(!u)return;const of=u.dataset.up||u.dataset.dn;
+$('board').addEventListener('click',e=>{const sd=e.target.closest('button[data-sdl]');if(sd){S.delay[+sd.dataset.sdl]=+sd.dataset.h;render(true);return}const u=e.target.closest('button[data-up],button[data-dn]');if(!u)return;const of=u.dataset.up||u.dataset.dn;
   const i=LAST.lists.findIndex(L=>L.some(o=>o.of===of));const L=curList(i);const k=L.indexOf(of);const j=u.dataset.up?k-1:k+1;if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];S.ord[i]=L;S.man[of]=i;render(true)});
 $('auto').onclick=()=>{S.man={};S.ord={};render(true)};
 $('board').addEventListener('change',e=>{const x=e.target.closest('select[data-dly]');if(!x)return;S.delay[+x.dataset.dly]=+x.value;render(true)});

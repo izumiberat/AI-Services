@@ -101,6 +101,8 @@ select.small{padding:4px 6px;font-size:13px;max-width:100%}
 .pick.p3{grid-template-columns:repeat(3,minmax(0,1fr))}.pick button small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
 .pick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .times{display:flex;flex-wrap:wrap;gap:12px}
+.times.four label{flex:1 1 140px}.times.four input{width:100%}
+.kpis.sm{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.kpis.sm .n{font-size:22px}
 label{font-size:13px;color:var(--muted);display:grid;gap:4px}
 ul.fb{margin:6px 0 0;padding-left:18px;font-size:14px}ul.fb li{margin:4px 0}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
@@ -154,6 +156,8 @@ select.re{font-size:13px;padding:4px 6px;margin-top:6px;max-width:100%}
       <a href="#arret">Log a stop</a>
       <a href="#demande">Make a request</a>
       <a href="#fiche">Inspection sheet</a>
+      <a href="#serie">Changeover</a>
+      <a href="#oee">Daily OEE</a>
       <a href="#outils">Tool requests</a>
       <a href="#actions">Actions</a>
       <a href="#ouverts">Open items <span class="count" id="nOpen"></span></a>
@@ -268,6 +272,68 @@ select.re{font-size:13px;padding:4px 6px;margin-top:6px;max-width:100%}
   </div>
 </section>
 
+<section id="v-serie" hidden>
+  <h2>Changeover</h2>
+  <div class="feeds"><b>The same procedure at every changeover, ticked step by step.</b> The team leader sees whether it is followed. The setup time and the wait for the first-piece inspection are added to the stops automatically, so their real weight is finally measured.</div>
+  <div class="entry">
+    <div class="card">
+      <p class="step">1. Machine</p>
+      <div class="pick" id="pickSM"></div>
+      <p class="hint" id="sOf" style="margin-top:8px"></p>
+      <p class="step" style="margin-top:16px">2. Procedure steps</p>
+      <div class="tablebox"><table class="ckl"><thead><tr><th>Done</th><th>Step</th></tr></thead><tbody id="sSteps"></tbody></table></div>
+      <p class="step" style="margin-top:16px">3. Times</p>
+      <div class="times four">
+        <label for="sS">Machine stopped at<input type="time" id="sS"></label>
+        <label for="sE">Setup finished<input type="time" id="sE"></label>
+        <label for="sF">First piece sent to inspection<input type="time" id="sF"></label>
+        <label for="sV">First piece approved<input type="time" id="sV"></label>
+      </div>
+      <div class="savebar"><button class="primary big" id="sSave">Save the changeover</button></div>
+      <div class="toast" id="sToast" role="status"></div>
+    </div>
+    <div class="card">
+      <h3>Is the procedure followed? (7 days)</h3>
+      <div class="grid kpis sm" id="sKpi"></div>
+      <h3 style="margin-top:16px">Latest changeovers</h3>
+      <div class="tablebox" style="border:0"><table><thead><tr><th>When</th><th>Setup</th><th>First-piece wait</th><th>Steps</th></tr></thead><tbody id="sRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-oee" hidden>
+  <h2>Daily OEE</h2>
+  <div class="feeds"><b>One line per machine per day, in one minute.</b> Stops come straight from the stop log. You only enter the opening time, the standard hours produced and the good or reworked pieces: availability, performance, quality and OEE are calculated automatically.</div>
+  <div class="entry">
+    <div class="card">
+      <p class="step">1. Machine and day</p>
+      <div class="pick" id="pickOM"></div>
+      <label for="eDay" style="margin-top:10px;max-width:220px">Day<input type="date" id="eDay"></label>
+      <p class="hint" id="eStops" style="margin-top:8px"></p>
+      <p class="step" style="margin-top:16px">2. Production for the day</p>
+      <div class="times four">
+        <label for="eOpen">Opening time (h)<input type="number" id="eOpen" min="0" max="24" step="0.5" value="23"></label>
+        <label for="eHs">Standard hours<input type="number" id="eHs" min="0" step="0.1"></label>
+        <label for="eGood">Good pieces<input type="number" id="eGood" min="0"></label>
+        <label for="eBad">Rework / scrap<input type="number" id="eBad" min="0" value="0"></label>
+      </div>
+      <div class="savebar"><button class="primary big" id="eSave">Save the day</button></div>
+      <div class="toast" id="eToast" role="status"></div>
+    </div>
+    <div class="card">
+      <h3>Last 7 days per machine</h3>
+      <div class="tablebox" style="border:0"><table><thead><tr><th>Mach.</th><th>Avail.</th><th>Perf.</th><th>Quality</th><th>OEE</th></tr></thead><tbody id="eSum"></tbody></table></div>
+      <h3 style="margin-top:16px">Top stop reasons (7 days)</h3>
+      <ul id="eTop" class="fb"></ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Days entered</h3>
+    <div class="tablebox"><table class="cards"><thead><tr><th>Day</th><th>Machine</th><th>Opening</th><th>Stops logged</th><th>Std hours</th><th>Unexplained</th><th>Avail.</th><th>Perf.</th><th>Quality</th><th>OEE</th></tr></thead><tbody id="eRows"></tbody></table></div>
+    <p class="hint">Unexplained = running time − standard hours: stops not logged, slower pace, micro-stops. This is the gap to clear up in the daily 5-minute meeting.</p>
+  </div>
+</section>
+
 <section id="v-outils" hidden>
   <h2>Tool requests</h2>
   <p class="lead">Each repair or purchase request has a status and a date. Those left unanswered are escalated automatically.</p>
@@ -362,6 +428,14 @@ let reqs=[
  {k:'st',m:1,b:1,x:'Subcontracted part: the 2 holes are not centred',d:d(11,8,14,0),s:1},
  {k:'amel',m:0,b:2,x:'The stop light cannot be seen from the aisle',d:d(11,4,15,0),s:0}];
 let chks=[];
+// changeover procedure (generic steps, fictitious) and its log
+const SSTEPS=["Part, program, tools and material ready (checked against the previous day's plan)","New part mounted on the free pallet while the other one is machining","Pallet program number checked","Pallet tools in place and measured","Work offset and probe checked","First piece machined and sent to inspection","First piece approved, batch started"];
+let chg=[
+ {at:d(11,8,15,40),m:0,of:'OF-2401',s:d(11,8,14,30),e:d(11,8,15,5),fs:d(11,8,15,5),fv:d(11,8,15,40),ok:7,tot:7},
+ {at:d(11,7,23,50),m:1,of:'OF-2404',s:d(11,7,22,0),e:d(11,7,23,10),fs:d(11,7,23,10),fv:d(11,7,23,50),ok:5,tot:7,miss:[2,4]},
+ {at:d(11,9,9,30),m:1,of:'OF-2404',s:d(11,9,8,10),e:d(11,9,9,0),fs:d(11,9,9,0),fv:d(11,9,9,30),ok:7,tot:7}];
+// daily production declared per machine (fictitious): opening hours, standard hours produced, good and reworked pieces
+let decl=[[0,2,23,9.5,6,0],[1,2,23,8.9,5,0],[0,3,23,8.8,5,1],[1,3,23,9.6,6,0],[0,4,23,10.2,7,0],[1,4,23,7.8,4,1],[0,7,23,9.1,6,0],[1,7,23,9.9,6,0],[0,8,23,8.6,5,0],[1,8,23,9.2,6,1]].map(([m,day,o,hs,g,b])=>({m,d:d(11,day,12),o,hs,g,b}));
 const AS=['To do','In progress','Done'];
 let acts=[
  {a:'Record a reason for every stop with 7 simple codes',o:'Continuous improvement',d:d(11,4),s:1},
@@ -373,16 +447,16 @@ let acts=[
  {a:'Daily 5-minute meeting at the machines, with tool request follow-up',o:'Team leaders',d:d(11,7),s:2}];
 acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(2027,0,29)});
 const sh=x=>new Date(x.getTime()+OFF);
-stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));reqs.forEach(x=>x.d=sh(x.d));
+stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});chg.forEach(x=>['at','s','e','fs','fv'].forEach(k=>x[k]=sh(x[k])));decl.forEach(x=>x.d=sh(x.d));tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));reqs.forEach(x=>x.d=sh(x.d));
 // Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
 const KEY='izutech-suivi-atelier-v3-en';
 let hist=[]; // status changes made in Points ouverts, newest first
 let ost={}; // open-item status by key: {st:1 taken, done:time resolved}
-const SAMPLE=JSON.stringify({stops,tools,acts,ost,reqs,chks});
-function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));(o.reqs||[]).forEach(x=>x.d=new Date(x.d));(o.chks||[]).forEach(x=>x.at=new Date(x.at));return o}
-try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{};hist=o.hist||[];own=Object.assign(OWNDEF(),o.own||{});asg=o.asg||{};if(o.reqs)reqs=o.reqs;chks=o.chks||[]}}catch(e){}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost,hist,own,asg,reqs,chks}))}catch(e){}}
-function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;reqs=o.reqs;chks=o.chks;ost={};hist=[];own=OWNDEF();asg={};render()}
+const SAMPLE=JSON.stringify({stops,tools,acts,ost,reqs,chks,chg,decl});
+function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));(o.reqs||[]).forEach(x=>x.d=new Date(x.d));(o.chks||[]).forEach(x=>x.at=new Date(x.at));(o.chg||[]).forEach(x=>['at','s','e','fs','fv'].forEach(k=>x[k]=new Date(x[k])));(o.decl||[]).forEach(x=>x.d=new Date(x.d));return o}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{};hist=o.hist||[];own=Object.assign(OWNDEF(),o.own||{});asg=o.asg||{};if(o.reqs)reqs=o.reqs;chks=o.chks||[];if(o.chg)chg=o.chg;if(o.decl)decl=o.decl}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost,hist,own,asg,reqs,chks,chg,decl}))}catch(e){}}
+function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;reqs=o.reqs;chks=o.chks;chg=o.chg;decl=o.decl;ost={};hist=[];own=OWNDEF();asg={};render()}
 
 const $=id=>document.getElementById(id);
 const fmtD=x=>x.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'});
@@ -447,7 +521,7 @@ function renderHist(){$('histRows').innerHTML=hist.map((h,j)=>{const at=new Date
   return `<tr${h.u?' class="undone"':''}><td class="mono" data-label="When"><span>${fmtD(at)} ${fmtT(at)}<span class="why">${ago(at)}</span></span></td><td class="main" data-label="">${h.what}</td><td data-label="Change"><span>${h.f==='own'?'Reassigned: ':''}${h.fr} → <b>${h.to}</b></span></td><td data-label="Team">${h.own}</td><td data-label="">${h.u?`<span class="chip n">undone at ${fmtT(new Date(h.u))}</span>`:canUndo(j)?`<button class="small" data-undo="${j}">Undo</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="5" class="hint">Nothing yet. When an item is taken on, moved forward or resolved, it shows up here.</td></tr>'}
 const ago=x=>{const h=Math.round((TODAY-x)/36e5);return h<1?'under 1 h ago':h<48?`${h} h ago`:`${Math.round(h/24)} d ago`};
 const pieceTxt=p=>p?`${p.of}${p.r0?' <span class="chip bad">R0</span>':''}${p.wa?' <span class="chip warn">WA</span>':''}${p.due<0?` <span class="chip bad">${-p.due} d late</span>`:''}`:'—';
-function renderOpen(OI){lastOI=OI;renderHist();qPick();renderReqs();renderChks();if(!document.activeElement||!document.activeElement.closest('#fiche'))renderFiche();if(!document.activeElement||!document.activeElement.closest('#ownRows'))renderOwn();renderTo();
+function renderOpen(OI){lastOI=OI;renderHist();qPick();renderReqs();renderChks();renderSerie();renderOee();if(!document.activeElement||!document.activeElement.closest('#fiche'))renderFiche();if(!document.activeElement||!document.activeElement.closest('#ownRows'))renderOwn();renderTo();
   const owners=[...new Set(OI.map(x=>x.own))];if(oF&&!owners.includes(oF))oF='';
   $('oFilt').innerHTML=[['','All teams'],...owners.map(o=>[o,o])].map(([v,l])=>`<button data-f="${v}" aria-pressed="${v===oF}">${l} <span class="hint">${v?OI.filter(x=>x.own===v).length:OI.length}</span></button>`).join('');
   const L=OI.filter(x=>!oF||x.own===oF);
@@ -545,7 +619,7 @@ $('toolRows').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)retur
 $('actRows').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=acts[+b.dataset.a];a.s=(a.s+1)%3;render()};
 ['r1','r2','r3','r4'].forEach(id=>$(id).addEventListener('input',render));
 // routing
-const VIEWS=['vue','arret','demande','fiche','ouverts','outils','actions','remontees','regles'];
+const VIEWS=['vue','arret','demande','fiche','serie','oee','ouverts','outils','actions','remontees','regles'];
 // ---- operator requests
 let qK=null,qM=-1,qB=1;
 const escT=t=>String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
@@ -584,6 +658,58 @@ $('fiche').onclick=e=>{const p=planned(fM);
     $('fToast').textContent=ok===pts.length?`Check saved: part no. ${n}, ${ok}/${pts.length} points checked.`:`Saved with ${pts.length-ok} point${pts.length-ok>1?'s':''} not ticked: the team leader will see it.`;
     $('fN').value=n+1;c.forEach(x=>{x.checked=false;x.closest('tr').classList.remove('ok')});document.querySelectorAll('#fiche input[data-fv]').forEach(x=>x.value='');persist();renderChks()}};
 function renderChks(){$('chkRows').innerHTML=chks.slice(0,8).map(c=>`<tr><td class="mono">${fmtD(c.at)} ${fmtT(c.at)}</td><td>${c.of}</td><td class="num">${c.n}</td><td><span class="chip ${c.ok===c.tot?'ok':'warn'}">${c.ok}/${c.tot}</span></td></tr>`).join('')||'<tr><td colspan="4" class="hint">No checks saved.</td></tr>'}
+// ---- changeover procedure
+let sM=0;const tIn=x=>p2(x.getHours())+':'+p2(x.getMinutes());
+const atT=v=>{const[h,m]=v.split(':').map(Number);const x=new Date();x.setHours(h,m,0,0);return x};
+function sTimes(){const n=new Date(),a=k=>tIn(new Date(n.getTime()-k*60000));$('sS').value=a(75);$('sE').value=a(35);$('sF').value=a(35);$('sV').value=a(5)}
+function renderSerie(){
+  $('pickSM').innerHTML=MACH.map((m,i)=>`<button data-sm="${i}" aria-pressed="${i===sM}">${m}</button>`).join('');
+  const p=planned(sM);$('sOf').textContent=p?`OF starting: ${p.of}${p.p?` · ${p.p} ${p.n}`:''} · phase ${p.ph}`:'';
+  if(!$('sSteps').children.length)$('sSteps').innerHTML=SSTEPS.map((t,j)=>`<tr><td><input type="checkbox" data-ss="${j}" aria-label="Done: ${t}"></td><td>${j+1}. ${t}</td></tr>`).join('');
+  const week=new Date(TODAY);week.setDate(week.getDate()-7);const W=chg.filter(c=>c.at>=week);
+  const full=W.filter(c=>c.ok===c.tot).length,avg=k=>W.length?Math.round(W.reduce((a,c)=>a+k(c),0)/W.length):0;
+  const aR=avg(c=>(c.e-c.s)/6e4),aF=avg(c=>Math.max(0,(c.fv-c.fs)/6e4));
+  $('sKpi').innerHTML=[[full===W.length?'ok':'warn',`${full}/${W.length}`,'changeovers with every step done'],['',hm(aR),'average setup, machine stopped'],[aF>30?'warn':'',hm(aF),'average first-piece wait']].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  $('sRows').innerHTML=chg.slice(0,8).map(c=>`<tr><td class="mono">${fmtD(c.at)} ${fmtT(c.s)}<span class="why">${MACH[c.m]}</span></td><td class="num">${hm(Math.round((c.e-c.s)/6e4))}</td><td class="num">${hm(Math.max(0,Math.round((c.fv-c.fs)/6e4)))}</td><td><span class="chip ${c.ok===c.tot?'ok':'warn'}">${c.ok}/${c.tot}</span>${c.miss&&c.miss.length?`<span class="why">Skipped: ${c.miss.map(j=>j+1).join(', ')}</span>`:''}</td></tr>`).join('')||'<tr><td colspan="4" class="hint">No changeover saved.</td></tr>'}
+$('pickSM').onclick=e=>{const b=e.target.closest('button');if(!b)return;sM=+b.dataset.sm;$('sToast').textContent='';renderSerie()};
+$('sSteps').onchange=e=>{const c=e.target.closest('input[data-ss]');if(c)c.closest('tr').classList.toggle('ok',c.checked)};
+$('sSave').onclick=()=>{const s=atT($('sS').value),e=atT($('sE').value),fs=atT($('sF').value),fv=atT($('sV').value);
+  if(!(e>s)){$('sToast').textContent='The end of setup must be after the machine stopped.';return}
+  const c=[...document.querySelectorAll('#sSteps input')],ok=c.filter(x=>x.checked).length,miss=c.map((x,j)=>x.checked?-1:j).filter(j=>j>=0),p=planned(sM);
+  chg.unshift({at:new Date(),m:sM,of:p?p.of:'',s,e,fs,fv,ok,tot:SSTEPS.length,miss});chg=chg.slice(0,40);
+  stops.push({m:sM,s,e,c:'reg'});if(fv>fs)stops.push({m:sM,s:fs,e:fv,c:'ctl'});
+  c.forEach(x=>{x.checked=false;x.closest('tr').classList.remove('ok')});sTimes();render();
+  $('sToast').textContent=`Changeover saved: ${MACH[sM]}, setup ${hm(Math.round((e-s)/6e4))}${fv>fs?`, first-piece wait ${hm(Math.round((fv-fs)/6e4))}`:''}, ${ok}/${SSTEPS.length} steps.${miss.length?' Skipped steps are visible to the team leader.':''} Added to the stops.`};
+sTimes();
+// ---- daily OEE
+let eM=0;const dKey=x=>x.toDateString();const pc=x=>x==null||!isFinite(x)?'—':Math.round(100*x)+'%';
+const yday=()=>{const x=new Date();do{x.setDate(x.getDate()-1)}while(x.getDay()===0||x.getDay()===6);return x};
+const stopH=(m,day)=>stops.filter(s=>s.m===m&&dKey(s.s)===dKey(day)).reduce((a,s)=>a+mins(s),0)/60;
+function oeeOf(L){const o=L.reduce((a,x)=>a+x.o,0),st=L.reduce((a,x)=>a+stopH(x.m,x.d),0),hs=L.reduce((a,x)=>a+x.hs,0),g=L.reduce((a,x)=>a+x.g,0),b=L.reduce((a,x)=>a+x.b,0);
+  const run=Math.max(0,o-st),D=o?run/o:null,P=run?Math.min(1,hs/run):null,Q=g+b?g/(g+b):null;return {o,st,hs,run,D,P,Q,E:D!=null&&P!=null&&Q!=null?D*P*Q:null,un:Math.max(0,run-hs)}}
+const h1=x=>(Math.round(x*10)/10).toFixed(1)+' h';
+const oeeC=x=>x==null?'n':x>=.6?'ok':x>=.4?'warn':'bad';
+function eDayV(){const v=$('eDay').value;if(!v)return yday();const[y,m,dd]=v.split('-').map(Number);return new Date(y,m-1,dd,12)}
+function eInfo(){$('eStops').textContent=`Stops logged that day on ${MACH[eM]}: ${h1(stopH(eM,eDayV()))} (taken from the stop log).`}
+function renderOee(){
+  $('pickOM').innerHTML=MACH.map((m,i)=>`<button data-om="${i}" aria-pressed="${i===eM}">${m}</button>`).join('');eInfo();
+  const week=new Date(TODAY);week.setDate(week.getDate()-7);
+  $('eSum').innerHTML=MACH.map((m,i)=>{const L=decl.filter(x=>x.m===i&&x.d>=week);if(!L.length)return '';const r=oeeOf(L);
+    return `<tr><td class="mono">${m.replace('Machine ','')}</td><td class="num">${pc(r.D)}</td><td class="num">${pc(r.P)}</td><td class="num">${pc(r.Q)}</td><td><span class="chip ${oeeC(r.E)}">${pc(r.E)}</span></td></tr>`}).join('')||'<tr><td colspan="5" class="hint">No day entered in the last 7 days.</td></tr>';
+  const ws=stops.filter(s=>s.s>=week);
+  $('eTop').innerHTML=MACH.map((m,i)=>{const by={};ws.filter(s=>s.m===i).forEach(s=>{const k=s.c||'none';by[k]=(by[k]||0)+mins(s)});const t=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    return t.length?`<li><b>${m}</b>: ${t.map(([k,v])=>`${k==='none'?'No reason':CL(k)} ${hm(v)}`).join(' · ')}</li>`:''}).join('')||'<li class="hint">No stops logged.</li>';
+  $('eRows').innerHTML=[...decl].sort((a,b)=>b.d-a.d||a.m-b.m).slice(0,6).map(x=>{const r=oeeOf([x]);
+    return `<tr><td class="mono" data-label="Day">${fmtD(x.d)}</td><td class="main" data-label="">${MACH[x.m]}</td><td class="num" data-label="Opening">${h1(x.o)}</td><td class="num" data-label="Stops logged">${h1(r.st)}</td><td class="num" data-label="Std hours">${h1(x.hs)}</td><td class="num" data-label="Unexplained"><span class="chip ${r.un>r.run/2?'bad':'warn'}">${h1(r.un)}</span></td><td class="num" data-label="Avail.">${pc(r.D)}</td><td class="num" data-label="Perf.">${pc(r.P)}</td><td class="num" data-label="Quality">${pc(r.Q)}</td><td data-label="OEE"><span class="chip ${oeeC(r.E)}">${pc(r.E)}</span></td></tr>`}).join('')}
+$('pickOM').onclick=e=>{const b=e.target.closest('button');if(!b)return;eM=+b.dataset.om;$('eToast').textContent='';renderOee()};
+$('eDay').addEventListener('input',eInfo);
+{const y=yday();$('eDay').value=`${y.getFullYear()}-${p2(y.getMonth()+1)}-${p2(y.getDate())}`}
+$('eSave').onclick=()=>{const day=eDayV(),o=+$('eOpen').value,hs=+$('eHs').value,g=+$('eGood').value,b=+$('eBad').value||0;
+  if(!(o>0)){$('eToast').textContent='Enter the machine opening time.';$('eOpen').focus();return}
+  if($('eHs').value===''||$('eGood').value===''){$('eToast').textContent='Enter the standard hours and the good pieces.';($('eHs').value===''?$('eHs'):$('eGood')).focus();return}
+  decl=decl.filter(x=>!(x.m===eM&&dKey(x.d)===dKey(day)));decl.push({m:eM,d:day,o,hs,g,b});const r=oeeOf([decl[decl.length-1]]);
+  $('eHs').value='';$('eGood').value='';$('eBad').value='0';render();
+  $('eToast').textContent=`Day saved: ${MACH[eM]}, ${fmtD(day)}, OEE ${pc(r.E)} (availability ${pc(r.D)}, performance ${pc(r.P)}, quality ${pc(r.Q)}).`};
 function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'vue';
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));

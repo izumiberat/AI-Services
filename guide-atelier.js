@@ -33,6 +33,7 @@
   /* Une étape : cible, conteneur à éclairer (facultatif), puis [titre, texte] en FR, EN, JA.
      Titre null = nom de l'onglet, lu dans la barre de navigation. */
   function S(sel, cl, fr, en, ja) { return { sel: sel, cl: cl, t: [fr, en, ja][LI] }; }
+  function O(st) { st.open = 1; return st; }
   function N(h, fr, en, ja) { return S('nav a[href="#' + h + '"]', 0, [null, fr], [null, en], [null, ja]); }
 
   var TOURS = {
@@ -220,9 +221,9 @@
         S('#calcbar', 0, ['Recalculer le plan', 'Après une modification (OF, pièces, compétences, règles), ce bouton met le plan à jour. L\'état du calcul est écrit à côté.'],
           ['Recalculate plan', 'After a change (orders, parts, skills, rules), this button updates the plan. The calculation status is shown next to it.'],
           ['計画を再計算', 'OF、部品、スキル、ルールを変更したら、このボタンで計画を更新します。計算の状態が横に表示されます。']),
-        S('#v-plan details.how', 0, ['Comment le plan est calculé', 'Les règles du calcul, en clair. Cliquer pour les déplier.'],
-          ['How the plan is calculated', 'The calculation rules in plain words. Click to expand.'],
-          ['計画の計算方法', '計算のルールを分かりやすく説明しています。クリックで開きます。']),
+        O(S('#v-plan details.how', 0, ['Comment le plan est calculé', 'Les règles du calcul, en clair. Ouvert ici pour la visite ; hors visite, un clic sur le titre le déplie ou le replie.'],
+          ['How the plan is calculated', 'The calculation rules in plain words. Opened here for the tour; outside the tour, a click on the title opens or closes it.'],
+          ['計画の計算方法', '計算のルールを分かりやすく説明しています。ガイド中はここで開いています。通常はタイトルをクリックすると開閉できます。'])),
         S('#rPri', '.prio', ['Ordre de priorité', 'Comment ranger les OF : R0 d\'abord, retard, WA, date de besoin ou FIFO. Le plan se recalcule avec l\'ordre choisi.'],
           ['Priority order', 'How orders are ranked: R0 first, lateness, WA, need date or FIFO. The plan is recalculated with the chosen order.'],
           ['優先順位', 'OFの並べ方を選びます（R0優先、遅れ、WA、必要日、FIFO）。選んだ順で計画が再計算されます。']),
@@ -407,12 +408,16 @@
     else show(dir);
   }
   /* shows step si; if its target is missing, moves on in direction dir */
+  var opened = null;
+  function unopen() { if (opened) { opened.open = false; opened = null; } }
   function show(dir) {
     var L = steps(), guard = 0;
+    unopen();
     while (active.si >= 0 && active.si < L.length && !target(L[active.si]) && L[active.si].sel.indexOf('nav a') !== 0 && guard++ < 50) active.si += dir;
     if (active.si >= L.length) { if (!nextTab()) finish(); return; }
     if (active.si < 0) { active.si = 0; }
     var st = L[active.si], e = target(st);
+    if (e && st.open && e.tagName === 'DETAILS' && !e.open) { e.open = true; opened = e; }
     if (e && !e.closest('header')) {
       var r = e.getBoundingClientRect(), hh = headerH(), sheet = innerWidth <= 640;
       var room = innerHeight - hh - (sheet ? 230 : 0);
@@ -467,7 +472,7 @@
   function finish() { if (active && active.mode === 'all') save({ resume: null }); close(); }
   function close() {
     if (!active) return;
-    active = null;
+    active = null; unopen();
     [block, hole, pop].forEach(function (x) { if (x) x.remove(); });
     D.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', onMove); window.removeEventListener('scroll', onMove, true);

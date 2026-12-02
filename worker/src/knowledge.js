@@ -48,6 +48,12 @@ Administratif santé : les courriers et demandes entrants sont triés et résum�
     text: `Chaque offre a un périmètre clair. Le prix affiché est un point de départ pour un périmètre défini. Après l'audit, l'entreprise reçoit un devis fixe, qui ne change pas en cours de route sans son accord. Inclus dans chaque offre : prototype sur les vraies données de l'entreprise, documentation, formation de l'équipe et 30 jours de suivi. Un abonnement à un outil d'IA est souvent nécessaire, pour un coût mensuel modeste ; il est chiffré dans le devis pour que le coût total soit connu avant de décider.`
   },
   {
+    id: "k15",
+    title: "Logiciels sur mesure",
+    url: SITE + "#sur-mesure",
+    text: `Activité principale d'IzuTech : aider les entreprises et les organisations à utiliser l'IA, et construire les logiciels adaptés à leurs besoins quand aucun outil du marché ne colle à leur métier. Exemples : remplacer une base Access ou un classeur Excel devenu fragile par une application web sur le réseau de l'entreprise, avec ses données et des écrans que l'équipe reconnaît ; suivi d'atelier et planning (arrêts machine saisis sur tablette, points ouverts envoyés à la bonne équipe, planning du lendemain calculé à partir des ordres de fabrication), avec des maquettes sur données fictives (suivi-atelier.html et planning-atelier.html) ; outils métier (devis, chantiers, stocks, commandes) reliés à l'ERP ou au logiciel comptable existant au lieu de les remplacer. Sur devis, après un échange sur les outils actuels. Interfaces possibles en français, anglais et japonais.`
+  },
+  {
     id: "k7",
     title: "Atelier : construire votre propre agent avec Claude (à partir de 450 €)",
     url: SITE + "#atelier",

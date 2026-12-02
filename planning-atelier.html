@@ -68,6 +68,7 @@ h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
 .valid{margin-top:16px;border-width:2px}
 .vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;justify-content:space-between}.vhead h3{margin:0}
 .vsum{font-weight:700;font-size:14px;padding:3px 10px;border-radius:12px;background:var(--bad-bg);color:var(--bad)}.vsum.ok{background:var(--ok-bg);color:var(--ok)}.vsum.warn{background:var(--warn-bg);color:var(--warn)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.filters button{font-size:13px;padding:4px 10px}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .vg{margin:14px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .chk.ack{opacity:.55}.chk .vu{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap;color:var(--muted)}
 .fixes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fixes button{font-size:13px;padding:4px 10px}
@@ -236,6 +237,14 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <li><b>Valider et diffuser</b><span>Appliquer les solutions ou cocher « Vu », puis « Valider et diffuser le plan » avant 16 h.</span></li>
   </ol>
   <div class="grid kpis" id="kpis"></div>
+  <div class="card" id="fins" style="margin-top:16px">
+    <div class="vhead"><h3>Quand chaque OF sera fini</h3><span id="fSum" class="vsum"></span></div>
+    <p class="hint">Date de fin calculée à partir du plan de demain, puis de la file restante de chaque machine et de sa capacité par jour. À comparer à la date de besoin pour savoir quoi annoncer au client.</p>
+    <div class="filters" id="fFilt" role="group" aria-label="Filtrer les OF"></div>
+    <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>Besoin</th><th>Fin prévue</th><th>Écart</th><th>À dire au client</th></tr></thead><tbody id="finRows"></tbody></table></div>
+    <div class="pubrow"><button type="button" id="fCopy">Copier les nouvelles dates pour le service client</button><span class="hint" id="fCopyInfo" aria-live="polite"></span></div>
+    <textarea id="fCopyTxt" hidden readonly rows="6" style="width:100%;margin-top:8px"></textarea>
+  </div>
   <div class="card valid" id="valid">
     <div class="vhead"><h3>Vérification avant diffusion</h3><span id="vSum" class="vsum" aria-live="polite"></span></div>
     <p class="hint">Tout ce qui peut empêcher le plan de tenir, trouvé automatiquement, avec une solution calculée quand il y en a une. « Appliquer » recalcule le plan ; « Vu » note que vous avez vérifié le point.</p>
@@ -436,7 +445,7 @@ function planCore(F){
         if(!cur.tasks.length){cur.row.end=si;cur=null}}
       if(resM>0)segs[si].push({k:'r0',h:cap*resM})});
     if(cur){cur.row.end='J+2';cur.row.partial=true}
-    L.forEach(o=>{const lvReq=LV(o);const anyOp=okS.some(si=>asg[si][i].lv[i]>=lvReq);const dlyd=+(S.delay&&S.delay[i])>0;later.push({o,m:i,why:anyOp?(dlyd?'Capacité atteinte à cause du retard':'Capacité de la machine atteinte'):`Pas d'opérateur de niveau ${lvReq} ${dlyd?'sur le temps restant après le retard':'sur '+MACH[i].n}`})});
+    L.forEach(o=>{const lvReq=LV(o);const anyOp=okS.some(si=>asg[si][i].lv[i]>=lvReq);const dlyd=+(S.delay&&S.delay[i])>0;later.push({o,m:i,nop:!anyOp,why:anyOp?(dlyd?'Capacité atteinte à cause du retard':'Capacité de la machine atteinte'):`Pas d'opérateur de niveau ${lvReq} ${dlyd?'sur le temps restant après le retard':'sur '+MACH[i].n}`})});
     const used=segs.flat().filter(x=>x.k!=='r0').reduce((a,x)=>a+x.h,0),capT=SH.filter((s,si)=>asg[si][i]).length*cap+(lastSi>=0?ex:0);
     return {segs,rows,used,capT,hidden,saved}});
   return {lists,asg,res:res2,later,ready,mcls}
@@ -466,6 +475,16 @@ function fixesFor(x){const m=x.m;if(m==null||!MACH[m]||S.rules.off[m])return [];
   if(S.rules.mr>0&&!S.nor0[m]&&ok(trial(()=>{S.nor0={...S.nor0,[m]:1}})))out.push({k:'nor0',m,l:`Utiliser la marge R0 de ${MACH[m].n}`});
   for(const h of [1,2,3,4,6,8]){if(ok(trial(()=>{S.ext={...S.ext,[m]:(+S.ext[m]||0)+h}}))){out.push({k:'ext',m,h,l:`+${h} h sur ${MACH[m].n} (heures sup. ou équipe en plus)`});break}}
   return out}
+// expected finish per OF: D+1 rows from the plan, then the remaining queue of each machine at its daily capacity
+function finishes(P){const R=S.rules,out=new Map();
+  MACH.forEach((m,i)=>{const r=P.res[i],nOp=SH.filter((s,si)=>P.asg[si][i]).length,capDay=R.off[i]?0:nOp*R.hs*(1-R.mr/100);let cum=0;
+    const at=()=>capDay?1+Math.ceil(cum/capDay-1e-9):null;
+    r.rows.forEach(x=>{if(!x.partial){out.set(x.o.of,{k:1,sh:x.end,m:i});return}
+      const done=r.segs.flat().filter(g=>g.of===x.o.of).reduce((a,g)=>a+g.h,0);cum+=Math.max(0,x.P.tp+x.P.tu*x.o.q+x.P.c3-done);out.set(x.o.of,{k:at(),m:i})});
+    P.later.filter(x=>x.m===i).forEach(x=>{if(x.nop){out.set(x.o.of,{k:null,m:i,why:x.why});return}const pt=PARTS[x.o.p];cum+=pt.tp+pt.tu*x.o.q+pt.c3;out.set(x.o.of,{k:at(),m:i})})});
+  P.later.filter(x=>x.m==null).forEach(x=>out.set(x.o.of,{k:null,m:null,why:x.why}));
+  return out}
+let fF='late';
 let LAST=null;
 let DIRTY=false,CALC=null;
 function edit(){DIRTY=true;render()}
@@ -495,10 +514,23 @@ function render(recalc){
       const head=op?`<div class="op">${op.n} (niv. ${op.lv[i]})${pair.length?` · aussi ${pair.join(', ')}`:''}</div>`:`<div class="op none">${r.rows.length||P.lists[i].length?'Pas d\'opérateur':'—'}</div>`;
       return `<div class="cell">${head}<div class="bar8">${seg.map(x=>`<span class="sg ${x.k}" style="width:${100*x.h/R.hs}%" title="${x.of?x.of+' · ':''}${x.k==='dly'?'Retard / arrêt':x.k==='r0'?'Marge R0':x.k==='set'?'Réglage':x.k==='ctl'?'Contrôle 3D':'Usinage'} · ${h1(x.h)} h"></span>`).join('')}</div></div>`}).join('');
     return `<div class="tlr">${lab}${cells}</div>`}).join('');
+  // finish dates per OF
+  const FIN=finishes(P),chgS=new Set(P.chg.map(x=>x.of));
+  const FR=S.ofs.map(o=>{const nd=dueDate(o.due),b=blockers(o),f=FIN.get(o.of);
+    if(b.length)return {o,nd,st:'blk',ord:2,fin:'—',gap:'',say:`Bloqué : ${b.map(x=>x.t.toLowerCase()).join(', ')}. Date à confirmer quand c'est levé.`};
+    if(!f||f.k==null)return {o,nd,st:'late',ord:0,fin:'?',gap:'',say:`Pas de date : ${(f&&f.why||'non planifié').toLowerCase()}. À traiter avant d'annoncer une date.`};
+    const fd=dAdd(f.k),late=f.k-o.due,fin=`${fmtD(fd)}${f.k===1&&f.sh!=null?' · '+SH[f.sh].n.toLowerCase():''}`;
+    if(late<=0)return {o,nd,st:'ok',ord:3,fin,gap:late<0?`${-late} j d'avance`:'le jour même',say:chgS.has(o.of)?'À l\'heure grâce à la réorganisation automatique.':S.ext[f.m]||S.nor0[f.m]?'À l\'heure avec l\'ajustement appliqué sur '+MACH[f.m].n+'.':'À l\'heure : rien à annoncer.',fd};
+    return {o,nd,st:'late',ord:1,fin,gap:`${late} j de retard`,say:`Nouvelle date à annoncer : ${fmtD(fd)}.${o.due<1?' Le besoin est déjà dépassé.':''}`,fd,late}}).sort((a,b)=>a.ord-b.ord||(b.late||0)-(a.late||0)||(a.fd||0)-(b.fd||0));
+  const nLt=FR.filter(x=>x.st==='late').length,nB=FR.filter(x=>x.st==='blk').length,nOk=FR.filter(x=>x.st==='ok').length;
+  $('fSum').className='vsum'+(nLt?'':nB?' warn':' ok');$('fSum').textContent=nLt?`${nLt} OF en retard à annoncer`:'Tous les OF prêts sont à l\'heure';
+  $('fFilt').innerHTML=[['late',`Retards (${nLt})`],['blk',`Bloqués (${nB})`],['ok',`À l'heure (${nOk})`],['all',`Tous (${FR.length})`]].map(([k,l])=>`<button type="button" data-ff="${k}" aria-pressed="${k===fF}">${l}</button>`).join('');
+  $('finRows').innerHTML=FR.filter(x=>fF==='all'||x.st===fF).map(x=>`<tr><td class="main" data-label="">${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.o.wa?' <span class="chip warn">WA</span>':''}</td><td data-label="Besoin">${fmtD(x.nd)}</td><td data-label="Fin prévue"><b>${x.fin}</b></td><td data-label="Écart"><span class="chip ${x.st==='late'?'bad':x.st==='blk'?'warn':'ok'}">${x.gap||(x.st==='blk'?'bloqué':'—')}</span></td><td data-label="À dire au client">${x.say}</td></tr>`).join('')||'<tr><td colspan="5" class="hint">Aucun OF dans cette liste.</td></tr>';
+  $('fCopyTxt').value=FR.filter(x=>x.st==='late').map(x=>`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n} : besoin le ${fmtD(x.nd)}, ${x.fd?`fin prévue le ${fmtD(x.fd)} (${x.gap})`:'date à confirmer'}`).join('\n');
   // checks before publishing: grouped, each with who, why, and computed fixes when possible
   const C=[],add=(g,id,lv,who,t,sub,fx)=>C.push({g,id,lv,who,t,s:sub,fx:fx||[]});
   P.late.forEach(x=>{const w=P.later.find(y=>y.o===x.o);const fx=fixesFor(x);
-    add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} en retard : besoin le ${fmtD(dueDate(x.o.due))}${x.o.due<1?' (déjà dépassé)':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finit J+2. ')+(fx.length?'Solutions calculées :':'Aucune solution automatique, même avec +8 h : prévenir le client du nouveau délai (fin J+2).'),fx)});
+    const fx2=FR.find(y=>y.o===x.o);add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} en retard : besoin le ${fmtD(dueDate(x.o.due))}${x.o.due<1?' (déjà dépassé)':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finit J+2. ')+(fx2&&fx2.fd?`Fin prévue : ${fmtD(fx2.fd)}. `:'')+(fx.length?'Solutions calculées :':'Aucune solution automatique, même avec +8 h : prévenir le client du nouveau délai (fin J+2).'),fx)});
   blk.forEach(o=>{const B=blockers(o);
     add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} bloqué : besoin le ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t} (${b.who})`).join(' · ')+'. Une fois levé, il entre dans le plan au prochain calcul.',B.map(b=>({k:'unb',of:o.of,f:b.k,l:`Réglé : ${b.t.toLowerCase()}`})))});
   SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:SH.findIndex(x=>x.k===o.s)].filter(a=>a===o).length;return `${o.n} (${SH.find(x=>x.k===o.s).n.toLowerCase()}${n?`, déjà sur ${n} machine${n>1?'s':''}`:''})`});
@@ -582,6 +614,10 @@ $('recalc').onclick=()=>render(true);
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
 [['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
+$('fFilt').onclick=e=>{const b=e.target.closest('button[data-ff]');if(!b)return;fF=b.dataset.ff;render()};
+$('fCopy').onclick=()=>{const t=$('fCopyTxt').value;if(!t){$('fCopyInfo').textContent='Aucun retard à annoncer.';return}
+  const show=()=>{$('fCopyTxt').hidden=false;$('fCopyTxt').select();$('fCopyInfo').textContent='Texte prêt ci-dessous : sélectionné, à copier.'};
+  try{navigator.clipboard.writeText(t).then(()=>{$('fCopyInfo').textContent='Copié : à coller dans le mail au client ou au service client.'},show)}catch(e){show()}};
 $('valid').addEventListener('click',e=>{const b=e.target.closest('button[data-fix],button[data-unfix]');if(!b)return;
   if(b.dataset.unfix){const[k,m]=b.dataset.unfix.split('|');if(k==='ext')delete S.ext[m];else delete S.nor0[m];render(true);return}
   const f=JSON.parse(b.dataset.fix);if(f.k==='ext')S.ext[f.m]=(+S.ext[f.m]||0)+f.h;else if(f.k==='nor0')S.nor0[f.m]=1;else if(f.k==='unb'){const o=S.ofs.find(x=>x.of===f.of);if(o)o[f.f]=true}

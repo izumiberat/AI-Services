@@ -68,6 +68,7 @@ h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
 .valid{margin-top:16px;border-width:2px}
 .vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;justify-content:space-between}.vhead h3{margin:0}
 .vsum{font-weight:700;font-size:14px;padding:3px 10px;border-radius:12px;background:var(--bad-bg);color:var(--bad)}.vsum.ok{background:var(--ok-bg);color:var(--ok)}.vsum.warn{background:var(--warn-bg);color:var(--warn)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.filters button{font-size:13px;padding:4px 10px}.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .vg{margin:14px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .chk.ack{opacity:.55}.chk .vu{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap;color:var(--muted)}
 .fixes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fixes button{font-size:13px;padding:4px 10px}
@@ -236,6 +237,14 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <li><b>承認して配信</b><span>解決策を適用するか「確認済み」にチェックし、16時までに「承認して計画を配信」を押します。</span></li>
   </ol>
   <div class="grid kpis" id="kpis"></div>
+  <div class="card" id="fins" style="margin-top:16px">
+    <div class="vhead"><h3>各OFの完了予定</h3><span id="fSum" class="vsum"></span></div>
+    <p class="hint">明日の計画と、各機械の残りの待ち行列・1日の能力から完了日を計算します。必要日と比べて、顧客に何を伝えるかが分かります。</p>
+    <div class="filters" id="fFilt" role="group" aria-label="OFを絞り込む"></div>
+    <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>必要日</th><th>完了予定</th><th>差</th><th>顧客への連絡</th></tr></thead><tbody id="finRows"></tbody></table></div>
+    <div class="pubrow"><button type="button" id="fCopy">顧客対応用に新しい日付をコピー</button><span class="hint" id="fCopyInfo" aria-live="polite"></span></div>
+    <textarea id="fCopyTxt" hidden readonly rows="6" style="width:100%;margin-top:8px"></textarea>
+  </div>
   <div class="card valid" id="valid">
     <div class="vhead"><h3>配信前の確認</h3><span id="vSum" class="vsum" aria-live="polite"></span></div>
     <p class="hint">計画が守れなくなる要因を自動で洗い出し、可能な場合は解決策を計算して示します。「適用」で計画を再計算し、「確認済み」でその項目を確認したことを記録します。</p>
@@ -436,7 +445,7 @@ function planCore(F){
         if(!cur.tasks.length){cur.row.end=si;cur=null}}
       if(resM>0)segs[si].push({k:'r0',h:cap*resM})});
     if(cur){cur.row.end='J+2';cur.row.partial=true}
-    L.forEach(o=>{const lvReq=LV(o);const anyOp=okS.some(si=>asg[si][i].lv[i]>=lvReq);const dlyd=+(S.delay&&S.delay[i])>0;later.push({o,m:i,why:anyOp?(dlyd?'遅れにより能力不足':'機械の能力が上限'):`${dlyd?'遅れの後の残り時間に':MACH[i].n+'に'}レベル${lvReq}の作業者がいない`})});
+    L.forEach(o=>{const lvReq=LV(o);const anyOp=okS.some(si=>asg[si][i].lv[i]>=lvReq);const dlyd=+(S.delay&&S.delay[i])>0;later.push({o,m:i,nop:!anyOp,why:anyOp?(dlyd?'遅れにより能力不足':'機械の能力が上限'):`${dlyd?'遅れの後の残り時間に':MACH[i].n+'に'}レベル${lvReq}の作業者がいない`})});
     const used=segs.flat().filter(x=>x.k!=='r0').reduce((a,x)=>a+x.h,0),capT=SH.filter((s,si)=>asg[si][i]).length*cap+(lastSi>=0?ex:0);
     return {segs,rows,used,capT,hidden,saved}});
   return {lists,asg,res:res2,later,ready,mcls}
@@ -466,6 +475,16 @@ function fixesFor(x){const m=x.m;if(m==null||!MACH[m]||S.rules.off[m])return [];
   if(S.rules.mr>0&&!S.nor0[m]&&ok(trial(()=>{S.nor0={...S.nor0,[m]:1}})))out.push({k:'nor0',m,l:`${MACH[m].n}のR0余裕を使う`});
   for(const h of [1,2,3,4,6,8]){if(ok(trial(()=>{S.ext={...S.ext,[m]:(+S.ext[m]||0)+h}}))){out.push({k:'ext',m,h,l:`${MACH[m].n}に+${h}時間（残業または追加シフト）`});break}}
   return out}
+// expected finish per OF: D+1 rows from the plan, then the remaining queue of each machine at its daily capacity
+function finishes(P){const R=S.rules,out=new Map();
+  MACH.forEach((m,i)=>{const r=P.res[i],nOp=SH.filter((s,si)=>P.asg[si][i]).length,capDay=R.off[i]?0:nOp*R.hs*(1-R.mr/100);let cum=0;
+    const at=()=>capDay?1+Math.ceil(cum/capDay-1e-9):null;
+    r.rows.forEach(x=>{if(!x.partial){out.set(x.o.of,{k:1,sh:x.end,m:i});return}
+      const done=r.segs.flat().filter(g=>g.of===x.o.of).reduce((a,g)=>a+g.h,0);cum+=Math.max(0,x.P.tp+x.P.tu*x.o.q+x.P.c3-done);out.set(x.o.of,{k:at(),m:i})});
+    P.later.filter(x=>x.m===i).forEach(x=>{if(x.nop){out.set(x.o.of,{k:null,m:i,why:x.why});return}const pt=PARTS[x.o.p];cum+=pt.tp+pt.tu*x.o.q+pt.c3;out.set(x.o.of,{k:at(),m:i})})});
+  P.later.filter(x=>x.m==null).forEach(x=>out.set(x.o.of,{k:null,m:null,why:x.why}));
+  return out}
+let fF='late';
 let LAST=null;
 let DIRTY=false,CALC=null;
 function edit(){DIRTY=true;render()}
@@ -495,10 +514,23 @@ function render(recalc){
       const head=op?`<div class="op">${op.n}（Lv${op.lv[i]}）${pair.length?` · ${pair.join('、')}も担当`:''}</div>`:`<div class="op none">${r.rows.length||P.lists[i].length?'作業者なし':'—'}</div>`;
       return `<div class="cell">${head}<div class="bar8">${seg.map(x=>`<span class="sg ${x.k}" style="width:${100*x.h/R.hs}%" title="${x.of?x.of+' · ':''}${x.k==='dly'?'遅れ・停止':x.k==='r0'?'R0用の余裕':x.k==='set'?'段取り':x.k==='ctl'?'三次元測定':'加工'} · ${h1(x.h)} h"></span>`).join('')}</div></div>`}).join('');
     return `<div class="tlr">${lab}${cells}</div>`}).join('');
+  // finish dates per OF
+  const FIN=finishes(P),chgS=new Set(P.chg.map(x=>x.of));
+  const FR=S.ofs.map(o=>{const nd=dueDate(o.due),b=blockers(o),f=FIN.get(o.of);
+    if(b.length)return {o,nd,st:'blk',ord:2,fin:'—',gap:'',say:`ブロック中：${b.map(x=>x.t).join('、')}。解消後に日付を確定。`};
+    if(!f||f.k==null)return {o,nd,st:'late',ord:0,fin:'?',gap:'',say:`日付なし：${(f&&f.why||'未計画')}。日付を伝える前に対応してください。`};
+    const fd=dAdd(f.k),late=f.k-o.due,fin=`${fmtD(fd)}${f.k===1&&f.sh!=null?' · '+SH[f.sh].n.toLowerCase():''}`;
+    if(late<=0)return {o,nd,st:'ok',ord:3,fin,gap:late<0?`${-late}日早い`:'当日',say:chgS.has(o.of)?'自動の組み替えで間に合います。':S.ext[f.m]||S.nor0[f.m]?MACH[f.m].n+'に適用した調整で間に合います。':'間に合います：連絡不要。',fd};
+    return {o,nd,st:'late',ord:1,fin,gap:`${late}日遅れ`,say:`新しい日付を連絡：${fmtD(fd)}。${o.due<1?'必要日はすでに過ぎています。':''}`,fd,late}}).sort((a,b)=>a.ord-b.ord||(b.late||0)-(a.late||0)||(a.fd||0)-(b.fd||0));
+  const nLt=FR.filter(x=>x.st==='late').length,nB=FR.filter(x=>x.st==='blk').length,nOk=FR.filter(x=>x.st==='ok').length;
+  $('fSum').className='vsum'+(nLt?'':nB?' warn':' ok');$('fSum').textContent=nLt?`遅れを連絡するOF ${nLt}件`:'準備済みOFはすべて間に合います';
+  $('fFilt').innerHTML=[['late',`遅れ (${nLt})`],['blk',`ブロック中 (${nB})`],['ok',`間に合う (${nOk})`],['all',`すべて (${FR.length})`]].map(([k,l])=>`<button type="button" data-ff="${k}" aria-pressed="${k===fF}">${l}</button>`).join('');
+  $('finRows').innerHTML=FR.filter(x=>fF==='all'||x.st===fF).map(x=>`<tr><td class="main" data-label="">${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.o.wa?' <span class="chip warn">WA</span>':''}</td><td data-label="納期">${fmtD(x.nd)}</td><td data-label="完了予定"><b>${x.fin}</b></td><td data-label="差"><span class="chip ${x.st==='late'?'bad':x.st==='blk'?'warn':'ok'}">${x.gap||(x.st==='blk'?'ブロック中':'—')}</span></td><td data-label="顧客への連絡">${x.say}</td></tr>`).join('')||'<tr><td colspan="5" class="hint">該当するOFはありません。</td></tr>';
+  $('fCopyTxt').value=FR.filter(x=>x.st==='late').map(x=>`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}：必要日 ${fmtD(x.nd)}、${x.fd?`完了予定 ${fmtD(x.fd)}（${x.gap}）`:'日付未定'}`).join('\n');
   // checks before publishing: grouped, each with who, why, and computed fixes when possible
   const C=[],add=(g,id,lv,who,t,sub,fx)=>C.push({g,id,lv,who,t,s:sub,fx:fx||[]});
   P.late.forEach(x=>{const w=P.later.find(y=>y.o===x.o);const fx=fixesFor(x);
-    add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} 遅れ：必要日 ${fmtD(dueDate(x.o.due))}${x.o.due<1?'（すでに超過）':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'翌々日に完了。')+(fx.length?'計算済みの解決策：':'+8時間でも自動の解決策はありません。顧客に新しい納期（翌々日完了）を連絡してください。'),fx)});
+    const fx2=FR.find(y=>y.o===x.o);add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} 遅れ：必要日 ${fmtD(dueDate(x.o.due))}${x.o.due<1?'（すでに超過）':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'翌々日に完了。')+(fx2&&fx2.fd?`完了予定：${fmtD(fx2.fd)}。`:'')+(fx.length?'計算済みの解決策：':'+8時間でも自動の解決策はありません。顧客に新しい納期（翌々日完了）を連絡してください。'),fx)});
   blk.forEach(o=>{const B=blockers(o);
     add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} ブロック中：必要日 ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t}（${b.who}）`).join(' · ')+'。解消されると、次の計算で計画に入ります。',B.map(b=>({k:'unb',of:o.of,f:b.k,l:`解決済み：${b.t}`})))});
   SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:SH.findIndex(x=>x.k===o.s)].filter(a=>a===o).length;return `${o.n} (${SH.find(x=>x.k===o.s).n.toLowerCase()}${n?`、すでに${n}台担当`:''})`});
@@ -582,6 +614,10 @@ $('recalc').onclick=()=>render(true);
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
 [['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
+$('fFilt').onclick=e=>{const b=e.target.closest('button[data-ff]');if(!b)return;fF=b.dataset.ff;render()};
+$('fCopy').onclick=()=>{const t=$('fCopyTxt').value;if(!t){$('fCopyInfo').textContent='連絡する遅れはありません。';return}
+  const show=()=>{$('fCopyTxt').hidden=false;$('fCopyTxt').select();$('fCopyInfo').textContent='下にテキストを用意し、選択しました。コピーしてください。'};
+  try{navigator.clipboard.writeText(t).then(()=>{$('fCopyInfo').textContent='コピーしました。顧客や顧客対応へのメールに貼り付けてください。'},show)}catch(e){show()}};
 $('valid').addEventListener('click',e=>{const b=e.target.closest('button[data-fix],button[data-unfix]');if(!b)return;
   if(b.dataset.unfix){const[k,m]=b.dataset.unfix.split('|');if(k==='ext')delete S.ext[m];else delete S.nor0[m];render(true);return}
   const f=JSON.parse(b.dataset.fix);if(f.k==='ext')S.ext[f.m]=(+S.ext[f.m]||0)+f.h;else if(f.k==='nor0')S.nor0[f.m]=1;else if(f.k==='unb'){const o=S.ofs.find(x=>x.of===f.of);if(o)o[f.f]=true}

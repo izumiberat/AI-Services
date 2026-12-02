@@ -251,6 +251,13 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <p class="hint">昨日配布した計画と、勤務の終わりに申告された実績の比較。差の理由は現場で記録された停止から自動で入ります。計画が守られているか、守られていなければ理由が分かります。不足分は待ち行列に残り、次の計画に入ります。</p>
     <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>計画</th><th>実績</th><th>差</th><th>理由</th></tr></thead><tbody id="aRows"></tbody></table></div>
   </div>
+  <div class="card" id="load4" style="margin-top:16px">
+    <div class="vhead"><h3>4週間の負荷とボトルネック</h3><span id="lSum" class="vsum"></span></div>
+    <p class="hint">今後4週間、部品がどの機械を通るか。今週は現在のOF、その後は品番ごとの必要数（現場の申告で毎日更新）から計算。機械が能力を超えるとすぐにボトルネックとして表示します。</p>
+    <div class="tablebox"><table class="cards"><thead><tr id="lHead"></tr></thead><tbody id="lRows"></tbody></table></div>
+    <div id="lAlerts" style="margin-top:10px"></div>
+    <details class="how"><summary>品番ごとの必要数（変更可）</summary><div class="tablebox"><table><thead><tr id="fHead"></tr></thead><tbody id="fcRows"></tbody></table></div></details>
+  </div>
   <div class="card valid" id="valid">
     <div class="vhead"><h3>配信前の確認</h3><span id="vSum" class="vsum" aria-live="polite"></span></div>
     <p class="hint">計画が守れなくなる要因を自動で洗い出し、可能な場合は解決策を計算して示します。「適用」で計画を再計算し、「確認済み」でその項目を確認したことを記録します。</p>
@@ -343,6 +350,8 @@ const PARTS0={
  'P-205':{n:'エンドプレート',m:[0,1],tp:1.2,tu:0.9,c3:0.4,lv:2,est:['c3','lv'],g:[[10,'レーザー切断（外注）'],[20,'5軸加工'],[30,'三次元測定']]}};
 // yesterday's published plan and what was declared done (fictitious); w = reason noted when no stop was logged
 const YDAY0=[{of:'OF-2391',p:'P-114',m:0,q:3,f:3},{of:'OF-2393',p:'P-160',m:1,q:2,f:1,w:'ctl'},{of:'OF-2394',p:'P-205',m:1,q:4,f:4},{of:'OF-2395',p:'P-185',m:2,q:6,f:6},{of:'OF-2396',p:'P-171',m:3,q:10,f:6},{of:'OF-2397',p:'P-190',m:4,q:20,f:20}];
+// expected needs per part for the next 3 weeks (fictitious), updated from what the shop floor declares
+const FC0={'P-101':[55,60,50],'P-114':[18,20,16],'P-120':[8,6,8],'P-133':[90,100,80],'P-140':[100,150,90],'P-152':[100,140,100],'P-160':[10,12,10],'P-171':[70,80,70],'P-185':[40,60,40],'P-190':[140,150,130],'P-195':[70,80,70],'P-205':[28,30,26]};
 const SAMPLE={
  ofs:[
   {of:'OF-2401',p:'P-114',ph:20,q:3,due:-3,wa:false,ent:25,r0:true,prev:true,prog:true,tools:true,mat:true},
@@ -373,7 +382,7 @@ const SAMPLE={
 const KEY='izutech-planning-v1-ja',PUB='izutech-planning-j1-ja',STOPS='izutech-suivi-atelier-v3-ja';
 let S=JSON.parse(JSON.stringify(SAMPLE));
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
-function fill(){if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -497,7 +506,7 @@ let LAST=null;
 let DIRTY=false,CALC=null;
 function edit(){DIRTY=true;render()}
 function render(recalc){
-  persist();renderAdh();const R=S.rules;
+  persist();renderAdh();renderLoad();const R=S.rules;
   $('today').textContent="本日："+TODAY.toLocaleDateString('ja-JP',{weekday:'long',day:'numeric',month:'long'});
   $('dPlan').textContent=D1.toLocaleDateString('ja-JP',{weekday:'long',day:'numeric',month:'long'});
   if(recalc||!LAST){LAST=plan();CALC=new Date();DIRTY=false}const P=LAST;
@@ -622,6 +631,26 @@ $('recalc').onclick=()=>render(true);
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
 [['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
+function weekStart(k){const x=new Date(TODAY);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7)+7*k);return x}
+const wkL=k=>weekStart(k).toLocaleDateString('ja-JP',{day:'2-digit',month:'2-digit'});
+function load4(){const R=S.rules,W=[0,1,2,3],load=MACH.map(()=>W.map(()=>0)),parts=MACH.map(()=>W.map(()=>({})));
+  const capW=MACH.map((m,i)=>R.off[i]?0:SH.filter(sh=>S.ops.some(o=>o.s===sh.k&&o.lv[i]>=1)).length*R.hs*(1-R.mr/100)*5);
+  const put=(w,p,q)=>{const P=PARTS[p];if(!P||!q)return;const ms=P.m.filter(i=>!R.off[i]);if(!ms.length)return;const h=P.tp+P.tu*q+P.c3;
+    const i=ms.reduce((a,b)=>(capW[b]?load[b][w]/capW[b]:9)<(capW[a]?load[a][w]/capW[a]:9)?b:a);load[i][w]+=h;parts[i][w][p]=(parts[i][w][p]||0)+q};
+  [...S.ofs].sort((a,b)=>PARTS[b.p].tu*b.q-PARTS[a.p].tu*a.q).forEach(o=>put(0,o.p,o.q));
+  [1,2,3].forEach(w=>Object.entries(S.fc).sort((a,b)=>(PARTS[b[0]]?PARTS[b[0]].tu*b[1][w-1]:0)-(PARTS[a[0]]?PARTS[a[0]].tu*a[1][w-1]:0)).forEach(([p,q])=>put(w,p,q[w-1])));
+  return {load,parts,capW}}
+function renderLoad(){const L=load4(),W=[0,1,2,3],pc=(i,w)=>L.capW[i]?Math.round(100*L.load[i][w]/L.capW[i]):null;
+  $('lHead').innerHTML=`<th>機械</th>${W.map(w=>`<th>${wkL(w)}の週</th>`).join('')}`;
+  $('lRows').innerHTML=MACH.map((m,i)=>`<tr><td class="main" data-label="">${m.n}<span class="why">${L.capW[i]?`能力 週${h1(L.capW[i])}時間`:'使用不可'}</span></td>${W.map(w=>{const v=pc(i,w);return `<td data-label="${wkL(w)}の週"><span class="chip ${v==null?'n':v>=100?'bad':v>=85?'warn':'ok'}">${v==null?'—':v+'%'}</span> <span class="hint">${h1(L.load[i][w])} h</span></td>`}).join('')}</tr>`).join('');
+  const A=[];MACH.forEach((m,i)=>W.forEach(w=>{const v=pc(i,w);if(v!=null&&v>=100){const top=Object.entries(L.parts[i][w]).sort((a,b)=>PARTS[b[0]].tu*b[1]-PARTS[a[0]].tu*a[1]).slice(0,2);
+    const free=W.filter(k=>k<w&&k>0&&pc(i,k)<85).pop();const alt=PARTS[top[0][0]].m.filter(j=>j!==i&&pc(j,w)!=null&&pc(j,w)<85);
+    A.push(`<div class="esc"><span class="lvl l3">ボトルネック</span><div class="t"><div>${m.n}、${wkL(w)}の週：${v}%（能力${h1(L.capW[i])}時間に対し${h1(L.load[i][w])}時間）</div><div class="s">対象部品：${top.map(([p,q])=>`${p} ${PARTS[p].n} (${q})`).join(', ')}。対策案：${[free!=null?`一部を${wkL(free)}の週に前倒し（${pc(i,free)}%）`:'',alt.length?`一部を${MACH[alt[0]].n}へ移す（${pc(alt[0],w)}%）`:'','残業または勤務帯の追加','関係する顧客に連絡'].filter(Boolean).join('・')}。</div></div></div>`)}}));
+  $('lSum').className='vsum'+(A.length?'':' ok');$('lSum').textContent=A.length?`ボトルネック${A.length}件`:'ボトルネックなし';
+  $('lAlerts').innerHTML=A.join('');
+  $('fHead').innerHTML=`<th>品番</th>${[1,2,3].map(w=>`<th>${wkL(w)}</th>`).join('')}`;
+  if(!document.activeElement||!document.activeElement.closest('#fcRows'))$('fcRows').innerHTML=Object.entries(S.fc).map(([p,q])=>`<tr><td>${p} ${PARTS[p]?PARTS[p].n:''}</td>${q.map((v,k)=>`<td><input type="number" min="0" data-fcp="${p}" data-fck="${k}" value="${v}" aria-label="${p}、${wkL(k+1)}の週" style="width:70px"></td>`).join('')}</tr>`).join('')}
+$('fcRows').addEventListener('change',e=>{const x=e.target.closest('input[data-fcp]');if(!x)return;S.fc[x.dataset.fcp][+x.dataset.fck]=Math.max(0,+x.value||0);persist();renderLoad()});
 function renderAdh(){const Y=S.yday||[],yd=dSub(1),st=readStops()||[],mm=m=>m>=60?`${Math.floor(m/60)}時間${String(Math.round(m%60)).padStart(2,'0')}分`:`${Math.round(m)}分`;
   const tu=o=>PARTS[o.p]?PARTS[o.p].tu:1,pl=Y.reduce((a,o)=>a+tu(o)*o.q,0),dn=Y.reduce((a,o)=>a+tu(o)*Math.min(o.f,o.q),0),full=Y.filter(o=>o.f>=o.q).length,pc=pl?Math.round(100*dn/pl):100;
   $('aSum').className='vsum'+(pc>=95?' ok':pc>=80?' warn':'');$('aSum').textContent=`計画達成率 ${pc}% · 完了OF ${full}/${Y.length}`;

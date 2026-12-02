@@ -409,6 +409,21 @@ T = [
 ('aria-label="Pièces faites : ${o.of}"', 'aria-label="Pieces made: ${o.of}"', 'aria-label="実績数：${o.of}"'),
 ("gap<0?gap+' pièce'+(gap<-1?'s':''):'tenu'", "gap<0?gap+' piece'+(gap<-1?'s':''):'kept'", "gap<0?gap+'個':'達成'"),
 ("mm=m=>m>=60?`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,'0')}`:`${Math.round(m)} min`;", "mm=m=>m>=60?`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,'0')}`:`${Math.round(m)} min`;", "mm=m=>m>=60?`${Math.floor(m/60)}時間${String(Math.round(m%60)).padStart(2,'0')}分`:`${Math.round(m)}分`;"),
+('<h3>Charge à 4 semaines et goulots</h3>', '<h3>4-week load and bottlenecks</h3>', '<h3>4週間の負荷とボトルネック</h3>'),
+("Où passent les pièces, machine par machine, sur les 4 semaines à venir : cette semaine avec les OF en cours, ensuite avec les besoins par pièce, mis à jour chaque jour à partir de ce que l'atelier déclare. Un goulot est signalé dès qu'une machine dépasse sa capacité.", 'Where parts go, machine by machine, over the next 4 weeks: this week from the current orders, then from the needs per part, updated daily from what the shop floor declares. A bottleneck is flagged as soon as a machine goes over its capacity.', '今後4週間、部品がどの機械を通るか。今週は現在のOF、その後は品番ごとの必要数（現場の申告で毎日更新）から計算。機械が能力を超えるとすぐにボトルネックとして表示します。'),
+('<summary>Besoins par pièce (modifiables)</summary>', '<summary>Needs per part (editable)</summary>', '<summary>品番ごとの必要数（変更可）</summary>'),
+("const wkL=k=>weekStart(k).toLocaleDateString('fr-FR',", "const wkL=k=>weekStart(k).toLocaleDateString('en-GB',", "const wkL=k=>weekStart(k).toLocaleDateString('ja-JP',"),
+("`<th>Machine</th>${W.map(w=>`<th>Sem. du ${wkL(w)}</th>`).join('')}`", "`<th>Machine</th>${W.map(w=>`<th>Week of ${wkL(w)}</th>`).join('')}`", "`<th>機械</th>${W.map(w=>`<th>${wkL(w)}の週</th>`).join('')}`"),
+("`capacité ${h1(L.capW[i])} h / semaine`:'indisponible'", "`capacity ${h1(L.capW[i])} h / week`:'unavailable'", "`能力 週${h1(L.capW[i])}時間`:'使用不可'"),
+('data-label="Sem. du ${wkL(w)}"', 'data-label="Week of ${wkL(w)}"', 'data-label="${wkL(w)}の週"'),
+("v==null?'—':v+' %'", "v==null?'—':v+'%'", "v==null?'—':v+'%'"),
+('<span class="lvl l3">Goulot</span>', '<span class="lvl l3">Bottleneck</span>', '<span class="lvl l3">ボトルネック</span>'),
+('${m.n}, semaine du ${wkL(w)} : ${v} % (${h1(L.load[i][w])} h pour ${h1(L.capW[i])} h)', '${m.n}, week of ${wkL(w)}: ${v}% (${h1(L.load[i][w])} h for ${h1(L.capW[i])} h)', '${m.n}、${wkL(w)}の週：${v}%（能力${h1(L.capW[i])}時間に対し${h1(L.load[i][w])}時間）'),
+('Pièces en cause : ${top', 'Parts involved: ${top', '対象部品：${top'),
+(". Pistes : ${[free!=null?`avancer une partie en semaine du ${wkL(free)} (${pc(i,free)} %)`:'',alt.length?`passer une partie sur ${MACH[alt[0]].n} (${pc(alt[0],w)} %)`:'','heures sup. ou équipe en plus','prévenir les clients concernés'].filter(Boolean).join(' · ')}.", ". Options: ${[free!=null?`bring part of it forward to the week of ${wkL(free)} (${pc(i,free)}%)`:'',alt.length?`move part of it to ${MACH[alt[0]].n} (${pc(alt[0],w)}%)`:'','overtime or an extra shift','tell the customers concerned'].filter(Boolean).join(' · ')}.", "。対策案：${[free!=null?`一部を${wkL(free)}の週に前倒し（${pc(i,free)}%）`:'',alt.length?`一部を${MACH[alt[0]].n}へ移す（${pc(alt[0],w)}%）`:'','残業または勤務帯の追加','関係する顧客に連絡'].filter(Boolean).join('・')}。"),
+("`${A.length} goulot${A.length>1?'s':''} prévu${A.length>1?'s':''}`:'Aucun goulot prévu'", "`${A.length} bottleneck${A.length>1?'s':''} ahead`:'No bottleneck ahead'", "`ボトルネック${A.length}件`:'ボトルネックなし'"),
+("`<th>Pièce</th>${[1,2,3].map(w=>`<th>${wkL(w)}</th>`).join('')}`", "`<th>Part</th>${[1,2,3].map(w=>`<th>${wkL(w)}</th>`).join('')}`", "`<th>品番</th>${[1,2,3].map(w=>`<th>${wkL(w)}</th>`).join('')}`"),
+('aria-label="${p}, semaine du ${wkL(k+1)}"', 'aria-label="${p}, week of ${wkL(k+1)}"', 'aria-label="${p}、${wkL(k+1)}の週"'),
 ]
 LANG = {'en': 1, 'ja': 2}
 def build(lang):

@@ -45,9 +45,9 @@
         S('#kpis', 0, ['Les chiffres clés', 'Heures d\'arrêt sur 7 jours, part des arrêts avec un motif (objectif 90 %), demandes d\'outils et actions en retard. Vert : tout va bien. Orange ou rouge : à regarder.'],
           ['Key figures', 'Stop hours over 7 days, share of stops with a reason (target 90%), overdue tool requests and actions. Green is fine; orange or red needs a look.'],
           ['主要な数字', '過去7日間の停止時間、理由が記録された停止の割合（目標90％）、期限を過ぎた工具依頼とアクションです。緑は良好、オレンジや赤は確認が必要です。']),
-        S('#bars', '.card', ['Heures d\'arrêt par motif', 'Les motifs qui ont coûté le plus d\'heures sur 7 jours : c\'est là qu\'une action rapporte le plus.'],
-          ['Stop hours by reason', 'The reasons that cost the most hours over 7 days: that is where an action pays off most.'],
-          ['理由別の停止時間', '過去7日間で最も時間を失った理由です。ここに手を打つと効果が最も大きくなります。']),
+        S('#bars', '.card', ['Heures d\'arrêt par motif', 'Les motifs qui ont coûté le plus d\'heures sur 7 jours : c\'est là qu\'une action rapporte le plus. Une pièce non conforme ouvre deux actions : la qualité trie la pièce, la phase précédente traite la cause.'],
+          ['Stop hours by reason', 'The reasons that cost the most hours over 7 days: that is where an action pays off most. A non-conforming part opens two actions: quality sorts the part, the previous phase fixes the cause.'],
+          ['理由別の停止時間', '過去7日間で最も時間を失った理由です。ここに手を打つと効果が最も大きくなります。不適合品は2つの対応を開きます。品質が部品を選別し、前工程が原因を対策します。']),
         S('#topEsc', '.card', ['Les points les plus prioritaires', 'Les 4 points ouverts les plus urgents, avec l\'équipe responsable. Le lien ouvre la liste complète.'],
           ['Highest-priority items', 'The 4 most urgent open items, with the team in charge. The link opens the full list.'],
           ['優先度の高い事項', '最も急ぐ未解決事項4件と担当チームです。リンクから一覧全体を開けます。']),
@@ -65,9 +65,9 @@
         S('#pickM', 0, ['1. Machine', 'Toucher la machine arrêtée (et la palette, sur une machine à 2 palettes). L\'OF en cours s\'affiche dessous, repris du plan diffusé.'],
           ['1. Machine', 'Tap the stopped machine (and the pallet, on a 2-pallet machine). The current order shows underneath, taken from the published plan.'],
           ['1. 機械', '止まった機械をタップします（2パレット機ではパレットも）。下に、配信された計画から作業中のOFが表示されます。']),
-        S('#pickC', 0, ['2. Motif', 'Choisir le motif. L\'équipe prévenue est écrite sous chaque motif : personne n\'a besoin de faire suivre.'],
-          ['2. Reason', 'Pick the reason. The team that gets notified is written under each reason, so nobody has to pass it on.'],
-          ['2. 理由', '理由を選びます。各理由の下に連絡先のチームが書かれているので、誰かが伝え直す必要はありません。']),
+        S('#pickC', 0, ['2. Motif', 'Choisir le motif. L\'équipe prévenue est écrite sous chaque motif : personne n\'a besoin de faire suivre. Pièce non conforme : la qualité et la phase précédente sont prévenues.'],
+          ['2. Reason', 'Pick the reason. The team that gets notified is written under each reason, so nobody has to pass it on. Non-conforming part: quality and the previous phase are both notified.'],
+          ['2. 理由', '理由を選びます。各理由の下に連絡先のチームが書かれているので、誰かが伝え直す必要はありません。不適合品は品質と前工程の両方に連絡されます。']),
         S('#durs', 0, ['3. Durée', 'Une durée toute faite, ou l\'heure de début et de fin.'],
           ['3. Duration', 'A ready-made duration, or the start and end times.'],
           ['3. 時間', '用意された時間を選ぶか、開始と終了の時刻を入力します。']),
@@ -208,9 +208,9 @@
         S('#v-regles .rules', 0, ['Seuils', 'Changer un chiffre met à jour les remontées tout de suite.'],
           ['Thresholds', 'Changing a figure updates escalations straight away.'],
           ['しきい値', '数字を変えると、エスカレーションがすぐに更新されます。']),
-        S('#ownRows', '.tablebox', ['Qui est prévenu', 'L\'équipe prévenue pour chaque motif ; le nom d\'une personne est facultatif. Le changement s\'applique tout de suite.'],
-          ['Who is notified', 'The team notified for each reason; a person\'s name is optional. Changes apply straight away.'],
-          ['連絡先', '理由ごとの連絡先チームです。個人名は任意です。変更はすぐに反映されます。'])
+        S('#ownRows', '.tablebox', ['Qui est prévenu', 'L\'équipe prévenue pour chaque motif ; le nom d\'une personne est facultatif. Le changement s\'applique tout de suite. La ligne « cause à la phase précédente » dit qui traite la cause d\'une pièce non conforme.'],
+          ['Who is notified', 'The team notified for each reason; a person\'s name is optional. Changes apply straight away. The “cause at the previous phase” row says who handles the cause of a non-conforming part.'],
+          ['連絡先', '理由ごとの連絡先チームです。個人名は任意です。変更はすぐに反映されます。「前工程での原因対策」の行で、不適合品の原因対策の担当を決めます。'])
       ]
     },
     planning: {
@@ -259,12 +259,12 @@
           ['機械別の詳細', '機械ごとの順番、段取り、加工、3D検査、作業者です。機械をクリックすると開きます。'])
       ],
       of: [
-        N('of', 'La liste des OF. Le chiffre sur l\'onglet = OF bloqués. Pour chacun, la colonne État dit ce qui manque et qui doit le lever.',
-          'The list of orders. The number on the tab is the blocked orders. For each, the Status column says what is missing and who must clear it.',
-          'OFの一覧です。タブの数字は未準備のOFの数です。それぞれ状態の列に、足りないものと解消する担当者が表示されます。'),
-        S('#imp', '.card', ['Reprendre le fichier Excel', 'Importer le fichier du planning actuel. Le modèle n\'est qu\'un point de départ : l\'import s\'adapte aux colonnes de l\'atelier.'],
+        N('of', 'La liste des OF. Le chiffre sur l\'onglet = OF bloqués. La colonne État, juste après le numéro, dit ce qui manque et qui doit le lever ; les boutons Tous / Bloqués / Prêts filtrent la liste.',
+          'The list of orders. The number on the tab is the blocked orders. The Status column, right after the number, says what is missing and who must clear it; the All / Blocked / Ready buttons filter the list.',
+          'OFの一覧です。タブの数字は未準備のOFの数です。番号のすぐ後の状態の列に、足りないものと解消する担当者が表示されます。「すべて／未準備／準備済み」ボタンで絞り込めます。'),
+        O(S('#imp', '.card', ['Reprendre le fichier Excel', 'Importer le fichier du planning actuel. Le modèle n\'est qu\'un point de départ : l\'import s\'adapte aux colonnes de l\'atelier.'],
           ['Use the planning Excel file', 'Import the current planning file. The template is only a starting point: the import adapts to the shop\'s columns.'],
-          ['計画用Excelファイルを取り込む', '現在の計画ファイルを取り込みます。テンプレートは出発点にすぎず、工場の列に合わせられます。']),
+          ['計画用Excelファイルを取り込む', '現在の計画ファイルを取り込みます。テンプレートは出発点にすぎず、工場の列に合わせられます。'])),
         S('#ofRows', '.tablebox', ['Un OF n\'entre dans le plan que s\'il est prêt', 'Phase précédente finie (l\'ordre des phases vient de la gamme, onglet Pièces), programme validé, outils et matière disponibles. Cocher ou décocher pour voir l\'effet sur le plan.'],
           ['An order only enters the plan when it is ready', 'Previous operation finished (the order of operations comes from the routing, Parts tab), program approved, tools and material available. Tick or untick to see the effect on the plan.'],
           ['準備のできたOFだけが計画に入ります', '前工程の完了（工程の順番は部品タブの工程順）、プログラム承認、工具と材料の準備です。チェックを付け外しすると、計画への影響が分かります。']),
@@ -286,10 +286,15 @@
           'ERPまたは取り込んだファイルからの部品ごとの時間（分）です（OFごとの段取り、1個あたりの加工、ロットごとの3D検査、必要レベル、使える機械）。'),
         S('#ptRows', '.tablebox', ['Valeurs estimées et temps réels', 'La gamme est sous chaque désignation. Sous chaque temps, la moyenne réelle du mois dernier (à partir de 3 OF) : « Reprendre » la met à jour. Les valeurs ≈ sont estimées.'],
           ['Estimated and actual times', 'The routing is under each description. Under each time, last month\'s actual average (from 3 orders): “Use” updates it. Values marked ≈ are estimates.'],
-          ['推定値と実績', '工程順は各品名の下にあります。各時間の下に先月の実績平均（3 OF以上）があり、「反映」で更新できます。≈ の付いた値は推定です。']),
-        S('#stkRows', '.tablebox', ['Stock par phase', 'Outils et pièces sous-traitées dont chaque phase a besoin, avec le stock et le besoin des OF. Un OF sans sa part est bloqué ; sous le seuil, l\'article est à commander avant de devenir le goulot. La qualité passe en premier : seuls les outils en bon état comptent.'],
-          ['Stock by operation', 'Tools and subcontracted parts each operation needs, with the stock and the need of orders. An order without its share is blocked; below the threshold, the item should be ordered before it becomes the bottleneck. Quality comes first: only tools in good condition count.'],
-          ['工程別の在庫', '各工程に必要な工具と外注部品、在庫とOFの必要数です。割り当てのないOFは未準備になり、基準を下回った品目はボトルネックになる前に発注します。品質が最優先で、良好な状態の工具だけを数えます。'])
+          ['推定値と実績', '工程順は各品名の下にあります。各時間の下に先月の実績平均（3 OF以上）があり、「反映」で更新できます。≈ の付いた値は推定です。'])
+      ],
+      stock: [
+        N('stock', 'Le stock d\'outils et de pièces sous-traitées dont chaque phase a besoin. Le chiffre sur l\'onglet = articles à commander ou en goulot.',
+          'Stock of the tools and subcontracted parts each operation needs. The number on the tab is the items to order or causing a bottleneck.',
+          '各工程に必要な工具と外注部品の在庫です。タブの数字は、要発注またはボトルネックの品目数です。'),
+        S('#stkRows', '.tablebox', ['Stock par phase', 'Pour chaque article : stock, seuil, besoin des OF et délai de réappro. Un OF sans sa part est bloqué ; sous le seuil, l\'article est à commander avant de devenir le goulot. La qualité passe en premier : seuls les outils en bon état comptent.'],
+          ['Stock by operation', 'For each item: stock, threshold, need of orders and lead time. An order without its share is blocked; below the threshold, the item should be ordered before it becomes the bottleneck. Quality comes first: only tools in good condition count.'],
+          ['工程別の在庫', '品目ごとの在庫、基準、OFの必要数、補充リードタイムです。割り当てのないOFは未準備になり、基準を下回った品目はボトルネックになる前に発注します。品質が最優先で、良好な状態の工具だけを数えます。'])
       ],
       regles: [
         N('regles', 'Les réglages qui guident le calcul, modifiables sans toucher au programme.',

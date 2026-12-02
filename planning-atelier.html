@@ -39,6 +39,7 @@ h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
 .langs{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}.langs a{padding:3px 8px;color:var(--accent);text-decoration:none}.langs a[aria-current]{background:var(--accent);color:var(--accent-ink)}
 .today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
 nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+nav.more{-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent)}
 nav a{flex:none;padding:9px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
 nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -208,6 +209,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 .how{margin:-4px 0 12px;font-size:14px;color:var(--muted)}.how summary{cursor:pointer;color:var(--accent);font-weight:600}.how p{margin:6px 0 0;max-width:72ch}
 .keyline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:-4px 0 10px}.keyline .route{margin:0}
 .dethd{margin:24px 0 4px;font-size:15px}
+.impc summary{cursor:pointer;list-style:revert}.impc summary h3{display:inline;margin:0}.impc[open] summary{margin-bottom:10px}
 .det{margin-top:8px;padding-block:10px}.det summary{cursor:pointer}.det[open] summary{margin-bottom:8px}
 @media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi:last-child{grid-column:1/-1}}
 .prio{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}.prio select{max-width:100%}.prio .hint{flex-basis:100%}
@@ -230,6 +232,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <a href="#of">OF à planifier <span class="count" id="nBlk"></span></a>
       <a href="#competences">Compétences</a>
       <a href="#pieces">Pièces</a>
+      <a href="#stock">Stock <span class="count" id="nStk"></span></a>
       <a href="#regles">Règles</a>
     </nav>
   </div>
@@ -250,7 +253,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <span class="hint">Premier pas : des critères simples et visibles. Ensuite, sur les données du client, une IA peut proposer un meilleur enchaînement et apprendre les temps réels à partir des arrêts saisis ; le planificateur garde la main et valide.</span></div>
   <ol class="steps">
     <li><b>Mettre à jour les OF</b><span>Importer le fichier Excel du planning ou cocher ce qui est prêt dans <a href="#of">OF à planifier</a>.</span></li>
-    <li><b>Vérifier</b><span>La vérification ci-dessous liste les retards, blocages et manques, avec qui prévenir et une solution calculée quand il y en a une.</span></li>
+    <li><b>Vérifier</b><span>La vérification ci-dessous liste les retards, blocages et manques, avec qui prévenir et une solution calculée quand il y en a une. <a href="#plan" data-focus="valid">Aller à la vérification</a></span></li>
     <li><b>Valider et diffuser</b><span>Appliquer les solutions ou cocher « Vu », puis « Valider et diffuser le plan » avant <span class="pubT">16 h</span>.</span></li>
   </ol>
   <div class="grid kpis" id="kpis"></div>
@@ -313,8 +316,8 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <p class="lead">Chaque OF a une complexité (niveau d'opérateur requis, repris de la pièce et modifiable). Un OF n'entre dans le plan que s'il est prêt : phase précédente entièrement terminée (règle qualité), programme validé, outils et matière disponibles. Cocher ou décocher pour voir le plan changer.</p>
   <p class="hint">Un OF bloqué indique ce qui manque et qui doit le lever (colonne État). Quand c'est levé, cocher la case : l'OF entre dans le plan au prochain calcul. Les blocages apparaissent aussi dans la vérification avant diffusion.</p>
   <p class="hint">Le bouton <b>Parcours</b> montre la vie de la pièce d'une phase à l'autre : où elle est passée (atelier, sous-traitant, qualité), quand, et les non-conformités. Une non-conformité est rattachée à la phase qui l'a causée, pas à celle qui l'a trouvée. Chez le client, ces données viennent des déclarations de fin de phase (ERP) et du suivi atelier.</p>
-  <div class="card" style="margin-bottom:12px">
-    <h3>Reprendre le fichier Excel du planning</h3>
+  <details class="card impc" style="margin-bottom:12px">
+    <summary><h3>Reprendre le fichier Excel du planning</h3></summary>
     <p class="hint" style="margin-top:-4px">Importer le fichier Excel (ou CSV) utilisé aujourd'hui : une ligne par OF. Les colonnes sont reconnues par leur titre (OF, Pièce ou Article, Phase, Quantité, Besoin, R0, WA, Date d'entrée, Réglage TP, Usinage TU, Contrôle 3D, Niveau, Machines, Phase préc. finie, Programme, Outils, Matière) ; seules OF, Pièce et Quantité sont obligatoires. Le fichier est lu dans ce navigateur et n'est envoyé nulle part. Chez le client, l'outil lit directement l'ERP ou le fichier partagé.</p>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       <label class="filebtn">Importer un fichier Excel ou CSV<input type="file" id="imp" accept=".xlsx,.xls,.csv,.txt"></label>
@@ -322,8 +325,9 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     </div>
     <p class="hint">Le modèle n'est qu'un point de départ : l'import s'adapte au fichier actuel de l'atelier (autres intitulés, colonnes en plus, autre ordre). À l'installation, les intitulés propres à l'entreprise sont ajoutés à la reconnaissance.</p>
     <div class="toast" id="impInfo" role="status"></div>
-  </div>
-  <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>Pièce</th><th>Phase</th><th>Qté</th><th>Besoin</th><th>Complexité</th><th>R0</th><th>WA</th><th>Entré le</th><th>Phase préc. finie</th><th>Programme</th><th>Outils</th><th>Matière</th><th>État</th></tr></thead><tbody id="ofRows"></tbody></table></div>
+  </details>
+  <div class="filters" id="ofFilt" role="group" aria-label="Filtrer les OF"></div>
+  <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>État</th><th>Pièce</th><th>Phase</th><th>Qté</th><th>Besoin</th><th>Complexité</th><th>R0</th><th>WA</th><th>Entré le</th><th>Phase préc. finie</th><th>Programme</th><th>Outils</th><th>Matière</th></tr></thead><tbody id="ofRows"></tbody></table></div>
 </section>
 
 <section id="v-competences" hidden>
@@ -340,7 +344,11 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <p class="hint">Niveau requis : si l'entreprise n'en a pas encore par pièce, laisser 1 partout (tout opérateur formé sur la machine), puis le référent technique les confirme pièce par pièce. Un niveau non confirmé reste marqué <span class="est">≈</span>.</p>
   <div style="margin:0 0 10px"><button type="button" class="small" id="realAll" hidden></button></div>
   <div class="tablebox"><table class="cards"><thead><tr><th>Pièce</th><th>Désignation</th><th>Machines</th><th>Réglage par OF (min)</th><th>Usinage par pièce (min)</th><th>Cycle</th><th>Contrôle 3D par lot (min)</th><th>Niveau requis</th></tr></thead><tbody id="ptRows"></tbody></table></div>
-  <h3 style="margin-top:18px">Stock par phase : outils et pièces sous-traitées</h3>
+</section>
+
+<section id="v-stock" hidden>
+  <h2>Stock par phase</h2>
+  <p class="lead">Outils et pièces sous-traitées dont chaque phase a besoin : stock, seuil, besoin des OF en cours et délai de réappro. Un stock trop bas devient un goulot.</p>
   <p class="hint">Ce que chaque phase consomme (outils, pièces venant d'un sous-traitant, matière), le stock actuel et le besoin des OF en cours. Le stock est partagé entre les OF prêts (R0 d'abord, puis par date de besoin) : un OF qui n'a pas sa part est bloqué et apparaît dans la vérification avant diffusion. Sous le seuil, l'article est à commander, en tenant compte du délai de réappro, avant qu'il ne devienne le goulot.</p>
   <p class="hint">La qualité passe en premier : les pièces coûtent cher et une erreur coûte beaucoup. Un outil ne compte dans le stock que s'il est en bon état : mieux vaut un OF qui attend son outil qu'une pièce non conforme usinée avec un outil usé. Chez le client, le stock vient de l'ERP ou du magasin.</p>
   <div class="tablebox"><table class="cards"><thead><tr><th>Article</th><th>Type</th><th>Pour (pièce, phase)</th><th>Stock</th><th>Seuil</th><th>Besoin des OF</th><th>Délai</th><th>État</th></tr></thead><tbody id="stkRows"></tbody></table></div>
@@ -419,16 +427,18 @@ const STK0=[{id:'fr16',n:'Fraise carbure Ø16',k:'outil',f:[['P-160',30],['P-114
  {id:'cnmg',n:'Plaquettes de tournage CNMG',k:'outil',f:[['P-140',10],['P-152',10],['P-185',20]],use:0.1,stk:20,min:10,lead:3,who:'Outillage / achats'},
  {id:'cbn',n:'Meule CBN',k:'outil',f:[['P-190',40],['P-195',40]],use:0.02,stk:2,min:1,lead:15,who:'Outillage / achats'},
  {id:'fl',n:'Flasque découpée laser',k:'st',f:[['P-205',20]],use:1,stk:8,min:10,lead:10,who:'Achats (sous-traitant)'}];
+const NCS0={'OF-2404':[{ph:10,at:30,n:1,t:'défaut de soudure, vu au démarrage de l\'usinage (arrêt déclaré dans le suivi atelier)',d:'renvoyée au sous-traitant'}],'OF-2413':[{ph:20,at:30,n:2,t:'dureté hors tolérance',d:'retraitées'}]};
 const STK_K={outil:'Outil',st:'Pièce sous-traitée',mat:'Matière'};
 const stkFor=o=>S.stk.filter(x=>x.f.some(([p,ph])=>p===o.p&&String(ph)===String(o.ph)));
 const needOf=(x,o)=>Math.ceil(o.q*x.use-1e-9);
+const stkNeed=x=>S.ofs.filter(o=>stkFor(o).includes(x)).reduce((a,o)=>a+needOf(x,o),0);
 // share the stock between OFs otherwise ready, R0 first then by need date; an OF that cannot get its share is blocked
 function stkShort(){const left=Object.fromEntries(S.stk.map(x=>[x.id,+x.stk||0])),out=new Map();
   S.ofs.filter(o=>o.prev&&o.prog&&o.tools&&o.mat).sort((a,b)=>(b.r0-a.r0)||(a.due-b.due)||a.of.localeCompare(b.of)).forEach(o=>{
     stkFor(o).forEach(x=>{const n=needOf(x,o);if(left[x.id]>=n)left[x.id]-=n;else(out.get(o.of)||out.set(o.of,[]).get(o.of)).push({x,n,a:left[x.id]})})});
   return {out,left}}
 const REAL0={'P-101':{tp:[0.9,5],tu:[0.45,5]},'P-114':{tp:[2.4,4],tu:[3.3,4]},'P-120':{tu:[1.35,3]},'P-160':{tp:[2.5,3]},'P-171':{tu:[0.7,6]},'P-185':{tp:[1.25,3]},'P-205':{c3:[0.5,2]}};
-function fill(){if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));if(!S.nc)S.nc=JSON.parse(JSON.stringify(NCS0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -458,11 +468,10 @@ function routeH(o,i,full){const g=PARTS[o.p].g;if(!g||!curG(o))return '';const c
     return `<span class="${st}" title="Phase ${ph} · ${L}${st==='done'?' · faite':st==='wip'?' · en cours':st==='cur'?' · à planifier':' · à venir'}">${ph}${full||st==='cur'?' '+(full?L:lab.toLowerCase()):''}${mk}</span>`}).join('<i>›</i>')+`</div>`}
 function hereH(o,i){return two(o,i)?'<div class="here"><b>OP1 palette 1 → OP2 palette 2</b></div>':''}
 // life of the part across its routing; a non-conformity is booked to the phase that caused it, not the one that found it (fictitious)
-const NCS={'OF-2404':[{ph:10,at:30,n:1,t:'défaut de soudure, vu au démarrage de l\'usinage (arrêt déclaré dans le suivi atelier)',d:'renvoyée au sous-traitant'}],'OF-2413':[{ph:20,at:30,n:2,t:'dureté hors tolérance',d:'retraitées'}]};
 const teamOf=lab=>/sous-traitant/i.test(lab)?'Sous-traitant':/contr[ôo]le/i.test(lab)?'Qualité':'Atelier';
-let PCO=new Set();
+let PCO=new Set(),ofF='';
 function parcours(o,FIN){const g=PARTS[o.p].g;if(!g||!curG(o))return '<p class="hint">Pas de gamme pour cette pièce (onglet Pièces).</p>';
-  const cur=+o.ph,nb=g.filter(x=>x[0]<cur).length,E=o.ent||0,nc=NCS[o.of]||[],f=FIN.get(o.of),bl=blockers(o);
+  const cur=+o.ph,nb=g.filter(x=>x[0]<cur).length,E=o.ent||0,nc=S.nc[o.of]||[],f=FIN.get(o.of),bl=blockers(o);
   const li=g.map(([ph,lab,ops],j)=>{let st,when='',who=teamOf(lab);
     if(ph<cur){const a=dSub(E-Math.floor(j*E/nb)),b=dSub(E-Math.floor((j+1)*E/nb)),wip=j===nb-1&&!o.prev;st=wip?'<span class="chip warn">En cours</span>':'<span class="chip ok">Faite ✓</span>';when=wip?`depuis ${fmtD(a)}`:`${fmtD(a)} → ${fmtD(b)}`}
     else if(ph===cur){st=bl.length?'<span class="chip bad">Bloquée</span>':'<span class="chip n">À planifier</span>';if(f&&f.m!=null)who=MACH[f.m].n+(ops===2?' · OP1 + OP2':'');when=bl.length?bl.map(x=>x.t).join(' · '):f&&f.k?`fin prévue J+${f.k}`:''}
@@ -615,13 +624,13 @@ function render(recalc){
   P.late.forEach(x=>{const w=P.later.find(y=>y.o===x.o);const fx=fixesFor(x);
     const fx2=FR.find(y=>y.o===x.o);add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} en retard : besoin le ${fmtD(dueDate(x.o.due))}${x.o.due<1?' (déjà dépassé)':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finit J+2. ')+(fx2&&fx2.fd?`Fin prévue : ${fmtD(fx2.fd)}. `:'')+(fx.length?'Solutions calculées :':'Aucune solution automatique, même avec +8 h : prévenir le client du nouveau délai (fin J+2).'),fx)});
   blk.forEach(o=>{const B=blockers(o);
-    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} bloqué : besoin le ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t} (${b.who})`).join(' · ')+'. Une fois levé, il entre dans le plan au prochain calcul. '+`<a href="#of" data-focus="of-${o.of}">Voir l\'OF</a>`,B.filter(b=>b.k!=='stk').map(b=>({k:'unb',of:o.of,f:b.k,l:`Réglé : ${b.t.toLowerCase()}`})))});
+    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} bloqué : besoin le ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t} (${b.who})`).join(' · ')+'. Une fois levé, il entre dans le plan au prochain calcul. '+`<a href="#of" data-focus="of-${o.of}">Voir l\'OF</a>`+(B.some(b=>b.k==='stk')?` · <a href="#stock">Voir le stock</a>`:''),B.filter(b=>b.k!=='stk').map(b=>({k:'unb',of:o.of,f:b.k,l:`Réglé : ${b.t.toLowerCase()}`})))});
   SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:SH.findIndex(x=>x.k===o.s)].filter(a=>a===o).length;return `${o.n} (${SH.find(x=>x.k===o.s).n.toLowerCase()}${n?`, déjà sur ${n} machine${n>1?'s':''}`:''})`});
     add('res',`op|${si}|${i}`,2,"Chef d'équipe",`${m.n} sans opérateur qualifié en équipe ${s.n.toLowerCase()}`,q.length?`Qualifiés sur cette machine : ${q.join(', ')}. Un changement d'équipe ou des heures en plus remettent la machine en route.`:'Personne de qualifié dans la matrice : former un opérateur ou passer les OF sur une autre machine.')}}));
   const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
   if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])add('res',`pan|${x.m}|${+x.s}`,2,'Maintenance',`Panne déclarée sur ${MACH[x.m].n} le ${fmtD(x.s)}`,'Confirmer que la machine est disponible demain, sinon la marquer indisponible dans les règles.')});
   MACH.forEach((m,i)=>{const d=+S.delay[i]||0;if(d)add('res','dly|'+i,1,'Planning',`Retard de ${h1(d)} h saisi sur ${m.n}`,'Déjà pris en compte dans le plan. Le remettre à « Pas de retard » quand il est rattrapé.');if(R.off[i])add('res','off|'+i,1,'Maintenance',`${m.n} marquée indisponible`,'Ses OF sont passés sur les autres machines possibles ou reportés.')});
-  const SK=stkShort();S.stk.forEach(x=>{const nd=S.ofs.filter(o=>stkFor(o).includes(x)).reduce((a,o)=>a+needOf(x,o),0);if(+x.stk<x.min||nd>+x.stk)add('res','stk|'+x.id,nd>+x.stk?2:1,x.who,`Stock bas : ${x.n} (stock ${x.stk}, seuil ${x.min})`,`Besoin des OF en cours : ${nd}. Délai de réappro : ${x.lead} j. À commander maintenant, sinon ce stock devient le goulot. <a href="#pieces" data-focus="stk-${x.id}">Voir le stock</a>`)});
+  S.stk.forEach(x=>{const nd=stkNeed(x);if(+x.stk<x.min||nd>+x.stk)add('res','stk|'+x.id,nd>+x.stk?2:1,x.who,nd>+x.stk?`Stock insuffisant pour les OF en cours : ${x.n} (stock ${x.stk}, besoin ${nd})`:`Stock bas : ${x.n} (stock ${x.stk}, seuil ${x.min})`,`Besoin des OF en cours : ${nd}. Délai de réappro : ${x.lead} j. À commander maintenant, sinon ce stock devient le goulot. <a href="#stock" data-focus="stk-${x.id}">Voir le stock</a>`)});
   const OP=readOpen(),opM=i=>OP?OP.items.filter(x=>x.m===i):[];
   if(OP)OP.items.filter(x=>x.pr===1&&x.m!=null&&MACH[x.m]&&P.lists[x.m]&&P.lists[x.m].length).forEach(x=>add('open','p1|'+x.what,2,x.own,`Point ouvert P1 : ${x.what}`,'Vérifier avec cette équipe avant de diffuser : la machine a des OF prévus demain.'));
   const lt=P.later.filter(x=>x.o.due>1);if(lt.length)add('info','later|'+lt.map(x=>x.o.of).join(','),1,'Planning',`${lt.length} OF prêt${lt.length>1?'s':''} reporté${lt.length>1?'s':''} à J+2, sans retard sur le besoin`,lt.map(x=>`${x.o.of}${x.o.r0?' (R0)':''} : ${x.why.toLowerCase()}`).join(' · '));
@@ -682,7 +691,8 @@ function render(recalc){
       r.rows.map((x,k)=>`<tr><td class="num" data-label="Ordre">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">finit J+2</span>':''}</td><td data-label="Pièce">${x.o.p} ${x.P.n} · ph. ${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">niv. ${LV(x.o)}</span></td><td class="num" data-label="Qté">${x.o.q}</td><td data-label="Réglage">${x.setNote}${x.setNote==='réglage'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="Usinage">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="Contrôle 3D">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="Palette">${x.pal===0?'1 (OP1) + 2 (OP2)':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="Opérateur">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></details>`}).join('');
   // OF table
   const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
-  $('ofRows').innerHTML=S.ofs.map(o=>{const b=blockers(o);return `<tr id="of-${o.of}"><td class="main" data-label=""><span>${o.of} <button type="button" class="small pcb" data-pc="${o.of}" aria-expanded="${PCO.has(o.of)}">Parcours${(NCS[o.of]||[]).length?' · NC':''}</button></span></td><td data-label="Pièce">${o.p} ${PARTS[o.p].n}</td><td data-label="Phase">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="Qté">${o.q}</td><td class="mono" data-label="Besoin">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="Complexité"><select class="small" data-ofl="${o.of}" aria-label="Niveau requis pour ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Niveau ${n}${n===PARTS[o.p].lv?' (pièce)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="Entré le">${fmtD(dSub(o.ent||0))}</td><td data-label="Phase préc.">${ck(o,'prev')}</td><td data-label="Programme">${ck(o,'prog')}</td><td data-label="Outils">${ck(o,'tools')}</td><td data-label="Matière">${ck(o,'mat')}</td><td data-label="État">${b.length?`<span class="chip bad">Bloqué</span>`:`<span class="chip ok">Prêt</span>`}${b.length?`<span class="why">${b.map(x=>x.t+' ('+x.who+')').join(' · ')}</span>`:''}</td></tr>${PCO.has(o.of)?`<tr class="pcrow"><td colspan="14" data-label="">${parcours(o,FIN)}</td></tr>`:''}`}).join('');
+  $('ofFilt').innerHTML=[['','Tous',S.ofs.length],['blk','Bloqués',blk.length],['ok','Prêts',S.ofs.length-blk.length]].map(([v,l,n])=>`<button type="button" data-of-f="${v}" aria-pressed="${v===ofF}">${l} (${n})</button>`).join('');
+  $('ofRows').innerHTML=S.ofs.filter(o=>!ofF||(ofF==='blk')===!!blockers(o).length).map(o=>{const b=blockers(o);return `<tr id="of-${o.of}"><td class="main" data-label=""><span>${o.of} <button type="button" class="small pcb" data-pc="${o.of}" aria-expanded="${PCO.has(o.of)}">Parcours${(S.nc[o.of]||[]).length?' · NC':''}</button></span></td><td data-label="État"><span>${b.length?`<span class="chip bad">Bloqué</span>`:`<span class="chip ok">Prêt</span>`}${b.length?`<span class="why">${b.map(x=>x.t+' ('+x.who+')').join(' · ')}</span>`:''}</span></td><td data-label="Pièce">${o.p} ${PARTS[o.p].n}</td><td data-label="Phase">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="Qté">${o.q}</td><td class="mono" data-label="Besoin">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="Complexité"><select class="small" data-ofl="${o.of}" aria-label="Niveau requis pour ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Niveau ${n}${n===PARTS[o.p].lv?' (pièce)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="Entré le">${fmtD(dSub(o.ent||0))}</td><td data-label="Phase préc.">${ck(o,'prev')}</td><td data-label="Programme">${ck(o,'prog')}</td><td data-label="Outils">${ck(o,'tools')}</td><td data-label="Matière">${ck(o,'mat')}</td></tr>${PCO.has(o.of)?`<tr class="pcrow"><td colspan="14" data-label="">${parcours(o,FIN)}</td></tr>`:''}`}).join('');
   // skills
   $('skHead').innerHTML=`<tr><th>Opérateur</th><th>Équipe</th>${MACH.map(m=>`<th>${m.n}</th>`).join('')}</tr>`;
   $('skRows').innerHTML=S.ops.map((o,oi)=>`<tr><td>${o.n}</td><td>${SH.find(s=>s.k===o.s).n}</td>${o.lv.map((v,i)=>`<td><select class="small lv${v}" data-op="${oi}" data-m="${i}" aria-label="Niveau de ${o.n} sur ${MACH[i].n}">${[0,1,2,3].map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
@@ -690,7 +700,8 @@ function render(recalc){
   const ptc=(k,p,f,lbl)=>{const r=(S.real[k]||{})[f],cur=Math.round(p[f]*60),rv=r?Math.round(r[0]*60):null,ok=r&&r[1]>=3,diff=ok&&Math.abs(rv-cur)>=Math.max(5,0.1*cur);
     return `<td class="num" data-label="${lbl}"><span>${(p.est||[]).includes(f)?'<span class="est" title="Valeur estimée">≈</span> ':''}<input class="ptin" type="number" min="0" step="5" data-pt="${k}" data-f="${f}" value="${cur}" aria-label="${lbl} ${k}">${r?`<span class="why">réel ${pm} : ${rv} min (${r[1]} OF)${diff?` <button type="button" class="small" data-real="${k}|${f}">Reprendre</button>`:ok?' ✓':' · trop peu d\'OF'}</span>`:''}</span></td>`};
   $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr id="pt-${k}"><td class="main" data-label="">${k}</td><td data-label="Désignation"><span>${p.n}${p.g?`<span class="why">Gamme : ${p.g.map(x=>x[0]+' '+x[1]).join(' → ')}</span>`:''}</span></td><td data-label="Machines">${p.m.map(i=>MACH[i].n).join(', ')}</td>${ptc(k,p,'tp','Réglage par OF (min)')}${ptc(k,p,'tu','Usinage par pièce (min)')}<td data-label="Cycle"><span class="chip n">${CLN[cls(p.tu)]}</span></td>${ptc(k,p,'c3','Contrôle 3D par lot (min)')}<td data-label="Niveau">${(p.est||[]).includes('lv')?'<span class="est" title="Valeur estimée">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="Niveau ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
-  $('stkRows').innerHTML=S.stk.map(x=>{const nd=S.ofs.filter(o=>stkFor(o).includes(x)).reduce((a,o)=>a+needOf(x,o),0),v=+x.stk||0;
+  const nSk=S.stk.filter(x=>stkNeed(x)>+x.stk||+x.stk<x.min).length;$('nStk').textContent=nSk;$('nStk').hidden=!nSk;
+  $('stkRows').innerHTML=S.stk.map(x=>{const nd=stkNeed(x),v=+x.stk||0;
     const st=nd>v?'<span class="chip bad">Goulot</span>':v<x.min?'<span class="chip warn">À commander</span>':'<span class="chip ok">OK</span>';
     return `<tr id="stk-${x.id}"><td class="main" data-label="">${x.n}</td><td data-label="Type">${STK_K[x.k]}</td><td data-label="Pour"><span>${x.f.map(([p,ph])=>`${p} phase ${ph}`).join(', ')}</span></td><td class="num" data-label="Stock"><input class="ptin" type="number" min="0" step="1" data-stk="${x.id}" data-f="stk" value="${x.stk}" aria-label="Stock ${x.n}"></td><td class="num" data-label="Seuil"><input class="ptin" type="number" min="0" step="1" data-stk="${x.id}" data-f="min" value="${x.min}" aria-label="Seuil ${x.n}"></td><td class="num" data-label="Besoin des OF">${nd}</td><td class="num" data-label="Délai">${x.lead} j</td><td data-label="État">${st}</td></tr>`}).join('');
   const nR=Object.entries(S.real).reduce((a,[k,o])=>a+(PARTS[k]?Object.entries(o).filter(([f,r])=>r[1]>=3&&Math.abs(Math.round(r[0]*60)-Math.round(PARTS[k][f]*60))>=Math.max(5,0.1*PARTS[k][f]*60)).length:0),0);
@@ -703,6 +714,7 @@ function render(recalc){
 }
 $('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;edit();return}
   const x=e.target.closest('input[data-of]');if(!x)return;const o=S.ofs.find(o=>o.of===x.dataset.of);o[x.dataset.k]=x.checked;edit()};
+$('ofFilt').onclick=e=>{const b=e.target.closest('button[data-of-f]');if(!b)return;ofF=b.dataset.ofF;render()};
 $('ofRows').addEventListener('click',e=>{const b=e.target.closest('button[data-pc]');if(!b)return;const k=b.dataset.pc;PCO.has(k)?PCO.delete(k):PCO.add(k);render();const n=document.querySelector(`button[data-pc="${k}"]`);if(n)n.focus()});
 $('skRows').onchange=e=>{const x=e.target.closest('select[data-op]');if(!x)return;S.ops[+x.dataset.op].lv[+x.dataset.m]=+x.value;edit()};
 function useReal(k,f){const r=S.real[k][f];PARTS[k][f]=Math.round(r[0]*60)/60;PARTS[k].est=(PARTS[k].est||[]).filter(y=>y!==f)}
@@ -808,7 +820,7 @@ function importRows(rows){if(!rows.length)throw new Error('Fichier vide');
       prev:yes(g.prev)!==false,prog:yes(g.prog)!==false,tools:yes(g.tools)!==false,mat:yes(g.mat)!==false})});
   if(!ofs.length)throw new Error('Aucune ligne avec OF, pièce et quantité');
   ofs.forEach(o=>{if(o.ent==null)o.ent=ofs.length-o._i;delete o._i}); // no entry date: file order = arrival order
-  S.ofs=ofs;S.man={};S.ord={};render(true);
+  S.ofs=ofs;S.man={};S.ord={};S.nc={};render(true);
   $('impInfo').textContent=`${ofs.length} OF importés${added?`, ${added} ${added>1?'pièces ajoutées':'pièce ajoutée'} (valeurs manquantes estimées, listées dans « Ce qui manque »)`:''}${skipped?`, ${skipped} lignes ignorées (OF, pièce ou quantité manquant)`:''}. Le plan est recalculé.`}
 function parseCSV(t){t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0]||'';const sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?';':(first.includes('\t')?'\t':',');
   const rows=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
@@ -825,11 +837,15 @@ $('tpl').onclick=()=>{const H=['OF','Pièce','Désignation','Phase','Quantité',
   const fmt=d=>d.toLocaleDateString('fr-FR');const ex=[['OF-3001','P-101','Bride de fixation',10,12,fmt(dAdd(1)),'non','non',fmt(dSub(6)),'1','0,4','0,3',1,'Machine A, Machine B','oui','oui','oui','oui'],['OF-3002','P-114','Carter arrière',20,3,fmt(dAdd(1)),'oui','non',fmt(dSub(2)),'2','3,5','0,8',3,'Machine A, Machine B','oui','oui','oui','oui'],['OF-3003','X-500','Nouvelle pièce',10,5,fmt(dAdd(2)),'non','oui',fmt(dSub(4)),'1,5','1,2','0,2',2,'Centre D','non','oui','oui','oui']];
   const csv='\ufeff'+[H,...ex].map(r=>r.map(c=>{c=String(c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='modele-planning.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
-const VIEWS=['plan','of','competences','pieces','regles'];
+const VIEWS=['plan','of','competences','pieces','stock','regles'];
 function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'plan';VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
 window.addEventListener('hashchange',route);
 render();route();
+// tabs that do not fit fade out on the right, and the current tab is scrolled into view
+(function(){const n=document.querySelector('nav');if(!n)return;const f=()=>n.classList.toggle('more',n.scrollLeft+n.clientWidth<n.scrollWidth-4);
+  const c=()=>{const a=n.querySelector('a[aria-current="page"]');if(a)n.scrollLeft=Math.max(0,a.offsetLeft-n.offsetLeft-40);f()};
+  n.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);window.addEventListener('hashchange',()=>setTimeout(c,0));c()})();
 </script>
 <script src="guide-atelier.js" defer></script>
 </body>

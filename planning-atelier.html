@@ -65,7 +65,15 @@ h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
 .esc:first-of-type{border-top:0}
 .lvl{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px;white-space:nowrap}
 .lvl.l1{background:var(--warn-bg);color:var(--warn)} .lvl.l2{background:var(--soft);color:var(--accent)} .lvl.l3{background:var(--bad-bg);color:var(--bad)}
-.esc .t{min-width:0} .esc .s{color:var(--muted);font-size:13px} .esc a{color:var(--accent)}
+.valid{margin-top:16px;border-width:2px}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;justify-content:space-between}.vhead h3{margin:0}
+.vsum{font-weight:700;font-size:14px;padding:3px 10px;border-radius:12px;background:var(--bad-bg);color:var(--bad)}.vsum.ok{background:var(--ok-bg);color:var(--ok)}.vsum.warn{background:var(--warn-bg);color:var(--warn)}
+.vg{margin:14px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.chk.ack{opacity:.55}.chk .vu{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap;color:var(--muted)}
+.fixes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fixes button{font-size:13px;padding:4px 10px}
+.applied{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:13px}.applied .chip button{border:0;background:none;color:inherit;cursor:pointer;font-weight:700;padding:0 0 0 4px}
+.pubrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.esc .t{min-width:0;flex:1} .esc .s{color:var(--muted);font-size:13px} .esc a{color:var(--accent)}
 .tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -224,10 +232,17 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <span class="hint">Premier pas : des critères simples et visibles. Ensuite, sur les données du client, une IA peut proposer un meilleur enchaînement et apprendre les temps réels à partir des arrêts saisis ; le planificateur garde la main et valide.</span></div>
   <ol class="steps">
     <li><b>Mettre à jour les OF</b><span>Importer le fichier Excel du planning ou cocher ce qui est prêt dans <a href="#of">OF à planifier</a>.</span></li>
-    <li><b>Lever les manques et les blocages</b><span>Les listes ci-dessous disent quoi demander, et à qui.</span></li>
-    <li><b>Ajuster puis diffuser</b><span>Glisser les OF d'une machine à l'autre si besoin, puis « Diffuser le plan » avant 16 h.</span></li>
+    <li><b>Vérifier</b><span>La vérification ci-dessous liste les retards, blocages et manques, avec qui prévenir et une solution calculée quand il y en a une.</span></li>
+    <li><b>Valider et diffuser</b><span>Appliquer les solutions ou cocher « Vu », puis « Valider et diffuser le plan » avant 16 h.</span></li>
   </ol>
   <div class="grid kpis" id="kpis"></div>
+  <div class="card valid" id="valid">
+    <div class="vhead"><h3>Vérification avant diffusion</h3><span id="vSum" class="vsum" aria-live="polite"></span></div>
+    <p class="hint">Tout ce qui peut empêcher le plan de tenir, trouvé automatiquement, avec une solution calculée quand il y en a une. « Appliquer » recalcule le plan ; « Vu » note que vous avez vérifié le point.</p>
+    <div id="applied"></div>
+    <div id="alerts"></div>
+    <div class="pubrow"><button class="primary" id="publish" type="button">Valider et diffuser le plan</button><span class="hint" id="pubInfo">Le plan diffusé pré-remplit l'OF prévu sur l'écran de saisie des arrêts.</span></div>
+  </div>
   <div class="card" style="margin-top:16px">
     <h3>Répartition des OF par machine</h3>
     <p class="hint" style="margin-top:-4px">Glisser un OF vers une autre machine possible (les autres sont grisées) ou sur un autre OF pour le placer avant ; sur téléphone, le menu et les flèches. Un retard (arrêt, OF qui déborde) se saisit en haut de la colonne : le plan se réorganise tout seul.</p>
@@ -236,16 +251,9 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="board" id="board"></div>
     <div style="margin-top:10px"><button class="small" id="auto" type="button">Revenir à la répartition automatique</button> <span class="hint" id="manInfo"></span></div>
   </div>
-  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0">
-    <button class="primary" id="publish" type="button">Diffuser le plan</button>
-    <span class="hint" id="pubInfo">Le plan diffusé pré-remplit l'OF prévu sur l'écran de saisie des arrêts.</span>
-  </div>
-  <div class="grid two">
-    <div class="card"><h3>À faire avant 16 h</h3><div id="alerts"></div></div>
-    <div class="card" id="missCard">
-      <h3>Ce qui manque pour un plan juste</h3>
-      <div id="miss"></div>
-    </div>
+  <div class="card" id="missCard" style="margin-top:16px">
+    <h3>Ce qui manque pour un plan juste</h3>
+    <div id="miss"></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Charge par machine et par équipe</h3>
@@ -348,7 +356,7 @@ const SAMPLE={
 const KEY='izutech-planning-v1',PUB='izutech-planning-j1',STOPS='izutech-suivi-atelier-v3';
 let S=JSON.parse(JSON.stringify(SAMPLE));
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
-function fill(){if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -374,10 +382,10 @@ function routeH(o,i,full){const g=PARTS[o.p].g;if(!g||!curG(o))return '';const c
     return `<span class="${st}" title="Phase ${ph} · ${L}${st==='done'?' · faite':st==='wip'?' · en cours':st==='cur'?' · à planifier':' · à venir'}">${ph}${full||st==='cur'?' '+(full?L:lab.toLowerCase()):''}${mk}</span>`}).join('<i>›</i>')+`</div>`}
 function hereH(o,i){return two(o,i)?'<div class="here"><b>OP1 palette 1 → OP2 palette 2</b></div>':''}
 function blockers(o){const r=[];
-  if(!o.prev)r.push({t:'Phase précédente pas entièrement terminée',who:'Planning → phase précédente'});
-  if(!o.prog)r.push({t:'Programme non validé',who:'Méthodes / programmation'});
-  if(!o.tools)r.push({t:'Outils non disponibles',who:'Outillage / achats'});
-  if(!o.mat)r.push({t:'Matière non disponible',who:'Approvisionnement'});
+  if(!o.prev)r.push({k:'prev',t:'Phase précédente pas entièrement terminée',who:'Planning → phase précédente'});
+  if(!o.prog)r.push({k:'prog',t:'Programme non validé',who:'Méthodes / programmation'});
+  if(!o.tools)r.push({k:'tools',t:'Outils non disponibles',who:'Outillage / achats'});
+  if(!o.mat)r.push({k:'mat',t:'Matière non disponible',who:'Approvisionnement'});
   return r}
 
 const PRI={r0late:['r0','due','wa','fifo'],'r0wa-due':['r0','wa','due','fifo'],'r0wa-fifo':['r0','wa','fifo','due'],fifo:['fifo','due'],due:['due','fifo']};
@@ -409,8 +417,8 @@ function planCore(F){
   // sequencing through the shifts
   const res2=MACH.map((m,i)=>{const L=[...lists[i]],segs=SH.map(()=>[]),rows=[];let last=null,pal=1,prevUsi=0,hidden=0,saved=0;
     let cur=null; // {o,tasks,row}
-    let dl=+(S.delay&&S.delay[i])||0;const okS=[];
-    SH.forEach((s,si)=>{const op=asg[si][i];const d0=Math.min(dl,cap);dl-=d0;if(!op)return;if(d0<cap-1e-6)okS.push(si);let room=cap*(1-res)-d0;if(d0>0)segs[si].push({k:'dly',h:d0});
+    let dl=+(S.delay&&S.delay[i])||0;const okS=[];const ex=+(S.ext&&S.ext[i])||0,resM=S.nor0&&S.nor0[i]?0:res;let lastSi=-1;SH.forEach((s,si)=>{if(asg[si][i])lastSi=si});
+    SH.forEach((s,si)=>{const op=asg[si][i];const d0=Math.min(dl,cap);dl-=d0;if(!op)return;if(d0<cap-1e-6)okS.push(si);let room=cap*(1-resM)-d0+(si===lastSi?ex:0);if(d0>0)segs[si].push({k:'dly',h:d0});
       while(room>1e-6){
         if(!cur){
           const can=L.filter(o=>LV(o)<=op.lv[i]);if(!can.length)break;
@@ -426,10 +434,10 @@ function planCore(F){
         const t=cur.tasks[0],d=Math.min(t.h,room);segs[si].push({k:t.k,h:d,of:cur.row.o.of});t.h-=d;room-=d;
         if(t.h<=1e-6)cur.tasks.shift();
         if(!cur.tasks.length){cur.row.end=si;cur=null}}
-      if(res>0)segs[si].push({k:'r0',h:cap*res})});
+      if(resM>0)segs[si].push({k:'r0',h:cap*resM})});
     if(cur){cur.row.end='J+2';cur.row.partial=true}
     L.forEach(o=>{const lvReq=LV(o);const anyOp=okS.some(si=>asg[si][i].lv[i]>=lvReq);const dlyd=+(S.delay&&S.delay[i])>0;later.push({o,m:i,why:anyOp?(dlyd?'Capacité atteinte à cause du retard':'Capacité de la machine atteinte'):`Pas d'opérateur de niveau ${lvReq} ${dlyd?'sur le temps restant après le retard':'sur '+MACH[i].n}`})});
-    const used=segs.flat().filter(x=>x.k!=='r0').reduce((a,x)=>a+x.h,0),capT=SH.filter((s,si)=>asg[si][i]).length*cap;
+    const used=segs.flat().filter(x=>x.k!=='r0').reduce((a,x)=>a+x.h,0),capT=SH.filter((s,si)=>asg[si][i]).length*cap+(lastSi>=0?ex:0);
     return {segs,rows,used,capT,hidden,saved}});
   return {lists,asg,res:res2,later,ready,mcls}
 }
@@ -452,6 +460,12 @@ function readOpen(){try{const raw=localStorage.getItem(KEY.replace('planning-v1'
 function readStops(){try{const raw=localStorage.getItem(STOPS);if(!raw)return null;const o=JSON.parse(raw);return o.stops.map(x=>({m:x.m,s:new Date(x.s),e:new Date(x.e),c:x.c}))}catch(e){return null}}
 const CODEL={reg:'Réglage / changement',ctl:'Attente contrôle',ope:"Pas d'opérateur",nc:'Pièce non conforme (amont)',pan:'Panne',mat:'Attente matière / outil',aut:'Autre'};
 
+// recovery options for a late OF: try the R0 margin, then extra hours on its machine; keep the smallest that makes it on time
+function trial(mut){const e={...S.ext},n={...S.nor0};mut();const P2=plan();S.ext=e;S.nor0=n;return P2}
+function fixesFor(x){const m=x.m;if(m==null||!MACH[m]||S.rules.off[m])return [];const out=[],ok=P2=>!P2.late.some(y=>y.o.of===x.o.of);
+  if(S.rules.mr>0&&!S.nor0[m]&&ok(trial(()=>{S.nor0={...S.nor0,[m]:1}})))out.push({k:'nor0',m,l:`Utiliser la marge R0 de ${MACH[m].n}`});
+  for(const h of [1,2,3,4,6,8]){if(ok(trial(()=>{S.ext={...S.ext,[m]:(+S.ext[m]||0)+h}}))){out.push({k:'ext',m,h,l:`+${h} h sur ${MACH[m].n} (heures sup. ou équipe en plus)`});break}}
+  return out}
 let LAST=null;
 let DIRTY=false,CALC=null;
 function edit(){DIRTY=true;render()}
@@ -475,24 +489,34 @@ function render(recalc){
    ['',`${h1(r0h)} h`,`gardées pour les R0 de dernière minute (${R.mr} %)`]].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
   // timeline
   $('tl').innerHTML=`<div class="tlh"><span></span>${SH.map(s=>`<span>${s.n}<small>${s.h}</small></span>`).join('')}</div>`+MACH.map((m,i)=>{const r=P.res[i];
-    const lab=`<div class="tlm"><b>${m.n}</b><small>${m.t}${m.pal===2?' · 2 palettes':''}${R.off[i]?' · <span class="chip bad">indisponible</span>':''}${P.mcls[i]?` · cycles ${CLN[P.mcls[i]]}s`:''}</small></div>`;
+    const lab=`<div class="tlm"><b>${m.n}</b><small>${m.t}${m.pal===2?' · 2 palettes':''}${R.off[i]?' · <span class="chip bad">indisponible</span>':''}${S.ext[i]?` · <span class="chip warn">+${S.ext[i]} h</span>`:''}${S.nor0[i]?' · <span class="chip warn">marge R0 utilisée</span>':''}${P.mcls[i]?` · cycles ${CLN[P.mcls[i]]}s`:''}</small></div>`;
     const cells=SH.map((s,si)=>{const op=P.asg[si][i];const seg=r.segs[si];
       const pair=op?MACH.map((x,j)=>j).filter(j=>j!==i&&P.asg[si][j]===op).map(j=>MACH[j].n):[];
       const head=op?`<div class="op">${op.n} (niv. ${op.lv[i]})${pair.length?` · aussi ${pair.join(', ')}`:''}</div>`:`<div class="op none">${r.rows.length||P.lists[i].length?'Pas d\'opérateur':'—'}</div>`;
       return `<div class="cell">${head}<div class="bar8">${seg.map(x=>`<span class="sg ${x.k}" style="width:${100*x.h/R.hs}%" title="${x.of?x.of+' · ':''}${x.k==='dly'?'Retard / arrêt':x.k==='r0'?'Marge R0':x.k==='set'?'Réglage':x.k==='ctl'?'Contrôle 3D':'Usinage'} · ${h1(x.h)} h"></span>`).join('')}</div></div>`}).join('');
     return `<div class="tlr">${lab}${cells}</div>`}).join('');
-  // alerts
-  const A=[];
-  blk.forEach(o=>blockers(o).forEach(b=>A.push({lv:o.r0?3:2,who:b.who,t:`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} : ${b.t.toLowerCase()}`,s:b.t.startsWith('Phase')?`Prévenir la phase précédente : la pièce est attendue pour le ${fmtD(dueDate(o.due))}.`:`Besoin le ${fmtD(dueDate(o.due))}.`})));
-  P.later.filter(x=>x.o.due>1).forEach(x=>A.push({lv:x.o.r0?3:1,who:'Planning',t:`${x.o.of} · ${x.o.p} reporté à J+2`,s:x.why+(x.m!==undefined?` (${MACH[x.m].n})`:'')}));
-  P.late.forEach(x=>A.push({lv:3,who:'Planning',t:`${x.o.of} · ${x.o.p} en retard : besoin le ${fmtD(dueDate(x.o.due))}`,s:(()=>{const w=P.later.find(y=>y.o===x.o);return (w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finit J+2. ')+'Aucune réorganisation ne le tient : heures en plus, autre équipe ou prévenir le client.'})()}));
-  SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i])A.push({lv:1,who:"Chef d'équipe",t:`${m.n} sans opérateur qualifié en équipe ${s.n.toLowerCase()}`,s:'La machine ne tourne pas sur cette équipe : voir la matrice de compétences.'})}));
+  // checks before publishing: grouped, each with who, why, and computed fixes when possible
+  const C=[],add=(g,id,lv,who,t,sub,fx)=>C.push({g,id,lv,who,t,s:sub,fx:fx||[]});
+  P.late.forEach(x=>{const w=P.later.find(y=>y.o===x.o);const fx=fixesFor(x);
+    add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} en retard : besoin le ${fmtD(dueDate(x.o.due))}${x.o.due<1?' (déjà dépassé)':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finit J+2. ')+(fx.length?'Solutions calculées :':'Aucune solution automatique, même avec +8 h : prévenir le client du nouveau délai (fin J+2).'),fx)});
+  blk.forEach(o=>{const B=blockers(o);
+    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} bloqué : besoin le ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t} (${b.who})`).join(' · ')+'. Une fois levé, il entre dans le plan au prochain calcul.',B.map(b=>({k:'unb',of:o.of,f:b.k,l:`Réglé : ${b.t.toLowerCase()}`})))});
+  SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:SH.findIndex(x=>x.k===o.s)].filter(a=>a===o).length;return `${o.n} (${SH.find(x=>x.k===o.s).n.toLowerCase()}${n?`, déjà sur ${n} machine${n>1?'s':''}`:''})`});
+    add('res',`op|${si}|${i}`,2,"Chef d'équipe",`${m.n} sans opérateur qualifié en équipe ${s.n.toLowerCase()}`,q.length?`Qualifiés sur cette machine : ${q.join(', ')}. Un changement d'équipe ou des heures en plus remettent la machine en route.`:'Personne de qualifié dans la matrice : former un opérateur ou passer les OF sur une autre machine.')}}));
   const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
-  if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])A.push({lv:2,who:'Maintenance',t:`Panne déclarée sur ${MACH[x.m].n} le ${fmtD(x.s)}`,s:'Confirmer que la machine est disponible demain, sinon la marquer indisponible dans les règles.'})});
+  if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])add('res',`pan|${x.m}|${+x.s}`,2,'Maintenance',`Panne déclarée sur ${MACH[x.m].n} le ${fmtD(x.s)}`,'Confirmer que la machine est disponible demain, sinon la marquer indisponible dans les règles.')});
+  MACH.forEach((m,i)=>{const d=+S.delay[i]||0;if(d)add('res','dly|'+i,1,'Planning',`Retard de ${h1(d)} h saisi sur ${m.n}`,'Déjà pris en compte dans le plan. Le remettre à « Pas de retard » quand il est rattrapé.');if(R.off[i])add('res','off|'+i,1,'Maintenance',`${m.n} marquée indisponible`,'Ses OF sont passés sur les autres machines possibles ou reportés.')});
   const OP=readOpen(),opM=i=>OP?OP.items.filter(x=>x.m===i):[];
-  if(OP)OP.items.filter(x=>x.pr===1&&x.m!=null&&MACH[x.m]&&P.lists[x.m]&&P.lists[x.m].length).forEach(x=>A.push({lv:2,who:x.own,t:`Point ouvert P1 : ${x.what}`,s:'Vérifier avec cette équipe avant de diffuser : la machine a des OF prévus demain.'}));
-  A.sort((a,b)=>b.lv-a.lv);
-  $('alerts').innerHTML=A.map(e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s}</div></div></div>`).join('')||'<p class="hint">Rien à traiter.</p>';
+  if(OP)OP.items.filter(x=>x.pr===1&&x.m!=null&&MACH[x.m]&&P.lists[x.m]&&P.lists[x.m].length).forEach(x=>add('open','p1|'+x.what,2,x.own,`Point ouvert P1 : ${x.what}`,'Vérifier avec cette équipe avant de diffuser : la machine a des OF prévus demain.'));
+  const lt=P.later.filter(x=>x.o.due>1);if(lt.length)add('info','later|'+lt.map(x=>x.o.of).join(','),1,'Planning',`${lt.length} OF prêt${lt.length>1?'s':''} reporté${lt.length>1?'s':''} à J+2, sans retard sur le besoin`,lt.map(x=>`${x.o.of}${x.o.r0?' (R0)':''} : ${x.why.toLowerCase()}`).join(' · '));
+  const GN={late:'Retards sur le besoin',blk:'OF bloqués',res:'Machines et équipes',open:'Points ouverts',info:'Pour information'};
+  const todo=C.filter(c=>!S.ack[c.id]),nL=todo.filter(c=>c.g==='late').length;
+  $('vSum').className='vsum'+(!todo.length?' ok':nL?'':' warn');
+  $('vSum').textContent=!todo.length?'✓ Tout est vérifié : le plan peut être diffusé':`${todo.length} point${todo.length>1?'s':''} à vérifier${nL?` · ${nL} retard${nL>1?'s':''}`:''}`;
+  $('alerts').innerHTML=Object.keys(GN).map(g=>{const L=C.filter(c=>c.g===g).sort((a,b)=>b.lv-a.lv);if(!L.length)return '';
+    return `<h4 class="vg">${GN[g]} (${L.length})</h4>`+L.map(c=>`<div class="esc chk${S.ack[c.id]?' ack':''}"><span class="lvl l${c.lv}">${c.who}</span><div class="t"><div>${c.t}</div><div class="s">${c.s}</div>${c.fx.length?`<div class="fixes">${c.fx.map(f=>`<button type="button" class="small" data-fix='${JSON.stringify(f).replace(/'/g,'&#39;')}'>${f.k==='unb'?'':'Appliquer : '}${f.l}</button>`).join('')}</div>`:''}</div><label class="vu"><input type="checkbox" data-ack="${c.id.replace(/"/g,'')}" ${S.ack[c.id]?'checked':''}> Vu</label></div>`).join('')}).join('')||'<p class="hint">Rien à vérifier.</p>';
+  const ap=[...Object.entries(S.ext).filter(([,h])=>h).map(([m,h])=>[`+${h} h sur ${MACH[m].n}`,'ext|'+m]),...Object.keys(S.nor0).filter(m=>S.nor0[m]).map(m=>[`Marge R0 utilisée sur ${MACH[m].n}`,'nor0|'+m])];
+  $('applied').innerHTML=ap.length?`<div class="applied"><b>Ajustements appliqués :</b>${ap.map(([l,k])=>`<span class="chip warn">${l}<button type="button" data-unfix="${k}" aria-label="Retirer">×</button></span>`).join('')}</div>`:'';
   // stops from the shop-floor entry page (same browser)
   if(!ST){$('stops').innerHTML=`<p class="hint">Aucun arrêt saisi dans ce navigateur. <a href="suivi-atelier.html#arret">Ouvrir la saisie des arrêts</a> pour voir le lien entre les deux écrans.</p>`}
   else{const wk=new Date(TODAY.getTime()-7*864e5);
@@ -558,6 +582,11 @@ $('recalc').onclick=()=>render(true);
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
 [['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
+$('valid').addEventListener('click',e=>{const b=e.target.closest('button[data-fix],button[data-unfix]');if(!b)return;
+  if(b.dataset.unfix){const[k,m]=b.dataset.unfix.split('|');if(k==='ext')delete S.ext[m];else delete S.nor0[m];render(true);return}
+  const f=JSON.parse(b.dataset.fix);if(f.k==='ext')S.ext[f.m]=(+S.ext[f.m]||0)+f.h;else if(f.k==='nor0')S.nor0[f.m]=1;else if(f.k==='unb'){const o=S.ofs.find(x=>x.of===f.of);if(o)o[f.f]=true}
+  render(true)});
+$('valid').addEventListener('change',e=>{const x=e.target.closest('input[data-ack]');if(!x)return;if(x.checked)S.ack[x.dataset.ack]=1;else delete S.ack[x.dataset.ack];render()});
 $('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op,r0:!!x.o.r0,wa:!!x.o.wa,due:x.o.due})))};
   let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
   $('pubInfo').innerHTML=ok?`Plan diffusé à ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}. <a href="suivi-atelier.html#arret">Voir l'écran de saisie</a> : l'OF prévu y est pré-rempli.`:'Impossible d\'enregistrer dans ce navigateur (mode privé ?).'};

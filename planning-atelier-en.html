@@ -65,7 +65,15 @@ h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
 .esc:first-of-type{border-top:0}
 .lvl{flex:none;font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px;white-space:nowrap}
 .lvl.l1{background:var(--warn-bg);color:var(--warn)} .lvl.l2{background:var(--soft);color:var(--accent)} .lvl.l3{background:var(--bad-bg);color:var(--bad)}
-.esc .t{min-width:0} .esc .s{color:var(--muted);font-size:13px} .esc a{color:var(--accent)}
+.valid{margin-top:16px;border-width:2px}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;justify-content:space-between}.vhead h3{margin:0}
+.vsum{font-weight:700;font-size:14px;padding:3px 10px;border-radius:12px;background:var(--bad-bg);color:var(--bad)}.vsum.ok{background:var(--ok-bg);color:var(--ok)}.vsum.warn{background:var(--warn-bg);color:var(--warn)}
+.vg{margin:14px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.chk.ack{opacity:.55}.chk .vu{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap;color:var(--muted)}
+.fixes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fixes button{font-size:13px;padding:4px 10px}
+.applied{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:13px}.applied .chip button{border:0;background:none;color:inherit;cursor:pointer;font-weight:700;padding:0 0 0 4px}
+.pubrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.esc .t{min-width:0;flex:1} .esc .s{color:var(--muted);font-size:13px} .esc a{color:var(--accent)}
 .tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -224,10 +232,17 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <span class="hint">First step: simple, visible criteria. Next, on the customer's data, an AI can suggest a better sequence and learn actual times from the logged stops; the planner stays in control and approves.</span></div>
   <ol class="steps">
     <li><b>Update the orders</b><span>Import the planning Excel file or tick what is ready in <a href="#of">Orders to plan</a>.</span></li>
-    <li><b>Clear gaps and blockers</b><span>The lists below say what to ask for, and from whom.</span></li>
-    <li><b>Adjust, then share</b><span>Drag orders between machines if needed, then « Share the plan » before 4 pm.</span></li>
+    <li><b>Check</b><span>The check below lists delays, blocked orders and gaps, who to contact, and a calculated fix when there is one.</span></li>
+    <li><b>Approve and share</b><span>Apply the fixes or tick “Seen”, then “Approve and share the plan” before 4 pm.</span></li>
   </ol>
   <div class="grid kpis" id="kpis"></div>
+  <div class="card valid" id="valid">
+    <div class="vhead"><h3>Check before sharing</h3><span id="vSum" class="vsum" aria-live="polite"></span></div>
+    <p class="hint">Everything that could stop the plan from holding, found automatically, with a calculated fix when there is one. “Apply” recalculates the plan; “Seen” records that you checked the item.</p>
+    <div id="applied"></div>
+    <div id="alerts"></div>
+    <div class="pubrow"><button class="primary" id="publish" type="button">Approve and share the plan</button><span class="hint" id="pubInfo">The shared plan pre-fills the planned order on the stop log screen.</span></div>
+  </div>
   <div class="card" style="margin-top:16px">
     <h3>Orders by machine</h3>
     <p class="hint" style="margin-top:-4px">Drag an order to another possible machine (the others are greyed out) or onto another order to place it before; on a phone, use the menu and arrows. A delay (stop, order running over) is entered at the top of the column: the plan reorganises itself.</p>
@@ -236,16 +251,9 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="board" id="board"></div>
     <div style="margin-top:10px"><button class="small" id="auto" type="button">Back to automatic allocation</button> <span class="hint" id="manInfo"></span></div>
   </div>
-  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0">
-    <button class="primary" id="publish" type="button">Share the plan</button>
-    <span class="hint" id="pubInfo">The shared plan pre-fills the planned order on the stop log screen.</span>
-  </div>
-  <div class="grid two">
-    <div class="card"><h3>To do before 4 pm</h3><div id="alerts"></div></div>
-    <div class="card" id="missCard">
-      <h3>What is missing for an accurate plan</h3>
-      <div id="miss"></div>
-    </div>
+  <div class="card" id="missCard" style="margin-top:16px">
+    <h3>What is missing for an accurate plan</h3>
+    <div id="miss"></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Load by machine and shift</h3>
@@ -348,7 +356,7 @@ const SAMPLE={
 const KEY='izutech-planning-v1-en',PUB='izutech-planning-j1-en',STOPS='izutech-suivi-atelier-v3-en';
 let S=JSON.parse(JSON.stringify(SAMPLE));
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
-function fill(){if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -374,10 +382,10 @@ function routeH(o,i,full){const g=PARTS[o.p].g;if(!g||!curG(o))return '';const c
     return `<span class="${st}" title="Phase ${ph} · ${L}${st==='done'?' · done':st==='wip'?' · in progress':st==='cur'?' · to plan':' · to come'}">${ph}${full||st==='cur'?' '+(full?L:lab.toLowerCase()):''}${mk}</span>`}).join('<i>›</i>')+`</div>`}
 function hereH(o,i){return two(o,i)?'<div class="here"><b>OP1 pallet 1 → OP2 pallet 2</b></div>':''}
 function blockers(o){const r=[];
-  if(!o.prev)r.push({t:'Previous phase not fully finished',who:'Planning → previous phase'});
-  if(!o.prog)r.push({t:'Program not approved',who:'Methods / programming'});
-  if(!o.tools)r.push({t:'Tools not available',who:'Tooling / purchasing'});
-  if(!o.mat)r.push({t:'Material not available',who:'Supply'});
+  if(!o.prev)r.push({k:'prev',t:'Previous phase not fully finished',who:'Planning → previous phase'});
+  if(!o.prog)r.push({k:'prog',t:'Program not approved',who:'Methods / programming'});
+  if(!o.tools)r.push({k:'tools',t:'Tools not available',who:'Tooling / purchasing'});
+  if(!o.mat)r.push({k:'mat',t:'Material not available',who:'Supply'});
   return r}
 
 const PRI={r0late:['r0','due','wa','fifo'],'r0wa-due':['r0','wa','due','fifo'],'r0wa-fifo':['r0','wa','fifo','due'],fifo:['fifo','due'],due:['due','fifo']};
@@ -409,8 +417,8 @@ function planCore(F){
   // sequencing through the shifts
   const res2=MACH.map((m,i)=>{const L=[...lists[i]],segs=SH.map(()=>[]),rows=[];let last=null,pal=1,prevUsi=0,hidden=0,saved=0;
     let cur=null; // {o,tasks,row}
-    let dl=+(S.delay&&S.delay[i])||0;const okS=[];
-    SH.forEach((s,si)=>{const op=asg[si][i];const d0=Math.min(dl,cap);dl-=d0;if(!op)return;if(d0<cap-1e-6)okS.push(si);let room=cap*(1-res)-d0;if(d0>0)segs[si].push({k:'dly',h:d0});
+    let dl=+(S.delay&&S.delay[i])||0;const okS=[];const ex=+(S.ext&&S.ext[i])||0,resM=S.nor0&&S.nor0[i]?0:res;let lastSi=-1;SH.forEach((s,si)=>{if(asg[si][i])lastSi=si});
+    SH.forEach((s,si)=>{const op=asg[si][i];const d0=Math.min(dl,cap);dl-=d0;if(!op)return;if(d0<cap-1e-6)okS.push(si);let room=cap*(1-resM)-d0+(si===lastSi?ex:0);if(d0>0)segs[si].push({k:'dly',h:d0});
       while(room>1e-6){
         if(!cur){
           const can=L.filter(o=>LV(o)<=op.lv[i]);if(!can.length)break;
@@ -426,10 +434,10 @@ function planCore(F){
         const t=cur.tasks[0],d=Math.min(t.h,room);segs[si].push({k:t.k,h:d,of:cur.row.o.of});t.h-=d;room-=d;
         if(t.h<=1e-6)cur.tasks.shift();
         if(!cur.tasks.length){cur.row.end=si;cur=null}}
-      if(res>0)segs[si].push({k:'r0',h:cap*res})});
+      if(resM>0)segs[si].push({k:'r0',h:cap*resM})});
     if(cur){cur.row.end='J+2';cur.row.partial=true}
     L.forEach(o=>{const lvReq=LV(o);const anyOp=okS.some(si=>asg[si][i].lv[i]>=lvReq);const dlyd=+(S.delay&&S.delay[i])>0;later.push({o,m:i,why:anyOp?(dlyd?'Capacity reached because of the delay':'Machine capacity reached'):`No level ${lvReq} operator ${dlyd?'in the time left after the delay':'on '+MACH[i].n}`})});
-    const used=segs.flat().filter(x=>x.k!=='r0').reduce((a,x)=>a+x.h,0),capT=SH.filter((s,si)=>asg[si][i]).length*cap;
+    const used=segs.flat().filter(x=>x.k!=='r0').reduce((a,x)=>a+x.h,0),capT=SH.filter((s,si)=>asg[si][i]).length*cap+(lastSi>=0?ex:0);
     return {segs,rows,used,capT,hidden,saved}});
   return {lists,asg,res:res2,later,ready,mcls}
 }
@@ -452,6 +460,12 @@ function readOpen(){try{const raw=localStorage.getItem(KEY.replace('planning-v1'
 function readStops(){try{const raw=localStorage.getItem(STOPS);if(!raw)return null;const o=JSON.parse(raw);return o.stops.map(x=>({m:x.m,s:new Date(x.s),e:new Date(x.e),c:x.c}))}catch(e){return null}}
 const CODEL={reg:'Setup / changeover',ctl:'Waiting for inspection',ope:'No operator',nc:'Non-conforming part (upstream)',pan:'Breakdown',mat:'Waiting for material / tool',aut:'Other'};
 
+// recovery options for a late OF: try the R0 margin, then extra hours on its machine; keep the smallest that makes it on time
+function trial(mut){const e={...S.ext},n={...S.nor0};mut();const P2=plan();S.ext=e;S.nor0=n;return P2}
+function fixesFor(x){const m=x.m;if(m==null||!MACH[m]||S.rules.off[m])return [];const out=[],ok=P2=>!P2.late.some(y=>y.o.of===x.o.of);
+  if(S.rules.mr>0&&!S.nor0[m]&&ok(trial(()=>{S.nor0={...S.nor0,[m]:1}})))out.push({k:'nor0',m,l:`Use the R0 margin of ${MACH[m].n}`});
+  for(const h of [1,2,3,4,6,8]){if(ok(trial(()=>{S.ext={...S.ext,[m]:(+S.ext[m]||0)+h}}))){out.push({k:'ext',m,h,l:`+${h} h on ${MACH[m].n} (overtime or extra shift)`});break}}
+  return out}
 let LAST=null;
 let DIRTY=false,CALC=null;
 function edit(){DIRTY=true;render()}
@@ -475,24 +489,34 @@ function render(recalc){
    ['',`${h1(r0h)} h`,`kept for last-minute R0 orders (${R.mr} %)`]].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
   // timeline
   $('tl').innerHTML=`<div class="tlh"><span></span>${SH.map(s=>`<span>${s.n}<small>${s.h}</small></span>`).join('')}</div>`+MACH.map((m,i)=>{const r=P.res[i];
-    const lab=`<div class="tlm"><b>${m.n}</b><small>${m.t}${m.pal===2?' · 2 pallets':''}${R.off[i]?' · <span class="chip bad">unavailable</span>':''}${P.mcls[i]?` · ${CLN[P.mcls[i]]} cycles`:''}</small></div>`;
+    const lab=`<div class="tlm"><b>${m.n}</b><small>${m.t}${m.pal===2?' · 2 pallets':''}${R.off[i]?' · <span class="chip bad">unavailable</span>':''}${S.ext[i]?` · <span class="chip warn">+${S.ext[i]} h</span>`:''}${S.nor0[i]?' · <span class="chip warn">R0 margin used</span>':''}${P.mcls[i]?` · ${CLN[P.mcls[i]]} cycles`:''}</small></div>`;
     const cells=SH.map((s,si)=>{const op=P.asg[si][i];const seg=r.segs[si];
       const pair=op?MACH.map((x,j)=>j).filter(j=>j!==i&&P.asg[si][j]===op).map(j=>MACH[j].n):[];
       const head=op?`<div class="op">${op.n} (lvl ${op.lv[i]})${pair.length?` · also ${pair.join(', ')}`:''}</div>`:`<div class="op none">${r.rows.length||P.lists[i].length?'No operator':'—'}</div>`;
       return `<div class="cell">${head}<div class="bar8">${seg.map(x=>`<span class="sg ${x.k}" style="width:${100*x.h/R.hs}%" title="${x.of?x.of+' · ':''}${x.k==='dly'?'Delay / stop':x.k==='r0'?'R0 margin':x.k==='set'?'Setup':x.k==='ctl'?'3D inspection':'Machining'} · ${h1(x.h)} h"></span>`).join('')}</div></div>`}).join('');
     return `<div class="tlr">${lab}${cells}</div>`}).join('');
-  // alerts
-  const A=[];
-  blk.forEach(o=>blockers(o).forEach(b=>A.push({lv:o.r0?3:2,who:b.who,t:`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} : ${b.t.toLowerCase()}`,s:b.t.startsWith('Previous')?`Tell the previous phase: the part is needed on ${fmtD(dueDate(o.due))}.`:`Due ${fmtD(dueDate(o.due))}.`})));
-  P.later.filter(x=>x.o.due>1).forEach(x=>A.push({lv:x.o.r0?3:1,who:'Planning',t:`${x.o.of} · ${x.o.p} pushed to D+2`,s:x.why+(x.m!==undefined?` (${MACH[x.m].n})`:'')}));
-  P.late.forEach(x=>A.push({lv:3,who:'Planning',t:`${x.o.of} · ${x.o.p} late: due ${fmtD(dueDate(x.o.due))}`,s:(()=>{const w=P.later.find(y=>y.o===x.o);return (w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finishes on D+2. ')+'No reorganisation meets it: overtime, another shift, or warn the customer.'})()}));
-  SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i])A.push({lv:1,who:'Team leader',t:`${m.n} has no qualified operator on the ${s.n.toLowerCase()} shift`,s:'The machine does not run on this shift: see the skills matrix.'})}));
+  // checks before publishing: grouped, each with who, why, and computed fixes when possible
+  const C=[],add=(g,id,lv,who,t,sub,fx)=>C.push({g,id,lv,who,t,s:sub,fx:fx||[]});
+  P.late.forEach(x=>{const w=P.later.find(y=>y.o===x.o);const fx=fixesFor(x);
+    add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} late: needed ${fmtD(dueDate(x.o.due))}${x.o.due<1?' (already past)':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finishes on D+2. ')+(fx.length?'Calculated fixes:':'No automatic fix, even with +8 h: tell the customer the new date (finishes D+2).'),fx)});
+  blk.forEach(o=>{const B=blockers(o);
+    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} blocked: needed ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t} (${b.who})`).join(' · ')+'. Once cleared, it enters the plan at the next calculation.',B.map(b=>({k:'unb',of:o.of,f:b.k,l:`Solved: ${b.t.toLowerCase()}`})))});
+  SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:SH.findIndex(x=>x.k===o.s)].filter(a=>a===o).length;return `${o.n} (${SH.find(x=>x.k===o.s).n.toLowerCase()}${n?`, already on ${n} machine${n>1?'s':''}`:''})`});
+    add('res',`op|${si}|${i}`,2,'Team leader',`${m.n} has no qualified operator on the ${s.n.toLowerCase()} shift`,q.length?`Qualified on this machine: ${q.join(', ')}. A shift swap or extra hours get the machine running again.`:'Nobody qualified in the matrix: train an operator or move the orders to another machine.')}}));
   const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
-  if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])A.push({lv:2,who:'Maintenance',t:`Breakdown logged on ${MACH[x.m].n} on ${fmtD(x.s)}`,s:'Confirm the machine is available tomorrow, otherwise mark it unavailable in the rules.'})});
+  if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])add('res',`pan|${x.m}|${+x.s}`,2,'Maintenance',`Breakdown reported on ${MACH[x.m].n} on ${fmtD(x.s)}`,'Confirm the machine is available tomorrow, otherwise mark it unavailable in the rules.')});
+  MACH.forEach((m,i)=>{const d=+S.delay[i]||0;if(d)add('res','dly|'+i,1,'Planning',`${h1(d)} h delay entered on ${m.n}`,'Already included in the plan. Set it back to “No delay” once it is caught up.');if(R.off[i])add('res','off|'+i,1,'Maintenance',`${m.n} marked unavailable`,'Its orders moved to the other possible machines or were postponed.')});
   const OP=readOpen(),opM=i=>OP?OP.items.filter(x=>x.m===i):[];
-  if(OP)OP.items.filter(x=>x.pr===1&&x.m!=null&&MACH[x.m]&&P.lists[x.m]&&P.lists[x.m].length).forEach(x=>A.push({lv:2,who:x.own,t:`P1 open item: ${x.what}`,s:'Check with this team before sharing the plan: the machine has orders planned tomorrow.'}));
-  A.sort((a,b)=>b.lv-a.lv);
-  $('alerts').innerHTML=A.map(e=>`<div class="esc"><span class="lvl l${e.lv}">${e.who}</span><div class="t"><div>${e.t}</div><div class="s">${e.s}</div></div></div>`).join('')||'<p class="hint">Nothing to deal with.</p>';
+  if(OP)OP.items.filter(x=>x.pr===1&&x.m!=null&&MACH[x.m]&&P.lists[x.m]&&P.lists[x.m].length).forEach(x=>add('open','p1|'+x.what,2,x.own,`P1 open item: ${x.what}`,'Check with this team before sharing the plan: the machine has orders planned tomorrow.'));
+  const lt=P.later.filter(x=>x.o.due>1);if(lt.length)add('info','later|'+lt.map(x=>x.o.of).join(','),1,'Planning',`${lt.length} ready order${lt.length>1?'s':''} moved to D+2, still on time for the need date`,lt.map(x=>`${x.o.of}${x.o.r0?' (R0)':''}: ${x.why.toLowerCase()}`).join(' · '));
+  const GN={late:'Late against the need date',blk:'Blocked orders',res:'Machines and shifts',open:'Open items',info:'For information'};
+  const todo=C.filter(c=>!S.ack[c.id]),nL=todo.filter(c=>c.g==='late').length;
+  $('vSum').className='vsum'+(!todo.length?' ok':nL?'':' warn');
+  $('vSum').textContent=!todo.length?'✓ All checked: the plan can be shared':`${todo.length} item${todo.length>1?'s':''} to check${nL?` · ${nL} late`:''}`;
+  $('alerts').innerHTML=Object.keys(GN).map(g=>{const L=C.filter(c=>c.g===g).sort((a,b)=>b.lv-a.lv);if(!L.length)return '';
+    return `<h4 class="vg">${GN[g]} (${L.length})</h4>`+L.map(c=>`<div class="esc chk${S.ack[c.id]?' ack':''}"><span class="lvl l${c.lv}">${c.who}</span><div class="t"><div>${c.t}</div><div class="s">${c.s}</div>${c.fx.length?`<div class="fixes">${c.fx.map(f=>`<button type="button" class="small" data-fix='${JSON.stringify(f).replace(/'/g,'&#39;')}'>${f.k==='unb'?'':'Apply: '}${f.l}</button>`).join('')}</div>`:''}</div><label class="vu"><input type="checkbox" data-ack="${c.id.replace(/"/g,'')}" ${S.ack[c.id]?'checked':''}> Seen</label></div>`).join('')}).join('')||'<p class="hint">Nothing to check.</p>';
+  const ap=[...Object.entries(S.ext).filter(([,h])=>h).map(([m,h])=>[`+${h} h sur ${MACH[m].n}`,'ext|'+m]),...Object.keys(S.nor0).filter(m=>S.nor0[m]).map(m=>[`R0 margin used on ${MACH[m].n}`,'nor0|'+m])];
+  $('applied').innerHTML=ap.length?`<div class="applied"><b>Fixes applied:</b>${ap.map(([l,k])=>`<span class="chip warn">${l}<button type="button" data-unfix="${k}" aria-label="Remove">×</button></span>`).join('')}</div>`:'';
   // stops from the shop-floor entry page (same browser)
   if(!ST){$('stops').innerHTML=`<p class="hint">No stop logged in this browser. <a href="suivi-atelier-en.html#arret">Open the stop log</a> to see how the two screens connect.</p>`}
   else{const wk=new Date(TODAY.getTime()-7*864e5);
@@ -558,6 +582,11 @@ $('recalc').onclick=()=>render(true);
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
 [['rHs','hs',7.5],['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
+$('valid').addEventListener('click',e=>{const b=e.target.closest('button[data-fix],button[data-unfix]');if(!b)return;
+  if(b.dataset.unfix){const[k,m]=b.dataset.unfix.split('|');if(k==='ext')delete S.ext[m];else delete S.nor0[m];render(true);return}
+  const f=JSON.parse(b.dataset.fix);if(f.k==='ext')S.ext[f.m]=(+S.ext[f.m]||0)+f.h;else if(f.k==='nor0')S.nor0[f.m]=1;else if(f.k==='unb'){const o=S.ofs.find(x=>x.of===f.of);if(o)o[f.f]=true}
+  render(true)});
+$('valid').addEventListener('change',e=>{const x=e.target.closest('input[data-ack]');if(!x)return;if(x.checked)S.ack[x.dataset.ack]=1;else delete S.ack[x.dataset.ack];render()});
 $('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op,r0:!!x.o.r0,wa:!!x.o.wa,due:x.o.due})))};
   let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
   $('pubInfo').innerHTML=ok?`Plan shared at ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}. <a href="suivi-atelier-en.html#arret">See the stop log screen</a>: the planned order is pre-filled there.`:'Cannot save in this browser (private mode?).'};

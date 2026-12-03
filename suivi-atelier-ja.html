@@ -123,6 +123,7 @@ tr.undone td{opacity:.6}
 .ownsel{max-width:100%}
 select.re{font-size:13px;padding:4px 6px;max-width:100%}
 .stc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stc button{white-space:nowrap}.stc select.re{flex-basis:100%}
+.cnx p{margin:0 0 8px}.cnx p:last-child{margin:0}
 .note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
 @media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
 @media (max-width:640px){
@@ -403,6 +404,13 @@ select.re{font-size:13px;padding:4px 6px;max-width:100%}
   <h3 class="histh">理由ごとの連絡先</h3>
   <p class="hint">停止はここで選んだチームに送られ、「担当」に表示されます。担当者名は任意です。変更は未解決事項と停止入力にすぐ反映されます。</p>
   <div class="tablebox"><table class="cards"><thead><tr><th>理由</th><th>連絡先チーム</th><th>担当者（任意）</th></tr></thead><tbody id="ownRows"></tbody></table></div>
+  <h3 class="histh" id="cnx">ERP（Sage X3）・Power BI・OEEツールとの連携</h3>
+  <div class="netnote cnx">
+    <p><b>X3から：</b>機械、作業者、進行中のOF（工程付き）の一覧で入力を事前に埋める（翌日計画に加えて）。</p>
+    <p><b>Power BIへ：</b>各停止（機械、パレット、OF、理由、開始、終了、時間）、担当付きの未解決事項、機械別・日別のOEEを、Power BIが読むテーブルにX3のデータと並べて出力する。経営層はいつものレポートをそのまま使える。</p>
+    <p><b>X3またはOEEツールへ：</b>機械やX3につながるOEE計算ツールがあれば、稼働・停止時間はそこから取る。この記録は、現在欠けている理由・対応・担当を加える。理由はWebサービスまたはインポートでX3に戻すこともできる（情報システム部門の確認が前提）。</p>
+    <p><button class="small" id="expStops" type="button">Power BI用に停止を出力（CSV）</button> <button class="small" id="expOee" type="button">OEEを出力（CSV）</button> <span class="hint">ここでは架空データ。導入先では自動で作成される。</span></p>
+  </div>
   <p class="note">デモ用のモックアップです。機械・人物・初期の数値は架空です。入力内容はブラウザ内にのみ保存され、送信されません。「サンプルデータに戻す」ですべて消去されます。実際の版は、IT部門が承認したツールで社内に設置します。</p>
 </section>
 
@@ -732,6 +740,12 @@ const h1=x=>(Math.round(x*10)/10).toFixed(1)+' h';
 const oeeC=x=>x==null?'n':x>=.6?'ok':x>=.4?'warn':'bad';
 function eDayV(){const v=$('eDay').value;if(!v)return yday();const[y,m,dd]=v.split('-').map(Number);return new Date(y,m-1,dd,12)}
 function eInfo(){$('eStops').textContent=`その日の${MACH[eM]}の停止：${h1(stopH(eM,eDayV()))}（停止記録から自動）。`}
+// --- exports for Power BI (built in the browser, nothing is sent)
+const isoD=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,isoT=x=>`${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`;
+function csvDl(name,H,rows){const csv='\ufeff'+[H,...rows].map(r=>r.map(c=>{c=String(c==null?'':c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('expStops').addEventListener('click',()=>csvDl('arrets.csv',['日付','機械','パレット','理由','開始','終了','時間（分）','連絡先チーム'],[...stops].sort((a,b)=>a.s-b.s).map(x=>[isoD(x.s),MACH[x.m],x.pal||'',CL(x.c),isoT(x.s),isoT(x.e),mins(x),(own[x.c||'none']||{}).t||OWN[x.c||'none']||''])));
+$('expOee').addEventListener('click',()=>csvDl('oee.csv',['日付','機械','稼働予定 (h)','停止 (h)','標準時間','稼働率','性能','品質','OEE'],[...decl].sort((a,b)=>a.d-b.d||a.m-b.m).map(x=>{const r=oeeOf([x]),p=v=>v==null?'':Math.round(v*1000)/10;return [isoD(x.d),MACH[x.m],x.o,Math.round(r.st*10)/10,x.hs,p(r.D),p(r.P),p(r.Q),p(r.E)]})));
 function renderOee(){
   $('pickOM').innerHTML=MACH.map((m,i)=>`<button data-om="${i}" aria-pressed="${i===eM}">${m}</button>`).join('');eInfo();
   const week=new Date(TODAY);week.setDate(week.getDate()-7);

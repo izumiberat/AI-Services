@@ -131,6 +131,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
 }
 @media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
 
+.cnx p{margin:0 0 8px}.cnx p:last-child{margin:0}
 .netnote{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;font-size:14px;margin:0 0 18px;max-width:90ch}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-bottom:10px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -369,6 +370,13 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="rule"><span>明日使えない機械</span><span id="rOff" style="display:flex;flex-wrap:wrap;gap:10px"></span></div>
   </div>
   <p class="note">2パレット機では、一方が加工している間にもう一方のパレットで次のOFの段取りを行います。機械が止まるのは、現在の加工時間を超える分だけです。工具はパレットごとに専用（例：パレット1はT1〜T49、パレット2はT50〜T99）なので、パレットを連続させ、工具摩耗も管理できます。</p>
+  <h3 class="histh" id="cnx">ERP（Sage X3）・Power BIとの連携</h3>
+  <div class="netnote cnx">
+    <p><b>X3から（読み取りのみ）：</b>計画するOFと工程、品番ごとの工程順、TP・TU・TA、在庫、待ち行列。定期エクスポート（毎晩または毎時）か直接読み取り（読み取り専用ビュー、X3のWebサービス）で取得。手作業のExcel取り込みが不要になる。</p>
+    <p><b>Power BIへ：</b>翌日計画（機械、パレット、順番、OF、作業者、勤務帯）、理由付きの停止中OF、計画と実績の差を、Power BIが読むテーブルに出力する（すでにX3を読んでいるのと同じ方法）。Power BIのレポートは引き続き確認用。Power BIは表示はできるが計画を変更できないため、計画の作成と判断はこのツールで行う。</p>
+    <p><b>X3へ戻す：</b>決めた機械と加工順をOFに書き戻せる（待ち行列のエクスポートにすでにある項目）。Webサービスまたはインポートで行い、情報システム部門とSageの導入業者の確認が前提。</p>
+    <p><button class="small" id="expPlan" type="button">Power BI用に計画を出力（CSV）</button> <span class="hint">ここでは架空データ。導入先では配信時刻に自動で作成される。</span></p>
+  </div>
 </section>
 </main>
 
@@ -798,6 +806,14 @@ $('board').addEventListener('click',e=>{const sd=e.target.closest('button[data-s
   const i=LAST.lists.findIndex(L=>L.some(o=>o.of===of));const L=curList(i);const k=L.indexOf(of);const j=u.dataset.up?k-1:k+1;if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];S.ord[i]=L;S.man[of]=i;render(true)});
 $('auto').onclick=()=>{S.man={};S.ord={};render(true)};
 $('board').addEventListener('change',e=>{const x=e.target.closest('select[data-dly]');if(!x)return;S.delay[+x.dataset.dly]=+x.value;render(true)});
+// --- export of the D+1 plan for Power BI (one line per planned or held OF; built in the browser, nothing is sent)
+function csvDl(name,H,rows){const csv='\ufeff'+[H,...rows].map(r=>r.map(c=>{c=String(c==null?'':c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('expPlan').addEventListener('click',()=>{const P=LAST||plan(),day=`${D1.getFullYear()}-${String(D1.getMonth()+1).padStart(2,'0')}-${String(D1.getDate()).padStart(2,'0')}`,rows=[];
+  P.res.forEach((r,i)=>r.rows.forEach((x,k)=>rows.push([day,MACH[i].n,x.pal||'',k+1,x.o.of,x.o.p,x.o.ph,x.o.q,x.op.join(' + '),SH[x.start].n,x.end==='J+2'?'J+2':SH[x.end].n,x.partial?'一部':'計画済み',''])));
+  P.later.forEach(x=>rows.push([day,MACH[x.m].n,'','',x.o.of,x.o.p,x.o.ph,x.o.q,'','','','延期',x.why]));
+  S.ofs.forEach(o=>{const b=blockers(o);if(b.length)rows.push([day,'','','',o.of,o.p,o.ph,o.q,'','','','停止中',b.map(z=>z.t).join(' | ')])});
+  csvDl(`plan-j1-${day}.csv`,['日付','機械','パレット','順番','OF','品番','工程','数量','作業者','開始勤務帯','終了勤務帯','状態','理由'],rows)});
 // --- import of the planning spreadsheet (read locally, never uploaded)
 const norm=x=>String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const COLS={of:['of','order','workorder','wo','mo','ordre','ordredefabrication','numof','nof','numeroof','ofop','ofope'],p:['piece','article','part','partno','partnumber','item','codearticle','reference','ref','codepiece'],n:['designation','name','partname','libelle','description','nom'],ph:['phase','step','operation','op'],

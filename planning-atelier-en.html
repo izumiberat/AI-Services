@@ -131,6 +131,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
 }
 @media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
 
+.cnx p{margin:0 0 8px}.cnx p:last-child{margin:0}
 .netnote{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;font-size:14px;margin:0 0 18px;max-width:90ch}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-bottom:10px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -369,6 +370,13 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="rule"><span>Machines unavailable tomorrow</span><span id="rOff" style="display:flex;flex-wrap:wrap;gap:10px"></span></div>
   </div>
   <p class="note">On a 2-pallet machine, the next order is set up on the free pallet while the other one machines: only the part that exceeds the current machining stops the machine. Tools are dedicated to each pallet (e.g. T1–T49 pallet 1, T50–T99 pallet 2), so pallets can be chained and tool wear tracked.</p>
+  <h3 class="histh" id="cnx">Connection to the ERP (Sage X3) and Power BI</h3>
+  <div class="netnote cnx">
+    <p><b>From X3, read only:</b> OFs and phases to plan, each part's routing, TP, TU and TA times, stock, queue. Through a scheduled export (nightly or hourly) or a direct read (read-only views, X3 web services). This replaces the manual Excel import.</p>
+    <p><b>To Power BI:</b> the D+1 plan (machine, pallet, sequence, OF, operators, shift), blocked OFs with their reason and the gap between plan and actual are published to a table that Power BI reads, just as it already reads X3. Power BI reports stay the monitoring view; the tool is where the plan is prepared and decided, since Power BI displays but does not change the plan.</p>
+    <p><b>Back to X3:</b> the chosen machine and run order can be written back to the OF (fields already in the queue export), through a web service or import, once validated by IT and the Sage integrator.</p>
+    <p><button class="small" id="expPlan" type="button">Export the plan for Power BI (CSV)</button> <span class="hint">Fictitious data here. At the customer's site, this file is produced automatically at sharing time.</span></p>
+  </div>
 </section>
 </main>
 
@@ -798,6 +806,14 @@ $('board').addEventListener('click',e=>{const sd=e.target.closest('button[data-s
   const i=LAST.lists.findIndex(L=>L.some(o=>o.of===of));const L=curList(i);const k=L.indexOf(of);const j=u.dataset.up?k-1:k+1;if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];S.ord[i]=L;S.man[of]=i;render(true)});
 $('auto').onclick=()=>{S.man={};S.ord={};render(true)};
 $('board').addEventListener('change',e=>{const x=e.target.closest('select[data-dly]');if(!x)return;S.delay[+x.dataset.dly]=+x.value;render(true)});
+// --- export of the D+1 plan for Power BI (one line per planned or held OF; built in the browser, nothing is sent)
+function csvDl(name,H,rows){const csv='\ufeff'+[H,...rows].map(r=>r.map(c=>{c=String(c==null?'':c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('expPlan').addEventListener('click',()=>{const P=LAST||plan(),day=`${D1.getFullYear()}-${String(D1.getMonth()+1).padStart(2,'0')}-${String(D1.getDate()).padStart(2,'0')}`,rows=[];
+  P.res.forEach((r,i)=>r.rows.forEach((x,k)=>rows.push([day,MACH[i].n,x.pal||'',k+1,x.o.of,x.o.p,x.o.ph,x.o.q,x.op.join(' + '),SH[x.start].n,x.end==='J+2'?'J+2':SH[x.end].n,x.partial?'Partial':'Planned',''])));
+  P.later.forEach(x=>rows.push([day,MACH[x.m].n,'','',x.o.of,x.o.p,x.o.ph,x.o.q,'','','','Postponed',x.why]));
+  S.ofs.forEach(o=>{const b=blockers(o);if(b.length)rows.push([day,'','','',o.of,o.p,o.ph,o.q,'','','','Blocked',b.map(z=>z.t).join(' | ')])});
+  csvDl(`plan-j1-${day}.csv`,['Date','Machine','Pallet','Sequence','OF','Part','Phase','Quantity','Operators','Start shift','End shift','Status','Reason'],rows)});
 // --- import of the planning spreadsheet (read locally, never uploaded)
 const norm=x=>String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const COLS={of:['of','order','workorder','wo','mo','ordre','ordredefabrication','numof','nof','numeroof','ofop','ofope'],p:['piece','article','part','partno','partnumber','item','codearticle','reference','ref','codepiece'],n:['designation','name','partname','libelle','description','nom'],ph:['phase','step','operation','op'],

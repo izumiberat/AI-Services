@@ -210,7 +210,10 @@
           ['しきい値', '数字を変えると、エスカレーションがすぐに更新されます。']),
         S('#ownRows', '.tablebox', ['Qui est prévenu', 'L\'équipe prévenue pour chaque motif ; le nom d\'une personne est facultatif. Le changement s\'applique tout de suite. La ligne « cause à la phase précédente » dit qui traite la cause d\'une pièce non conforme.'],
           ['Who is notified', 'The team notified for each reason; a person\'s name is optional. Changes apply straight away. The “cause at the previous phase” row says who handles the cause of a non-conforming part.'],
-          ['連絡先', '理由ごとの連絡先チームです。個人名は任意です。変更はすぐに反映されます。「前工程での原因対策」の行で、不適合品の原因対策の担当を決めます。'])
+          ['連絡先', '理由ごとの連絡先チームです。個人名は任意です。変更はすぐに反映されます。「前工程での原因対策」の行で、不適合品の原因対策の担当を決めます。']),
+        S('#v-regles .cnx', 0, ['ERP (Sage X3), Power BI, OEE', 'D\'où viennent les données (X3), où vont les arrêts et l\'OEE (Power BI), et ce que ce suivi ajoute à un outil d\'OEE : le motif, l\'action et le responsable.'],
+          ['ERP (Sage X3), Power BI, OEE', 'Where the data comes from (X3), where stops and OEE go (Power BI), and what this log adds to an OEE tool: the reason, the action and the owner.'],
+          ['ERP（Sage X3）、Power BI、OEE', 'データの取得元（X3）、停止とOEEの出力先（Power BI）、そしてOEEツールにこの記録が加えるもの（理由・対応・担当）。'])
       ]
     },
     planning: {
@@ -302,7 +305,10 @@
           '計算の基準となる設定です。プログラムを変えずに変更できます。'),
         S('#v-regles .rules', 0, ['Réglages', 'Heure limite de diffusion, durée d\'une équipe et temps hors production (pauses, réunion, contrôle de la machine, remplissage du rapport et des arrêts, nettoyage) qui donnent les heures utiles, marge pour les R0, machines par opérateur, cycle long, machines indisponibles. Après un changement, recalculer le plan.'],
           ['Settings', 'Sharing deadline, shift length and non-production time (breaks, meeting, machine check, filling in the report and stops, cleaning) that give the productive hours, margin for R0s, machines per operator, long cycle, unavailable machines. After a change, recalculate the plan.'],
-          ['設定', '配信期限、シフトの長さと非生産時間（休憩、ミーティング、機械点検、日報・停止の記入、清掃）から稼働時間を出します。ほかにR0用の余裕、作業者あたりの機械数、長サイクル、使えない機械です。変更したら計画を再計算します。'])
+          ['設定', '配信期限、シフトの長さと非生産時間（休憩、ミーティング、機械点検、日報・停止の記入、清掃）から稼働時間を出します。ほかにR0用の余裕、作業者あたりの機械数、長サイクル、使えない機械です。変更したら計画を再計算します。']),
+        S('#v-regles .cnx', 0, ['ERP (Sage X3) et Power BI', 'D\'où viennent les données (X3) et où va le plan (Power BI, retour vers X3). Le bouton exporte le plan au format lu par Power BI.'],
+          ['ERP (Sage X3) and Power BI', 'Where the data comes from (X3) and where the plan goes (Power BI, back to X3). The button exports the plan in a format Power BI reads.'],
+          ['ERP（Sage X3）とPower BI', 'データの取得元（X3）と計画の出力先（Power BI、X3への書き戻し）。ボタンでPower BIが読める形式に計画を出力します。'])
       ]
     }
   }[TOOL];

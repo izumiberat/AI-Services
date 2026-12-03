@@ -123,6 +123,7 @@ tr.undone td{opacity:.6}
 .ownsel{max-width:100%}
 select.re{font-size:13px;padding:4px 6px;max-width:100%}
 .stc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stc button{white-space:nowrap}.stc select.re{flex-basis:100%}
+.cnx p{margin:0 0 8px}.cnx p:last-child{margin:0}
 .note{margin-top:20px;font-size:13px;color:var(--muted);max-width:75ch}
 @media (max-width:520px){.bar{grid-template-columns:110px 1fr 48px}.today{margin-left:0;width:100%}}
 @media (max-width:640px){
@@ -403,6 +404,13 @@ select.re{font-size:13px;padding:4px 6px;max-width:100%}
   <h3 class="histh">Who is notified for each reason</h3>
   <p class="hint">Each stop goes to the team chosen here, and that team shows in “Assigned to”. A person's name is optional. A change applies straight away to open items and to stop entry.</p>
   <div class="tablebox"><table class="cards"><thead><tr><th>Reason</th><th>Team notified</th><th>Person (optional)</th></tr></thead><tbody id="ownRows"></tbody></table></div>
+  <h3 class="histh" id="cnx">Connection to the ERP (Sage X3), Power BI and an OEE tool</h3>
+  <div class="netnote cnx">
+    <p><b>From X3:</b> the list of machines, operators and current OFs (with the phase) pre-fills the entry, on top of the D+1 plan.</p>
+    <p><b>To Power BI:</b> each stop (machine, pallet, OF, reason, start, end, duration), open items with their owner and OEE per machine and per day are published to a table that Power BI reads, next to the X3 data. Management keeps its usual reports.</p>
+    <p><b>To X3 or an OEE tool:</b> if an OEE tool is connected to the machines or to X3, it provides running and stop times; this log adds the reason, the action and the owner, which are missing today. Reasons can also be written back to X3 through a web service or import, once validated by IT.</p>
+    <p><button class="small" id="expStops" type="button">Export stops for Power BI (CSV)</button> <button class="small" id="expOee" type="button">Export OEE (CSV)</button> <span class="hint">Fictitious data here. At the customer's site, these files are produced automatically.</span></p>
+  </div>
   <p class="note">Demo mock-up: the machines, people and starting figures are made up. Your entries stay only in your browser (nothing is sent); the « Reload sample data » button clears everything. A real version would be hosted at the company, on tools approved by its IT.</p>
 </section>
 
@@ -732,6 +740,12 @@ const h1=x=>(Math.round(x*10)/10).toFixed(1)+' h';
 const oeeC=x=>x==null?'n':x>=.6?'ok':x>=.4?'warn':'bad';
 function eDayV(){const v=$('eDay').value;if(!v)return yday();const[y,m,dd]=v.split('-').map(Number);return new Date(y,m-1,dd,12)}
 function eInfo(){$('eStops').textContent=`Stops logged that day on ${MACH[eM]}: ${h1(stopH(eM,eDayV()))} (taken from the stop log).`}
+// --- exports for Power BI (built in the browser, nothing is sent)
+const isoD=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,isoT=x=>`${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`;
+function csvDl(name,H,rows){const csv='\ufeff'+[H,...rows].map(r=>r.map(c=>{c=String(c==null?'':c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('expStops').addEventListener('click',()=>csvDl('arrets.csv',['Date','Machine','Pallet','Reason','Start','End','Duration (min)','Team notified'],[...stops].sort((a,b)=>a.s-b.s).map(x=>[isoD(x.s),MACH[x.m],x.pal||'',CL(x.c),isoT(x.s),isoT(x.e),mins(x),(own[x.c||'none']||{}).t||OWN[x.c||'none']||''])));
+$('expOee').addEventListener('click',()=>csvDl('oee.csv',['Date','Machine','Opening (h)','Stops (h)','Std hours','Availability','Performance','Quality','OEE'],[...decl].sort((a,b)=>a.d-b.d||a.m-b.m).map(x=>{const r=oeeOf([x]),p=v=>v==null?'':Math.round(v*1000)/10;return [isoD(x.d),MACH[x.m],x.o,Math.round(r.st*10)/10,x.hs,p(r.D),p(r.P),p(r.Q),p(r.E)]})));
 function renderOee(){
   $('pickOM').innerHTML=MACH.map((m,i)=>`<button data-om="${i}" aria-pressed="${i===eM}">${m}</button>`).join('');eInfo();
   const week=new Date(TODAY);week.setDate(week.getDate()-7);

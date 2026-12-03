@@ -131,6 +131,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
 }
 @media (prefers-reduced-motion:no-preference){.fill{transition:width .3s ease}}
 
+.cnx p{margin:0 0 8px}.cnx p:last-child{margin:0}
 .netnote{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;font-size:14px;margin:0 0 18px;max-width:90ch}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-bottom:10px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -209,6 +210,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 .how{margin:-4px 0 12px;font-size:14px;color:var(--muted)}.how summary{cursor:pointer;color:var(--accent);font-weight:600}.how p{margin:6px 0 0;max-width:72ch}
 .keyline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:-4px 0 10px}.keyline .route{margin:0}
 .dethd{margin:24px 0 4px;font-size:15px}
+.yb{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink);margin-top:4px;white-space:nowrap}
 .impc summary{cursor:pointer;list-style:revert}.impc summary h3{display:inline;margin:0}.impc[open] summary{margin-bottom:10px}
 .det{margin-top:8px;padding-block:10px}.det summary{cursor:pointer}.det[open] summary{margin-bottom:8px}
 @media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi:last-child{grid-column:1/-1}}
@@ -244,7 +246,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 <section id="v-plan">
   <h2><span id="dPlan"></span>の計画（<span class="pubT">16時</span>に配布）</h2>
   <p class="lead">計画はOF・部品・スキル・ルールから自動で計算されます。計画担当者は確認し、必要なら調整して配布します。</p>
-  <details class="how"><summary>計画の計算方法</summary><p>準備済みのOFのみ、下で選んだ優先順位で並べる、同一OFは連続加工、もう一方のパレットで段取り、1人で2台持つ場合は長サイクルと短サイクルを組み合わせ、有資格の作業者、三次元測定時間、直前のR0用の余裕。OF・部品・スキル・ルールを変更したら、上の「計画を再計算」ボタンで更新します。</p></details>  <div class="prio"><label for="rPri"><b>優先順位</b></label><select id="rPri">
+  <details class="how"><summary>計画の計算方法</summary><p>準備済みのOFのみ、下で選んだ優先順位で並べる、同一OFは連続加工、もう一方のパレットで段取り、1人で2台持つ場合は長サイクルと短サイクルを組み合わせ、有資格の作業者、三次元測定時間、直前のR0用の余裕。製造で止まったOF（不適合品、解決が必要な問題）は、その日は未完了として数え、計画から外して、対応を決めるまで配信前の確認の未準備OFに表示します。OF・部品・スキル・ルールを変更したら、上の「計画を再計算」ボタンで更新します。</p></details>  <div class="prio"><label for="rPri"><b>優先順位</b></label><select id="rPri">
     <option value="r0late">R0 → 遅れ日数（遅れの大きい順）→ WA → FIFO</option>
     <option value="r0wa-due">R0 → WA → 納期 → FIFO</option>
     <option value="r0wa-fifo">R0 → WA → FIFO（先入れ先出し）</option>
@@ -267,7 +269,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   </div>
   <div class="card" id="adh" style="margin-top:16px">
     <div class="vhead"><h3>昨日の計画は守られたか</h3><span id="aSum" class="vsum"></span></div>
-    <p class="hint">昨日配布した計画と、勤務の終わりに申告された実績の比較。差の理由は現場で記録された停止から自動で入ります。計画が守られているか、守られていなければ理由が分かります。不足分は待ち行列に残り、次の計画に入ります。</p>
+    <p class="hint">昨日配布した計画と、勤務の終わりに申告された実績の比較。差の理由は現場で記録された停止から自動で入ります。計画が守られているか、守られていなければ理由が分かります。不足分は待ち行列に残り、次の計画に入ります。ただし製造で止まったOF（不適合品は自動でチェック）は計画から外れ、対応待ちとして配信前の確認に表示されます。</p>
     <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>計画</th><th>実績</th><th>差</th><th>理由</th></tr></thead><tbody id="aRows"></tbody></table></div>
   </div>
   <div class="card" id="load4" style="margin-top:16px">
@@ -368,6 +370,13 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="rule"><span>明日使えない機械</span><span id="rOff" style="display:flex;flex-wrap:wrap;gap:10px"></span></div>
   </div>
   <p class="note">2パレット機では、一方が加工している間にもう一方のパレットで次のOFの段取りを行います。機械が止まるのは、現在の加工時間を超える分だけです。工具はパレットごとに専用（例：パレット1はT1〜T49、パレット2はT50〜T99）なので、パレットを連続させ、工具摩耗も管理できます。</p>
+  <h3 class="histh" id="cnx">ERP（Sage X3）・Power BIとの連携</h3>
+  <div class="netnote cnx">
+    <p><b>X3から（読み取りのみ）：</b>計画するOFと工程、品番ごとの工程順、TP・TU・TA、在庫、待ち行列。定期エクスポート（毎晩または毎時）か直接読み取り（読み取り専用ビュー、X3のWebサービス）で取得。手作業のExcel取り込みが不要になる。</p>
+    <p><b>Power BIへ：</b>翌日計画（機械、パレット、順番、OF、作業者、勤務帯）、理由付きの停止中OF、計画と実績の差を、Power BIが読むテーブルに出力する（すでにX3を読んでいるのと同じ方法）。Power BIのレポートは引き続き確認用。Power BIは表示はできるが計画を変更できないため、計画の作成と判断はこのツールで行う。</p>
+    <p><b>X3へ戻す：</b>決めた機械と加工順をOFに書き戻せる（待ち行列のエクスポートにすでにある項目）。Webサービスまたはインポートで行い、情報システム部門とSageの導入業者の確認が前提。</p>
+    <p><button class="small" id="expPlan" type="button">Power BI用に計画を出力（CSV）</button> <span class="hint">ここでは架空データ。導入先では配信時刻に自動で作成される。</span></p>
+  </div>
 </section>
 </main>
 
@@ -389,7 +398,7 @@ const PARTS0={
  'P-195':{n:'ガイドロッド',m:[4],tp:0.6,tu:0.5,c3:0.1,lv:2,est:['c3'],g:[[10,'旋削'],[20,'熱処理'],[30,'矯正'],[40,'研削'],[50,'最終検査']]},
  'P-205':{n:'エンドプレート',m:[0,1],tp:1.2,tu:0.9,c3:0.4,lv:2,est:['c3','lv'],g:[[10,'レーザー切断（外注）'],[20,'5軸加工'],[30,'三次元測定']]}};
 // yesterday's published plan and what was declared done (fictitious); w = reason noted when no stop was logged
-const YDAY0=[{of:'OF-2391',p:'P-114',m:0,q:3,f:3},{of:'OF-2393',p:'P-160',m:1,q:2,f:1,w:'ctl'},{of:'OF-2394',p:'P-205',m:1,q:4,f:4},{of:'OF-2395',p:'P-185',m:2,q:6,f:6},{of:'OF-2396',p:'P-171',m:3,q:10,f:6},{of:'OF-2397',p:'P-190',m:4,q:20,f:20}];
+const YDAY0=[{of:'OF-2391',p:'P-114',m:0,q:3,f:3},{of:'OF-2404',p:'P-160',m:1,q:2,f:0,w:'nc'},{of:'OF-2393',p:'P-160',m:1,q:2,f:1,w:'ctl'},{of:'OF-2394',p:'P-205',m:1,q:4,f:4},{of:'OF-2395',p:'P-185',m:2,q:6,f:6},{of:'OF-2396',p:'P-171',m:3,q:10,f:6},{of:'OF-2397',p:'P-190',m:4,q:20,f:20}];
 // expected needs per part for the next 3 weeks (fictitious), updated from what the shop floor declares
 const FC0={'P-101':[55,60,50],'P-114':[18,20,16],'P-120':[8,6,8],'P-133':[90,100,80],'P-140':[100,150,90],'P-152':[100,140,100],'P-160':[10,12,10],'P-171':[70,80,70],'P-185':[40,60,40],'P-190':[140,150,130],'P-195':[70,80,70],'P-205':[28,30,26]};
 const SAMPLE={
@@ -481,7 +490,11 @@ function parcours(o,FIN){const g=PARTS[o.p].g;if(!g||!curG(o))return '<p class="
     const notes=nc.filter(x=>x.ph===ph).map(x=>`<span class="why bad">不適合 ×${x.n}、原因はこの工程：${x.t}。工程${x.at}で発見 → ${x.d}。</span>`).concat(nc.filter(x=>x.at===ph).map(x=>`<span class="why">工程${x.ph}由来の不適合 ×${x.n} を発見。</span>`)).join('');
     return `<li class="${ph<cur?'done':ph===cur?'cur':'next'}"><b>${ph} ${lab}</b> <span class="pcw">${who}</span> ${st}${when?` <span class="pcd">${when}</span>`:''}${q?` <span class="pcd">${q}</span>`:''}${nd?`<span class="why">この工程に必要：${nd}</span>`:''}${notes}</li>`}).join('');
   return `<div class="pc"><p class="hint">${o.of} の流れ（${o.p} ${PARTS[o.p].n}、${o.q}個）：投入 ${fmtD(dSub(E))}、必要日 ${fmtD(dueDate(o.due))}。不適合は発見した工程ではなく、原因となった工程に記録されます。</p><ol>${li}</ol></div>`}
+// an OF left unfinished yesterday because of a problem on the part (non-conforming part, or ticked by the planner) leaves the plan until the block is lifted
+let YNC=new Set();
+const ydBlk=y=>y.f<y.q&&(y.blk!=null?y.blk:(y.w==='nc'||YNC.has(y.m)));
 function blockers(o){const r=[];
+  const y=(S.yday||[]).find(x=>x.of===o.of);if(y&&ydBlk(y))r.push({k:'prod',t:'昨日、製造で停止（不適合品または解決が必要な問題）：未完了として数え、対応まで計画から外す',who:'製造 → 品質・生産技術'});
   if(!o.prev)r.push({k:'prev',t:'前工程が全数完了していない',who:'計画 → 前工程'});
   if(!o.prog)r.push({k:'prog',t:'プログラム未承認',who:'生産技術・プログラム'});
   if(!o.tools)r.push({k:'tools',t:'工具なし',who:'工具・購買'});
@@ -581,6 +594,7 @@ let LAST=null;
 let DIRTY=false,CALC=null;
 function edit(){DIRTY=true;render()}
 function render(recalc){
+  {const st=readStops()||[],yd=dSub(1);YNC=new Set(st.filter(x=>x.c==='nc'&&x.s.toDateString()===yd.toDateString()).map(x=>x.m))}
   persist();renderAdh();renderLoad();const R=S.rules;
   $('today').textContent="本日："+TODAY.toLocaleDateString('ja-JP',{weekday:'long',day:'numeric',month:'long'});
   $('dPlan').textContent=D1.toLocaleDateString('ja-JP',{weekday:'long',day:'numeric',month:'long'});
@@ -758,15 +772,15 @@ function renderAdh(){const Y=S.yday||[],yd=dSub(1),st=readStops()||[],mm=m=>m>=6
   $('aRows').innerHTML=Y.map((o,i)=>{const gap=o.f-o.q;let why='';
     if(gap<0){const by={};st.filter(x=>x.m===o.m&&x.s.toDateString()===yd.toDateString()).forEach(x=>{const k=x.c||'none';by[k]=(by[k]||0)+(x.e-x.s)/6e4});const t=Object.entries(by).sort((a,b)=>b[1]-a[1]);
       why=t.length?t.slice(0,2).map(([k,v])=>`${k==='none'?'理由なしの停止':CODEL[k]} (${mm(v)})`).join(' · ')+'<span class="why">記録された停止から</span>':o.w?`${CODEL[o.w]}<span class="why">班長の記録</span>`:'<span class="chip warn">停止の記録なし</span><span class="why">理由を班長に確認</span>'}
-    return `<tr><td class="main" data-label="">${o.of} · ${o.p} ${PARTS[o.p]?PARTS[o.p].n:''}<span class="why">${MACH[o.m]?MACH[o.m].n:''}</span></td><td class="num" data-label="計画">${o.q}</td><td data-label="実績"><input type="number" min="0" class="yf" data-yf="${i}" value="${o.f}" aria-label="実績数：${o.of}" style="width:70px"></td><td data-label="差"><span class="chip ${gap<0?'bad':'ok'}">${gap<0?gap+'個':'達成'}</span></td><td data-label="理由"><span>${why||'—'}</span></td></tr>`}).join('')}
-$('aRows').addEventListener('change',e=>{const x=e.target.closest('input[data-yf]');if(!x)return;S.yday[+x.dataset.yf].f=Math.max(0,+x.value||0);persist();renderAdh()});
+    return `<tr><td class="main" data-label="">${o.of} · ${o.p} ${PARTS[o.p]?PARTS[o.p].n:''}<span class="why">${MACH[o.m]?MACH[o.m].n:''}</span></td><td class="num" data-label="計画">${o.q}</td><td data-label="実績"><input type="number" min="0" class="yf" data-yf="${i}" value="${o.f}" aria-label="実績数：${o.of}" style="width:70px"></td><td data-label="差"><span><span class="chip ${gap<0?'bad':'ok'}">${gap<0?gap+'個':'達成'}</span>${gap<0?`<label class="yb"><input type="checkbox" data-yb="${i}" ${ydBlk(o)?'checked':''}> 製造で停止</label>${ydBlk(o)?'<span class="why">計画から除外、対応を決める（配信前の確認を参照）</span>':''}`:''}</span></td><td data-label="理由"><span>${why||'—'}</span></td></tr>`}).join('')}
+$('aRows').addEventListener('change',e=>{const b=e.target.closest('input[data-yb]');if(b){S.yday[+b.dataset.yb].blk=b.checked;edit();return}const x=e.target.closest('input[data-yf]');if(!x)return;S.yday[+x.dataset.yf].f=Math.max(0,+x.value||0);persist();renderAdh()});
 $('fFilt').onclick=e=>{const b=e.target.closest('button[data-ff]');if(!b)return;fF=b.dataset.ff;render()};
 $('fCopy').onclick=()=>{const t=$('fCopyTxt').value;if(!t){$('fCopyInfo').textContent='連絡する遅れはありません。';return}
   const show=()=>{$('fCopyTxt').hidden=false;$('fCopyTxt').select();$('fCopyInfo').textContent='下にテキストを用意し、選択しました。コピーしてください。'};
   try{navigator.clipboard.writeText(t).then(()=>{$('fCopyInfo').textContent='コピーしました。顧客や顧客対応へのメールに貼り付けてください。'},show)}catch(e){show()}};
 $('valid').addEventListener('click',e=>{const b=e.target.closest('button[data-fix],button[data-unfix]');if(!b)return;
   if(b.dataset.unfix){const[k,m]=b.dataset.unfix.split('|');if(k==='ext')delete S.ext[m];else delete S.nor0[m];render(true);return}
-  const f=JSON.parse(b.dataset.fix);if(f.k==='ext')S.ext[f.m]=(+S.ext[f.m]||0)+f.h;else if(f.k==='nor0')S.nor0[f.m]=1;else if(f.k==='unb'){const o=S.ofs.find(x=>x.of===f.of);if(o)o[f.f]=true}
+  const f=JSON.parse(b.dataset.fix);if(f.k==='ext')S.ext[f.m]=(+S.ext[f.m]||0)+f.h;else if(f.k==='nor0')S.nor0[f.m]=1;else if(f.k==='unb'){if(f.f==='prod'){const y=(S.yday||[]).find(x=>x.of===f.of);if(y)y.blk=false}else{const o=S.ofs.find(x=>x.of===f.of);if(o)o[f.f]=true}}
   render(true)});
 $('valid').addEventListener('change',e=>{const x=e.target.closest('input[data-ack]');if(!x)return;if(x.checked)S.ack[x.dataset.ack]=1;else delete S.ack[x.dataset.ack];render()});
 $('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op,r0:!!x.o.r0,wa:!!x.o.wa,due:x.o.due})))};
@@ -792,6 +806,14 @@ $('board').addEventListener('click',e=>{const sd=e.target.closest('button[data-s
   const i=LAST.lists.findIndex(L=>L.some(o=>o.of===of));const L=curList(i);const k=L.indexOf(of);const j=u.dataset.up?k-1:k+1;if(j<0||j>=L.length)return;[L[k],L[j]]=[L[j],L[k]];S.ord[i]=L;S.man[of]=i;render(true)});
 $('auto').onclick=()=>{S.man={};S.ord={};render(true)};
 $('board').addEventListener('change',e=>{const x=e.target.closest('select[data-dly]');if(!x)return;S.delay[+x.dataset.dly]=+x.value;render(true)});
+// --- export of the D+1 plan for Power BI (one line per planned or held OF; built in the browser, nothing is sent)
+function csvDl(name,H,rows){const csv='\ufeff'+[H,...rows].map(r=>r.map(c=>{c=String(c==null?'':c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('expPlan').addEventListener('click',()=>{const P=LAST||plan(),day=`${D1.getFullYear()}-${String(D1.getMonth()+1).padStart(2,'0')}-${String(D1.getDate()).padStart(2,'0')}`,rows=[];
+  P.res.forEach((r,i)=>r.rows.forEach((x,k)=>rows.push([day,MACH[i].n,x.pal||'',k+1,x.o.of,x.o.p,x.o.ph,x.o.q,x.op.join(' + '),SH[x.start].n,x.end==='J+2'?'J+2':SH[x.end].n,x.partial?'一部':'計画済み',''])));
+  P.later.forEach(x=>rows.push([day,MACH[x.m].n,'','',x.o.of,x.o.p,x.o.ph,x.o.q,'','','','延期',x.why]));
+  S.ofs.forEach(o=>{const b=blockers(o);if(b.length)rows.push([day,'','','',o.of,o.p,o.ph,o.q,'','','','停止中',b.map(z=>z.t).join(' | ')])});
+  csvDl(`plan-j1-${day}.csv`,['日付','機械','パレット','順番','OF','品番','工程','数量','作業者','開始勤務帯','終了勤務帯','状態','理由'],rows)});
 // --- import of the planning spreadsheet (read locally, never uploaded)
 const norm=x=>String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const COLS={of:['of','order','workorder','wo','mo','ordre','ordredefabrication','numof','nof','numeroof','ofop','ofope'],p:['piece','article','part','partno','partnumber','item','codearticle','reference','ref','codepiece'],n:['designation','name','partname','libelle','description','nom'],ph:['phase','step','operation','op'],

@@ -210,7 +210,10 @@
           ['しきい値', '数字を変えると、エスカレーションがすぐに更新されます。']),
         S('#ownRows', '.tablebox', ['Qui est prévenu', 'L\'équipe prévenue pour chaque motif ; le nom d\'une personne est facultatif. Le changement s\'applique tout de suite. La ligne « cause à la phase précédente » dit qui traite la cause d\'une pièce non conforme.'],
           ['Who is notified', 'The team notified for each reason; a person\'s name is optional. Changes apply straight away. The “cause at the previous phase” row says who handles the cause of a non-conforming part.'],
-          ['連絡先', '理由ごとの連絡先チームです。個人名は任意です。変更はすぐに反映されます。「前工程での原因対策」の行で、不適合品の原因対策の担当を決めます。'])
+          ['連絡先', '理由ごとの連絡先チームです。個人名は任意です。変更はすぐに反映されます。「前工程での原因対策」の行で、不適合品の原因対策の担当を決めます。']),
+        S('#v-regles .cnx', 0, ['ERP (Sage X3), Power BI, OEE', 'D\'où viennent les données (X3), où vont les arrêts et l\'OEE (Power BI), et ce que ce suivi ajoute à un outil d\'OEE : le motif, l\'action et le responsable.'],
+          ['ERP (Sage X3), Power BI, OEE', 'Where the data comes from (X3), where stops and OEE go (Power BI), and what this log adds to an OEE tool: the reason, the action and the owner.'],
+          ['ERP（Sage X3）、Power BI、OEE', 'データの取得元（X3）、停止とOEEの出力先（Power BI）、そしてOEEツールにこの記録が加えるもの（理由・対応・担当）。'])
       ]
     },
     planning: {
@@ -233,9 +236,9 @@
         S('#fins', 0, ['Quand chaque OF sera fini', 'Fin prévue face au besoin, et ce qu\'il faut dire au client. Sous le tableau, « Copier les nouvelles dates pour le service client » prépare un texte à coller dans un e-mail.'],
           ['When each order will be finished', 'Planned finish against the need date, and what to tell the customer. Below the table, “Copy the new dates for customer service” prepares a text to paste into an email.'],
           ['各OFの完了予定', '必要日に対する完了予定と、顧客に伝える内容です。表の下の「顧客対応用に新しい日付をコピー」で、メールに貼り付ける文章を用意できます。']),
-        S('#adh', 0, ['Le plan d\'hier a-t-il été tenu ?', 'Prévu et fait, OF par OF. Le motif de chaque écart est repris des arrêts saisis à l\'atelier.'],
-          ['Was yesterday\'s plan kept?', 'Planned and done, order by order. The reason for each gap comes from the stops logged on the shop floor.'],
-          ['昨日の計画は守られたか', 'OFごとの予定と実績です。差の理由は、現場で記録された停止から取り込みます。']),
+        S('#adh', 0, ['Le plan d\'hier a-t-il été tenu ?', 'Prévu et fait, OF par OF. Le motif de chaque écart est repris des arrêts saisis à l\'atelier. Un OF bloqué en production (pièce non conforme, problème à régler) est compté non fait et sort du plan : il passe dans la vérification, en attente d\'une action.'],
+          ['Was yesterday\'s plan kept?', 'Planned and done, order by order. The reason for each gap comes from the stops logged on the shop floor. An order blocked in production (non-conforming part, problem to solve) counts as not done and leaves the plan: it moves to the pre-share check, waiting for an action.'],
+          ['昨日の計画は守られたか', 'OFごとの予定と実績です。差の理由は、現場で記録された停止から取り込みます。製造で停止したOF（不適合品、要対応の問題）は未完了として扱われ、計画から外れて配信前の確認に移り、対応を待ちます。']),
         S('#load4', 0, ['Charge à 4 semaines et goulots', 'La charge de chaque machine semaine par semaine, face à sa capacité. Au-delà de 100 %, un goulot est signalé à l\'avance. Les besoins par pièce se modifient dessous.'],
           ['4-week load and bottlenecks', 'Each machine\'s load week by week against its capacity. Above 100%, a bottleneck is flagged in advance. Needs per part can be edited below.'],
           ['4週間の負荷とボトルネック', '機械ごと・週ごとの負荷と能力の比較です。100％を超えると、ボトルネックが前もって表示されます。品番ごとの必要数は下で変更できます。']),
@@ -302,7 +305,10 @@
           '計算の基準となる設定です。プログラムを変えずに変更できます。'),
         S('#v-regles .rules', 0, ['Réglages', 'Heure limite de diffusion, durée d\'une équipe et temps hors production (pauses, réunion, contrôle de la machine, remplissage du rapport et des arrêts, nettoyage) qui donnent les heures utiles, marge pour les R0, machines par opérateur, cycle long, machines indisponibles. Après un changement, recalculer le plan.'],
           ['Settings', 'Sharing deadline, shift length and non-production time (breaks, meeting, machine check, filling in the report and stops, cleaning) that give the productive hours, margin for R0s, machines per operator, long cycle, unavailable machines. After a change, recalculate the plan.'],
-          ['設定', '配信期限、シフトの長さと非生産時間（休憩、ミーティング、機械点検、日報・停止の記入、清掃）から稼働時間を出します。ほかにR0用の余裕、作業者あたりの機械数、長サイクル、使えない機械です。変更したら計画を再計算します。'])
+          ['設定', '配信期限、シフトの長さと非生産時間（休憩、ミーティング、機械点検、日報・停止の記入、清掃）から稼働時間を出します。ほかにR0用の余裕、作業者あたりの機械数、長サイクル、使えない機械です。変更したら計画を再計算します。']),
+        S('#v-regles .cnx', 0, ['ERP (Sage X3) et Power BI', 'D\'où viennent les données (X3) et où va le plan (Power BI, retour vers X3). Le bouton exporte le plan au format lu par Power BI.'],
+          ['ERP (Sage X3) and Power BI', 'Where the data comes from (X3) and where the plan goes (Power BI, back to X3). The button exports the plan in a format Power BI reads.'],
+          ['ERP（Sage X3）とPower BI', 'データの取得元（X3）と計画の出力先（Power BI、X3への書き戻し）。ボタンでPower BIが読める形式に計画を出力します。'])
       ]
     }
   }[TOOL];

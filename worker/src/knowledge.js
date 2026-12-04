@@ -54,6 +54,12 @@ Administratif santé : les courriers et demandes entrants sont triés et résum�
     text: `Activité principale d'IzuTech : aider les entreprises et les organisations à utiliser l'IA, et construire les logiciels adaptés à leurs besoins quand aucun outil du marché ne colle à leur métier. Exemples : remplacer une base Access ou un classeur Excel devenu fragile par une application web sur le réseau de l'entreprise, avec ses données et des écrans que l'équipe reconnaît ; suivi d'atelier et planning (arrêts machine saisis sur tablette, points ouverts envoyés à la bonne équipe, planning du lendemain calculé à partir des ordres de fabrication), démonstration possible sur demande ; outils métier (devis, chantiers, stocks, commandes) reliés à l'ERP ou au logiciel comptable existant au lieu de les remplacer. Sur devis, après un échange sur les outils actuels. Interfaces possibles en français, anglais et japonais.`
   },
   {
+    id: "k16",
+    title: "Moins de réunions, plus de temps pour avancer",
+    url: SITE + "#reunions",
+    text: `Accompagnement pour réduire le nombre et la durée des réunions des équipes (hors réunions terrain courtes, qui restent en place) et faire circuler l'information par écrit : point quotidien écrit, journal des décisions et annonces, point hebdomadaire écrit par équipe, réunions gardées pour les vraies discussions. Les outils déjà présents dans l'entreprise suffisent souvent. Trois étapes : 1) diagnostic, 2 jours, 1 000 € (réunions récurrentes et heures par rôle, court questionnaire anonyme, choix des premières réunions à supprimer, raccourcir ou remplacer par de l'écrit) ; 2) pilote avec une équipe, 5 jours sur 6 à 8 semaines, 2 500 € (formats écrits, accompagnement court, mesure des heures de réunion avant et après) ; 3) extension aux autres équipes selon les résultats, 500 € par jour. Izumi l'a déjà fait comme directeur des projets web à Columbia University : réunions d'une heure, puis de 15 minutes, puis presque plus du tout, avec un suivi écrit.`
+  },
+  {
     id: "k7",
     title: "Atelier : construire votre propre agent avec Claude (à partir de 450 €)",
     url: SITE + "#atelier",

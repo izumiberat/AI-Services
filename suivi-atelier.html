@@ -177,9 +177,10 @@ select.re{font-size:13px;padding:4px 6px;max-width:100%}
 <section id="v-vue">
   <h2>Vue d'ensemble de la semaine</h2>
   <p class="lead">Ce que la direction du site voit en un coup d'œil : les arrêts et leurs motifs, ce qui attend une réponse, et ce qui est en retard.</p>
+  <div class="filters" id="vPer" role="group" aria-label="Période"></div>
   <div class="grid kpis" id="kpis"></div>
   <div class="grid two">
-    <div class="card"><h3>Heures d'arrêt par motif (7 derniers jours)</h3><div id="bars"></div></div>
+    <div class="card"><h3 id="barsH">Heures d'arrêt par motif (7 derniers jours)</h3><div id="bars"></div><div id="wkBars"></div></div>
     <div class="card"><h3>Points ouverts les plus prioritaires</h3><div id="topEsc"></div></div>
   </div>
 </section>
@@ -490,15 +491,29 @@ let acts=[
 acts.forEach(x=>{if(x.d.getFullYear()===2026&&x.d.getMonth()===0)x.d=new Date(2027,0,29)});
 const sh=x=>new Date(x.getTime()+OFF);
 stops.forEach(x=>{x.s=sh(x.s);x.e=sh(x.e)});chg.forEach(x=>['at','s','e','fs','fv'].forEach(k=>x[k]=sh(x[k])));hnd.forEach(x=>{x.at=sh(x.at);if(x.rd)x.rd=sh(x.rd)});decl.forEach(x=>x.d=sh(x.d));tools.forEach(x=>x.d=sh(x.d));acts.forEach(x=>x.d=sh(x.d));reqs.forEach(x=>x.d=sh(x.d));
+// a month of history before the hand-written days (fictitious, generated the same way on every visit, weekdays only)
+(function(){let z=20261208;const rnd=()=>(z=(z*16807)%2147483647)/2147483647;
+  const W=[['reg',25],['ctl',18],['mat',12],['ope',9],['pan',8],['nc',7],['aut',6]]; // older stops: reasons completed by the team leaders
+  const pick=()=>{let r=rnd()*85;for(const [k,w] of W){if((r-=w)<0)return k}return 'aut'};
+  for(let k=35;k>=3;k--){const day=new Date(TODAY);day.setHours(0,0,0,0);day.setDate(day.getDate()-k);const wd=day.getDay();if(!wd||wd===6)continue;
+    const n=k<=5?1:2+Math.floor(rnd()*3);
+    for(let j=0;j<n;j++){const m=Math.floor(rnd()*5),st=new Date(day.getTime()+(5*60+Math.floor(rnd()*88)*15)*6e4),dur=10+Math.round(rnd()*8)*10,c=pick();
+      const x={m,s:st,e:new Date(st.getTime()+dur*6e4),c};if(c==='reg'&&m<2)x.pal=1+Math.floor(rnd()*2);stops.push(x)}
+    [0,1].forEach(m=>decl.push({m,d:new Date(day.getTime()+12*36e5),o:23,hs:Math.round((7.6+rnd()*2.6)*10)/10,g:4+Math.floor(rnd()*4),b:rnd()<0.2?1:0}));
+    if(rnd()<0.6){const m=rnd()<0.5?0:1,s0=new Date(day.getTime()+(6+Math.floor(rnd()*14))*36e5),e0=new Date(s0.getTime()+(35+Math.floor(rnd()*6)*10)*6e4),fv=new Date(e0.getTime()+(15+Math.floor(rnd()*4)*10)*6e4),ok=rnd()<0.6?7:5+Math.floor(rnd()*2);
+      chg.push({at:fv,m,of:PLAN[m].of,s:s0,e:e0,fs:e0,fv,ok,tot:7,miss:ok<7?[2,4].slice(0,7-ok):undefined})}}
+  stops.sort((a,b)=>a.s-b.s);chg.sort((a,b)=>b.at-a.at);decl.sort((a,b)=>a.d-b.d)})();
 // Visitor's own entries: kept in this browser only (localStorage), never sent anywhere.
 const KEY='izutech-suivi-atelier-v3';
 let hist=[]; // status changes made in Points ouverts, newest first
 let ost={}; // open-item status by key: {st:1 taken, done:time resolved}
 const SAMPLE=JSON.stringify({stops,tools,acts,ost,reqs,chks,chg,decl,hnd});
 function revive(o){o.stops.forEach(x=>{x.s=new Date(x.s);x.e=new Date(x.e)});o.tools.forEach(x=>x.d=new Date(x.d));o.acts.forEach(x=>x.d=new Date(x.d));(o.reqs||[]).forEach(x=>x.d=new Date(x.d));(o.chks||[]).forEach(x=>x.at=new Date(x.at));(o.chg||[]).forEach(x=>['at','s','e','fs','fv'].forEach(k=>x[k]=new Date(x[k])));(o.decl||[]).forEach(x=>x.d=new Date(x.d));(o.hnd||[]).forEach(x=>{x.at=new Date(x.at);if(x.rd)x.rd=new Date(x.rd)});return o}
-try{const raw=localStorage.getItem(KEY);if(raw){const o=revive(JSON.parse(raw));stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{};hist=o.hist||[];own=Object.assign(OWNDEF(),o.own||{});asg=o.asg||{};if(o.reqs)reqs=o.reqs;chks=o.chks||[];if(o.chg)chg=o.chg;if(o.decl)decl=o.decl;if(o.hnd)hnd=o.hnd}}catch(e){}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({stops,tools,acts,ost,hist,own,asg,reqs,chks,chg,decl,hnd}))}catch(e){}}
-function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;reqs=o.reqs;chks=o.chks;chg=o.chg;decl=o.decl;hnd=o.hnd;ost={};hist=[];own=OWNDEF();asg={};render()}
+function shiftDays(o,n){const f=x=>{if(!x)return x;const y=new Date(x);y.setDate(y.getDate()+n);return y};o.stops.forEach(x=>{x.s=f(x.s);x.e=f(x.e)});o.tools.forEach(x=>x.d=f(x.d));o.acts.forEach(x=>x.d=f(x.d));(o.reqs||[]).forEach(x=>x.d=f(x.d));(o.chks||[]).forEach(x=>x.at=f(x.at));(o.chg||[]).forEach(x=>['at','s','e','fs','fv'].forEach(k=>x[k]=f(x[k])));(o.decl||[]).forEach(x=>x.d=f(x.d));(o.hnd||[]).forEach(x=>{x.at=f(x.at);x.rd=f(x.rd)});return o}
+try{const raw=localStorage.getItem(KEY);const o0=raw?JSON.parse(raw):null;if(o0&&o0.v===4){const o=revive(o0);const n=Math.floor((TODAY-new Date(o0.at||TODAY))/864e5);if(n>0)shiftDays(o,n);stops=o.stops;tools=o.tools;acts=o.acts;ost=o.ost||{};hist=o.hist||[];own=Object.assign(OWNDEF(),o.own||{});asg=o.asg||{};if(o.reqs)reqs=o.reqs;chks=o.chks||[];if(o.chg)chg=o.chg;if(o.decl)decl=o.decl;if(o.hnd)hnd=o.hnd}}catch(e){}
+let savedAt=TODAY;try{const o0=JSON.parse(localStorage.getItem(KEY)||'null');if(o0&&o0.v===4&&o0.at){const n=Math.floor((TODAY-new Date(o0.at))/864e5);savedAt=new Date(new Date(o0.at).getTime()+n*864e5)}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({v:4,at:savedAt,stops,tools,acts,ost,hist,own,asg,reqs,chks,chg,decl,hnd}))}catch(e){}}
+function resetDemo(){try{localStorage.removeItem(KEY)}catch(e){}savedAt=TODAY;const o=revive(JSON.parse(SAMPLE));stops=o.stops;tools=o.tools;acts=o.acts;reqs=o.reqs;chks=o.chks;chg=o.chg;decl=o.decl;hnd=o.hnd;ost={};hist=[];own=OWNDEF();asg={};render()}
 
 const $=id=>document.getElementById(id);
 const fmtD=x=>x.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
@@ -577,29 +592,34 @@ function renderOpen(OI){lastOI=OI;renderHist();qPick();renderReqs();renderChks()
     const btn=x.kind==='s'?(x.st?`<button class="small" data-ok="${x.k}">Marquer résolu</button>`:`<button class="small" data-take="${x.k}">Prendre en charge</button>`):`<button class="small" data-adv="${x.k}">→ ${x.kind==='t'?ST[tools[x.i].s+1]:x.kind==='r'?RS[reqs[x.i].s+1]:AS[acts[x.i].s+1]}</button>`;
     return `<tr><td data-label="Priorité"><span class="pr p${x.pr}">P${x.pr}</span></td><td class="main" data-label="">${x.what}${x.x?`<span class="why" style="color:var(--ink)">${x.x}</span>`:''}<span class="why">${x.why.join(' · ')}</span></td><td data-label="Pièce en jeu">${pieceTxt(x.p)}</td><td data-label="Attribué à">${x.own}</td><td class="mono" data-label="Depuis"><span>${x.since?`${fmtD(x.since)} ${fmtT(x.since)}<span class="why">${ago(x.since)}</span>`:'—'}</span></td><td data-label="Réponse attendue"><span><span class="chip ${late?'bad':'n'}">${late?'Dépassé · ':''}${fmtD(x.due)} ${fmtT(x.due)}</span><span class="why">${x.dueTxt}</span></span></td><td data-label="Statut"><span class="stc">${x.kind==='s'?`<span class="chip ${x.st?'warn':'bad'}">${x.st?'Pris en charge':'Ouvert'}</span>`:`<span class="chip ${x.st?'warn':'bad'}">${x.stTxt}</span>`} ${btn}<select class="re" data-re="${x.k}" aria-label="Réassigner ce point"><option value="">Réassigner…</option>${TEAMS.filter(t=>t!==x.own).map(t=>`<option>${t}</option>`).join('')}</select></span></td></tr>`}).join('')||'<tr><td colspan="7" class="hint">Aucun point ouvert.</td></tr>';
 }
+let per='7';const PERT={"per": [["7", "7 derniers jours"], ["m", "Ce mois-ci"], ["30", "30 derniers jours"]], "h3": {"7": "Heures d'arrêt par motif (7 derniers jours)", "m": "Heures d'arrêt par motif (ce mois-ci)", "30": "Heures d'arrêt par motif (30 derniers jours)"}, "kpi": {"7": "d'arrêt déclaré sur 7 jours", "m": "d'arrêt déclaré ce mois-ci", "30": "d'arrêt déclaré sur 30 jours"}, "wk": "Par semaine : ", "wkn": "sem. du #"};
+function perStart(){const a=new Date(TODAY);if(per==='m'){a.setDate(1);a.setHours(0,0,0,0)}else a.setDate(a.getDate()-(per==='30'?30:7));return a}
 function render(){
   persist();
   $('today').textContent='Aujourd\'hui : '+TODAY.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const E=escalations();$('nEsc').textContent=E.length;$('nEsc').hidden=!E.length;
   const OI=openItems();try{localStorage.setItem(KEY.replace('atelier-v3','open'),JSON.stringify({at:new Date(),items:OI.map(x=>({m:x.m,pr:x.pr,what:x.what,own:x.own,due:x.due,late:x.due<TODAY,why:x.why.join(' · ')}))}))}catch(e){}const n1=OI.filter(x=>x.pr===1).length;$('nOpen').textContent=OI.length;$('nOpen').hidden=!OI.length;renderOpen(OI);
-  const week=new Date(TODAY);week.setDate(week.getDate()-7);const ws=stops.filter(s=>s.s>=week);
+  const week=new Date(TODAY);week.setDate(week.getDate()-7);const from=perStart(),ws=stops.filter(s=>s.s>=from),ws7=stops.filter(s=>s.s>=week);
   const tot=ws.reduce((a,s)=>a+mins(s),0),withC=ws.filter(s=>s.c).length;
   const pct=ws.length?Math.round(100*withC/ws.length):0;
   const openT=tools.filter(o=>o.s===0&&wdays(o.d,TODAY)>=R().r3).length;
   const late=acts.filter(a=>a.s<2&&a.d<TODAY).length;
   $('kpis').innerHTML=[
-   ['',`${(tot/60).toFixed(1).replace('.',',')} h`,`d'arrêt déclaré sur 7 jours (${ws.length} arrêts)`],
+   ['',`${(tot/60).toFixed(1).replace('.',',')} h`,`${PERT.kpi[per]} (${ws.length} arrêts)`],
    [pct>=90?'ok':pct>=70?'warn':'bad',`${pct} %`,'des arrêts ont un motif (objectif : 90 %)'],
    [openT?'bad':'ok',openT,"demandes d'outils en attente au-delà du seuil"],
    [late?'bad':'ok',late,'actions en retard']].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
-  const by={};ws.forEach(s=>{const k=s.c||'none';by[k]=(by[k]||0)+mins(s)});
+  const by={};ws.forEach(s=>{const k=s.c||'none';by[k]=(by[k]||0)+mins(s)});const by7={};ws7.forEach(s=>{const k=s.c||'none';by7[k]=(by7[k]||0)+mins(s)});
+  $('vPer').innerHTML=PERT.per.map(([v,l])=>`<button data-per="${v}" aria-pressed="${v===per}">${l}</button>`).join('');$('barsH').textContent=PERT.h3[per];
+  {const wk={};ws.forEach(x=>{const a=new Date(x.s);a.setHours(0,0,0,0);a.setDate(a.getDate()-((a.getDay()+6)%7));const k=a.getTime();wk[k]=(wk[k]||0)+mins(x)});const ks=Object.keys(wk).sort();
+   $('wkBars').innerHTML=per!=='7'&&ks.length>1?`<p class="hint" style="margin-top:10px"><b>${PERT.wk}</b>${ks.map(k=>`${PERT.wkn.replace('#',fmtD(new Date(+k)))} ${hm(wk[k])}`).join(' · ')}</p>`:''}
   const mx=Math.max(1,...Object.values(by));
   $('bars').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${k==='none'?'Sans motif':CL(k)}</span><span class="track"><span class="fill ${k==='none'?'none':''}" style="width:${Math.round(100*v/mx)}%;display:block"></span></span><span class="v">${hm(v)}</span></div>`).join('')+(by.nc?`<p class="hint">Pièce non conforme : ${hm(by.nc)} perdues, et du travail à refaire pour les opérateurs. Deux actions s'ouvrent : la qualité trie la pièce et décide, la phase précédente cherche la cause et ajoute un contrôle de sortie (voir <a href="#ouverts">Points ouverts</a>).</p>`:'');
   $('topEsc').innerHTML=OI.slice(0,4).map(x=>`<div class="esc"><span class="pr p${x.pr}">P${x.pr}</span><div class="t"><div>${x.what}</div><div class="s">${x.own} · ${x.why.join(' · ')} · <a href="#ouverts">voir</a></div></div></div>`).join('')||'<p class="hint">Rien à traiter.</p>';
   $('escList').innerHTML=E.map(escHTML).join('')||'<p class="hint">Aucune remontée avec ces seuils.</p>';
   $('stopRows').innerHTML=[...stops].sort((a,b)=>b.s-a.s).slice(0,8).map(s=>`<tr><td class="mono">${fmtD(s.s)} ${fmtT(s.s)}</td><td class="mono">${MACH[s.m].replace('Machine ','')}${palTxt(s)}</td><td class="num">${hm(mins(s))}</td><td>${s.c?CL(s.c):`<select class="small" data-s="${stops.indexOf(s)}" aria-label="Compléter le motif"><option value="">Sans motif · compléter…</option>${CODES.map(c=>`<option value="${c.k}">${c.l}</option>`).join('')}</select>`}</td></tr>`).join('');
-  const top=Object.entries(by).filter(([k])=>k!=='none').sort((a,b)=>b[1]-a[1]).slice(0,2);
-  $('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b> : ${hm(v)} sur 7 jours, remonté à l'amélioration continue, une action est ouverte.</li>`).join('')+(by.nc?`<li><b>${CL('nc')}</b> : signalée à la qualité et à la phase précédente, vous serez informés de la cause trouvée.</li>`:'')+(by.none?`<li><b>Sans motif</b> : ${hm(by.none)}, à compléter en fin d'équipe pour savoir quoi améliorer.</li>`:'');
+  const top=Object.entries(by7).filter(([k])=>k!=='none').sort((a,b)=>b[1]-a[1]).slice(0,2);
+  $('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b> : ${hm(v)} sur 7 jours, remonté à l'amélioration continue, une action est ouverte.</li>`).join('')+(by7.nc?`<li><b>${CL('nc')}</b> : signalée à la qualité et à la phase précédente, vous serez informés de la cause trouvée.</li>`:'')+(by7.none?`<li><b>Sans motif</b> : ${hm(by7.none)}, à compléter en fin d'équipe pour savoir quoi améliorer.</li>`:'');
   $('toolRows').innerHTML=[...tools].sort((a,b)=>a.s-b.s||a.d-b.d).map(o=>{const w=wdays(o.d,TODAY),r=R();
     const wc=o.s>=1?'n':w>=r.r4?'bad':w>=r.r3?'warn':'n';const sc=['bad','warn','warn','ok'][o.s];
     return `<tr><td class="mono" data-label="Demandé le">${fmtD(o.d)}</td><td class="main" data-label="Outil">${o.n}</td><td data-label="Machine">${MACH[o.m].replace('Machine ','')}</td><td data-label="Type">${o.t}</td><td data-label="Urgence">${o.u}</td><td data-label="Attente"><span class="chip ${wc}">${o.s>=1?'—':w+' j ouvrés'}</span></td><td data-label="Statut"><span class="chip ${sc}">${ST[o.s]}</span></td><td data-label="">${o.s<3?`<button class="small" data-t="${tools.indexOf(o)}">→ ${ST[o.s+1]}</button>`:''}</td></tr>`}).join('');
@@ -643,6 +663,7 @@ $('save').onclick=()=>{if(!selC){$('toast').textContent='Choisissez un motif, ou
   if(selC==='aut'&&!$('tCom').value.trim()){$('toast').textContent='Pour « Autre », ajoutez un mot de commentaire.';$('tCom').focus();return}addStop(selC)};
 $('stopRows').onchange=e=>{const x=e.target.closest('select[data-s]');if(!x||!x.value)return;stops[+x.dataset.s].c=x.value;render()};
 $('saveNo').onclick=()=>addStop(null);
+$('vPer').onclick=e=>{const b=e.target.closest('button[data-per]');if(!b)return;per=b.dataset.per;render()};
 $('oFilt').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;oF=b.dataset.f;render()};
 $('openRows').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.take||b.dataset.ok||b.dataset.adv;if(!k)return;
   const it=lastOI.find(x=>x.k===k),prev=getS(k);

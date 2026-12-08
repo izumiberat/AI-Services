@@ -155,6 +155,7 @@
     "footer.events": "Event dashboards",
     "footer.play": "Screen-free play ideas for kids",
     "footer.legal": "Legal notice and privacy (in French)",
+    "footer.travels": "Our family travels",
 
     "meta.demo.title": "Demos · IzuTech, AI automation for small businesses",
     "meta.demo.description": "Try before we talk: an assistant that answers from documents, a document read automatically, and a calculator for the time you could save.",

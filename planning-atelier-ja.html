@@ -49,7 +49,7 @@ section[hidden]{display:none}
 h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
 .lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
 .grid{display:grid;gap:12px}
-.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
 .kpi .n{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
 .kpi .l{color:var(--muted);font-size:13px}
@@ -235,6 +235,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <a href="#competences">スキル</a>
       <a href="#pieces">部品</a>
       <a href="#stock">在庫 <span class="count" id="nStk"></span></a>
+      <a href="#retards">遅れの原因</a>
       <a href="#regles">ルール</a>
     </nav>
   </div>
@@ -246,9 +247,9 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 <section id="v-plan">
   <h2><span id="dPlan"></span>の計画（<span class="pubT">16時</span>に配布）</h2>
   <p class="lead">計画はOF・部品・スキル・ルールから自動で計算されます。計画担当者は確認し、必要なら調整して配布します。</p>
-  <details class="how"><summary>計画の計算方法</summary><p>準備済みのOFのみ、下で選んだ優先順位で並べる、同一OFは連続加工、もう一方のパレットで段取り、1人で2台持つ場合は長サイクルと短サイクルを組み合わせ、有資格の作業者、三次元測定時間、直前のR0用の余裕。製造で止まったOF（不適合品、解決が必要な問題）は、その日は未完了として数え、計画から外して、対応を決めるまで配信前の確認の未準備OFに表示します。OF・部品・スキル・ルールを変更したら、上の「計画を再計算」ボタンで更新します。</p></details>  <div class="prio"><label for="rPri"><b>優先順位</b></label><select id="rPri">
-    <option value="r0late">R0 → 遅れ日数（遅れの大きい順）→ WA → FIFO</option>
-    <option value="r0wa-due">R0 → WA → 納期 → FIFO</option>
+  <details class="how"><summary>計画の計算方法</summary><p>準備済みのOFのみ、下で選んだ優先順位で並べる（初期設定はR0 → WA → 遅れ日数）、部品ごとに決まったパレット、次の部品がもう一方のパレットなら加工中に段取り、同じ部品のOFはルールで設定したときだけまとめる、1人で2台持つ場合は長サイクルと短サイクルを組み合わせ、有資格の作業者、三次元測定時間、直前のR0用の余裕。製造で止まったOF（不適合品、解決が必要な問題）は、その日は未完了として数え、計画から外して、対応を決めるまで配信前の確認の未準備OFに表示します。OF・部品・スキル・ルールを変更したら、上の「計画を再計算」ボタンで更新します。</p></details>  <div class="prio"><label for="rPri"><b>優先順位</b></label><select id="rPri">
+    <option value="r0wa-due">R0 → WA → 遅れ日数（遅れの大きい順）→ FIFO</option>
+    <option value="r0late">R0 → 遅れ日数 → WA → FIFO</option>
     <option value="r0wa-fifo">R0 → WA → FIFO（先入れ先出し）</option>
     <option value="fifo">FIFOのみ（OFの到着順）</option>
     <option value="due">納期のみ</option></select>
@@ -356,6 +357,18 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <div class="tablebox"><table class="cards"><thead><tr><th>品目</th><th>種類</th><th>対象（部品・工程）</th><th>在庫</th><th>基準</th><th>OFの必要数</th><th>リードタイム</th><th>状態</th></tr></thead><tbody id="stkRows"></tbody></table></div>
 </section>
 
+<section id="v-retards" hidden>
+  <h2>遅れの原因</h2>
+  <p class="lead">顧客の必要日を過ぎても終わっていないOFについて、時間がどこで失われたか、各原因をどの部署に任せるかを示します。表の上から取り組みます。</p>
+  <p class="hint">待ちは日数、機械停止は時間で示します。OFの状態の変化（ブロック、準備済みだが未着手）と、そのOFを生産した勤務帯に記録された停止から計算します。前工程の通常の待ちは数えません（前工程の側で数えています）。このデモの履歴は架空です。</p>
+  <div class="grid kpis" id="rtK"></div>
+  <h3>遅れたOFを最も止めている原因</h3>
+  <div class="tablebox"><table class="cards"><thead><tr><th>原因</th><th>損失時間</th><th>割合</th><th>担当</th><th>対策の方向</th></tr></thead><tbody id="rtS"></tbody></table></div>
+  <p class="hint">繰り返す原因はアクション項目にして、現場管理の<a href="suivi-atelier-ja.html#ouverts">未解決事項</a>で追跡します。</p>
+  <h3>OFごと</h3>
+  <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>遅れ</th><th>現状</th><th>主な原因</th><th>詳細</th></tr></thead><tbody id="rtO"></tbody></table></div>
+</section>
+
 <section id="v-regles" hidden>
   <h2>ルール</h2>
   <p class="lead">計算の設定です。プログラムを変えずにここで変更できます。</p>
@@ -365,11 +378,12 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="rule"><span>シフトごとの計画的な非生産時間（分）</span><span id="rNp" class="npl"></span></div>
     <div class="rule"><span>シフトあたりの稼働時間</span><b class="hsv" id="rHsV"></b><span class="hint">シフトの長さから非生産時間を引いた時間です。段取り（TP）と三次元測定はOFごとに、突発停止はR0用の余裕と入力した遅れで考慮します。</span></div>
     <div class="rule"><span>直前のR0用に確保する余裕</span><input type="number" id="rMr" min="0" max="40" step="5"><span>%</span></div>
+    <div class="rule"><span>同じ部品のOFをまとめる</span><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rGrp"> オン</label><span class="hint">初期設定はオフです。OFは優先順位どおりに並び、まとめた場合に省ける段取り時間が計画に表示されます。オンにすると、同じ部品のOFを1台の機械で続けて計画します。</span></div>
     <div class="rule"><span>作業者1人あたりの最大台数</span><input type="number" id="rMx" min="1" max="3" step="1"></div>
     <div class="rule"><span>長サイクルの基準</span><input type="number" id="rLg" min="1" max="6" step="0.5"><span>h/個 以上</span></div>
     <div class="rule"><span>明日使えない機械</span><span id="rOff" style="display:flex;flex-wrap:wrap;gap:10px"></span></div>
   </div>
-  <p class="note">2パレット機では、一方が加工している間にもう一方のパレットで次のOFの段取りを行います。機械が止まるのは、現在の加工時間を超える分だけです。工具はパレットごとに専用（例：パレット1はT1〜T49、パレット2はT50〜T99）なので、パレットを連続させ、工具摩耗も管理できます。</p>
+  <p class="note">2パレット機では、部品ごとに使うパレットが決まっており（事前に特定、X3の工程順から取得）、計画に表示されます。次の部品がもう一方のパレットなら、加工中に段取りを行い、機械が止まるのは現在の加工時間を超える分だけです。同じパレットの場合は、段取りのため機械が止まります。工具はパレットごとに専用（例：パレット1はT1〜T49、パレット2はT50〜T99）なので、パレットを連続させ、工具摩耗も管理できます。</p>
   <h3 class="histh" id="cnx">ERP（Sage X3）・Power BIとの連携</h3>
   <div class="netnote cnx">
     <p><b>X3から（読み取りのみ）：</b>計画するOFと工程、品番ごとの工程順、TP・TU・TA、在庫、待ち行列。定期エクスポート（毎晩または毎時）か直接読み取り（読み取り専用ビュー、X3のWebサービス）で取得。手作業のExcel取り込みが不要になる。</p>
@@ -385,18 +399,18 @@ const $=id=>document.getElementById(id);
 const MACH=[{n:'機械A',t:'5軸マシニングセンタ',pal:2},{n:'機械B',t:'5軸マシニングセンタ',pal:2},{n:'旋盤C',t:'NC旋盤',pal:1},{n:'センタD',t:'3軸マシニングセンタ',pal:1},{n:'研削盤E',t:'研削盤',pal:1}];
 const SH=[{k:'M',n:'早番',h:'5時〜13時'},{k:'A',n:'遅番',h:'13時〜21時'},{k:'N',n:'夜勤',h:'21時〜5時'}];
 const PARTS0={
- 'P-101':{n:'取付フランジ',m:[0,1],tp:1.0,tu:0.4,c3:0.3,lv:1,g:[[10,'5軸加工'],[20,'バリ取り'],[30,'最終検査']]},
- 'P-114':{n:'リアハウジング',m:[0,1],tp:2.0,tu:3.5,c3:0.8,lv:3,g:[[10,'鋸切断'],[20,'5軸加工',2],[30,'三次元測定'],[40,'表面処理（外注）']]},
- 'P-120':{n:'モーターブラケット',m:[0,1,3],tp:1.5,tu:1.2,c3:0.5,lv:2,g:[[10,'切断'],[20,'フライス加工'],[30,'塗装（外注）']]},
+ 'P-101':{n:'取付フランジ',m:[0,1],pl:1,tp:1.0,tu:0.4,c3:0.3,lv:1,g:[[10,'5軸加工'],[20,'バリ取り'],[30,'最終検査']]},
+ 'P-114':{n:'リアハウジング',m:[0,1],pl:2,tp:2.0,tu:3.5,c3:0.8,lv:3,g:[[10,'鋸切断'],[20,'5軸加工',2],[30,'三次元測定'],[40,'表面処理（外注）']]},
+ 'P-120':{n:'モーターブラケット',m:[0,1,3],pl:1,tp:1.5,tu:1.2,c3:0.5,lv:2,g:[[10,'切断'],[20,'フライス加工'],[30,'塗装（外注）']]},
  'P-133':{n:'カバー',m:[3],tp:0.8,tu:0.3,c3:0.2,lv:1,g:[[10,'フライス加工'],[20,'バリ取り']]},
  'P-140':{n:'段付きシャフト',m:[2],tp:0.7,tu:0.25,c3:0.1,lv:1,g:[[10,'旋削'],[20,'研削'],[30,'熱処理']]},
  'P-152':{n:'リング',m:[2],tp:0.5,tu:0.15,c3:0.1,lv:1,g:[[10,'旋削'],[20,'処理（外注）']]},
- 'P-160':{n:'ケース',m:[0,1],tp:2.5,tu:2.2,c3:0.6,lv:2,g:[[10,'溶接組立（外注）'],[20,'受入検査'],[30,'5軸加工',2],[40,'三次元測定']]},
- 'P-171':{n:'プレート',m:[3,0,1],tp:1.0,tu:0.6,c3:0.3,lv:1,g:[[10,'フライス加工'],[20,'タップ加工'],[30,'検査']]},
+ 'P-160':{n:'ケース',m:[0,1],pl:2,tp:2.5,tu:2.2,c3:0.6,lv:2,g:[[10,'溶接組立（外注）'],[20,'受入検査'],[30,'5軸加工',2],[40,'三次元測定']]},
+ 'P-171':{n:'プレート',m:[3,0,1],pl:1,tp:1.0,tu:0.6,c3:0.3,lv:1,g:[[10,'フライス加工'],[20,'タップ加工'],[30,'検査']]},
  'P-185':{n:'エルボ継手',m:[2],tp:1.0,tu:0.8,c3:0.2,lv:2,est:['tp'],g:[[10,'切断'],[20,'旋削'],[30,'検査']]},
  'P-190':{n:'スペーサー',m:[4],tp:0.5,tu:0.2,c3:0.1,lv:1,g:[[10,'旋削'],[20,'熱処理'],[30,'検査'],[40,'研削']]},
  'P-195':{n:'ガイドロッド',m:[4],tp:0.6,tu:0.5,c3:0.1,lv:2,est:['c3'],g:[[10,'旋削'],[20,'熱処理'],[30,'矯正'],[40,'研削'],[50,'最終検査']]},
- 'P-205':{n:'エンドプレート',m:[0,1],tp:1.2,tu:0.9,c3:0.4,lv:2,est:['c3','lv'],g:[[10,'レーザー切断（外注）'],[20,'5軸加工'],[30,'三次元測定']]}};
+ 'P-205':{n:'エンドプレート',m:[0,1],pl:2,tp:1.2,tu:0.9,c3:0.4,lv:2,est:['c3','lv'],g:[[10,'レーザー切断（外注）'],[20,'5軸加工'],[30,'三次元測定']]}};
 // yesterday's published plan and what was declared done (fictitious); w = reason noted when no stop was logged
 const YDAY0=[{of:'OF-2391',p:'P-114',m:0,q:3,f:3},{of:'OF-2404',p:'P-160',m:1,q:2,f:0,w:'nc'},{of:'OF-2393',p:'P-160',m:1,q:2,f:1,w:'ctl'},{of:'OF-2394',p:'P-205',m:1,q:4,f:4},{of:'OF-2395',p:'P-185',m:2,q:6,f:6},{of:'OF-2396',p:'P-171',m:3,q:10,f:6},{of:'OF-2397',p:'P-190',m:4,q:20,f:20}];
 // expected needs per part for the next 3 weeks (fictitious), updated from what the shop floor declares
@@ -427,7 +441,7 @@ const SAMPLE={
   {n:'Léa',s:'M',lv:[3,3,1,2,0]},{n:'Hugo',s:'M',lv:[2,1,0,3,1]},{n:'Nadia',s:'M',lv:[0,0,3,1,2]},
   {n:'Tom',s:'A',lv:[3,2,0,1,0]},{n:'Inès',s:'A',lv:[1,1,2,2,3]},{n:'Sami（新人）',s:'A',lv:[1,2,0,0,0]},
   {n:'Paul',s:'N',lv:[2,2,1,1,1]},{n:'Yanis（新人）',s:'N',lv:[1,1,2,0,0]}],
- rules:{pri:'r0late',hs:7.5,sh:8,np:{pause:20,reu:5,ctl:5,rap:5,net:5},pub:'16:00',mr:10,mx:2,lg:2,off:[false,false,false,false,false]}};
+ rules:{v2:1,grp:false,pri:'r0wa-due',hs:7.5,sh:8,np:{pause:20,reu:5,ctl:5,rap:5,net:5},pub:'16:00',mr:10,mx:2,lg:2,off:[false,false,false,false,false]}};
 const KEY='izutech-planning-v1-ja',PUB='izutech-planning-j1-ja',STOPS='izutech-suivi-atelier-v3-ja';
 let S=JSON.parse(JSON.stringify(SAMPLE));
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.ofs&&o.ops&&o.rules)S=o}}catch(e){}
@@ -437,6 +451,9 @@ const STK0=[{id:'fr16',n:'超硬エンドミル Ø16',k:'outil',f:[['P-160',30],
  {id:'cbn',n:'CBN砥石',k:'outil',f:[['P-190',40],['P-195',40]],use:0.02,stk:2,min:1,lead:15,who:'工具・購買'},
  {id:'fl',n:'レーザー切断済みエンドプレート',k:'st',f:[['P-205',20]],use:1,stk:8,min:10,lead:10,who:'購買（外注）'}];
 const NCS0={'OF-2404':[{ph:10,at:30,n:1,t:'溶接不良。加工開始時に発見（現場記録に停止を登録）',d:'外注先へ返却'}],'OF-2413':[{ph:20,at:30,n:2,t:'硬度が公差外',d:'再処理'}]};
+// fictitious history of the late OFs: days blocked per reason, days ready but not started (file), stop hours (arr)
+const HIST0={'OF-2401':{qualite:3,file:1.5,arr:6},'OF-2404':{matiere:4,qualite:2,arr:3.5},'OF-2408':{file:3,outil:1},'OF-2409':{programme:2,file:1,arr:2}};
+const CAUSES={"matiere": ["材料なし", "物流・購買", "OF作成時に材料を確認し、早めに発注する。"], "outil": ["工具不足", "生産技術", "J+1計画をもとに前日に工具を準備する。"], "programme": ["プログラム未完成", "生産技術", "OFを受け取ったらすぐにプログラムを作り始める。"], "qualite": ["品質待ち", "品質", "夜勤も含めて検査を計画に入れる。"], "file": ["準備済み、順番待ち", "計画", "能力：残業、別の機械、または優先順位の見直し。"], "arr": ["機械停止", "理由による", "繰り返す理由から先に対策する（未解決事項）。"]},RTX={"d": "日", "h": "h", "k1": "顧客の必要日に遅れているOF", "k2": "平均の遅れ", "none": "遅れているOFはありません。", "phase": "工程", "blocked": "ブロック：", "ready": "準備済み", "nohist": "履歴なし（取り込んだOF）", "sep": " · "},RTH=["原因", "損失時間", "割合", "担当", "対策の方向"],RTH2=["OF", "遅れ", "現状", "主な原因", "詳細"];
 const STK_K={outil:'工具',st:'外注部品',mat:'材料'};
 const stkFor=o=>S.stk.filter(x=>x.f.some(([p,ph])=>p===o.p&&String(ph)===String(o.ph)));
 const needOf=(x,o)=>Math.ceil(o.q*x.use-1e-9);
@@ -447,7 +464,7 @@ function stkShort(){const left=Object.fromEntries(S.stk.map(x=>[x.id,+x.stk||0])
     stkFor(o).forEach(x=>{const n=needOf(x,o);if(left[x.id]>=n)left[x.id]-=n;else(out.get(o.of)||out.set(o.of,[]).get(o.of)).push({x,n,a:left[x.id]})})});
   return {out,left}}
 const REAL0={'P-101':{tp:[0.9,5],tu:[0.45,5]},'P-114':{tp:[2.4,4],tu:[3.3,4]},'P-120':{tu:[1.35,3]},'P-160':{tp:[2.5,3]},'P-171':{tu:[0.7,6]},'P-185':{tp:[1.25,3]},'P-205':{c3:[0.5,2]}};
-function fill(){if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0late';if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));if(!S.nc)S.nc=JSON.parse(JSON.stringify(NCS0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g;if(S.parts[k]&&S.parts[k].pl==null&&p.pl)S.parts[k].pl=p.pl});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0wa-due';if(!S.rules.v2){if(S.rules.pri==='r0late')S.rules.pri='r0wa-due';S.rules.grp=false;S.rules.v2=1}if(!S.hist)S.hist=JSON.parse(JSON.stringify(HIST0));if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));if(!S.nc)S.nc=JSON.parse(JSON.stringify(NCS0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -504,7 +521,7 @@ function blockers(o){const r=[];
 
 const PRI={r0late:['r0','due','wa','fifo'],'r0wa-due':['r0','wa','due','fifo'],'r0wa-fifo':['r0','wa','fifo','due'],fifo:['fifo','due'],due:['due','fifo']};
 const CMP={r0:(a,b)=>b.r0-a.r0,wa:(a,b)=>!!b.wa-!!a.wa,due:(a,b)=>a.due-b.due,fifo:(a,b)=>(b.ent||0)-(a.ent||0)};
-function prio(a,b){for(const k of PRI[S.rules.pri]||PRI.r0late){const d=CMP[k](a,b);if(d)return d}return 0}
+function prio(a,b){for(const k of PRI[S.rules.pri]||PRI['r0wa-due']){const d=CMP[k](a,b);if(d)return d}return 0}
 function planCore(F){
   const R=S.rules,cap=R.hs,res=R.mr/100;
   const avail=MACH.map((m,i)=>!R.off[i]);
@@ -513,11 +530,11 @@ function planCore(F){
   const est=o=>{const P=PARTS[o.p];return P.tp+P.tu*o.q+P.c3};
   ready.forEach(o=>{const P=PARTS[o.p];const ms=P.m.filter(i=>avail[i]);
     if(!ms.length){later.push({o,why:'加工可能な機械が使えない'});return}
-    const fm=S.man[o.of]!=null?S.man[o.of]:F.mv[o.of];let m=fm!=null&&ms.includes(fm)?fm:ms.find(i=>lists[i].some(x=>okey(x)===okey(o)&&S.man[x.of]==null));
+    const fm=S.man[o.of]!=null?S.man[o.of]:F.mv[o.of];let m=fm!=null&&ms.includes(fm)?fm:R.grp?ms.find(i=>lists[i].some(x=>okey(x)===okey(o)&&S.man[x.of]==null)):undefined;
     if(m===undefined)m=ms.reduce((a,b)=>load[b]<load[a]?b:a);
     lists[m].push(o);load[m]+=est(o)});
   // group identical OFs together, R0 groups first (list is already in priority order)
-  lists.forEach((L,i)=>{const out=[];L.forEach(o=>{if(out.includes(o))return;L.forEach(x=>{if(okey(x)===okey(o)&&!out.includes(x))out.push(x)})});lists[i]=out;
+  lists.forEach((L,i)=>{const out=[];L.forEach(o=>{if(out.includes(o))return;if(!R.grp){out.push(o);return}L.forEach(x=>{if(okey(x)===okey(o)&&!out.includes(x))out.push(x)})});lists[i]=out;
     const ord=S.ord[i];if(ord&&ord.length){const rk=o=>{const k=ord.indexOf(o.of);return k<0?1e3+out.indexOf(o):k};lists[i]=out.slice().sort((a,b)=>rk(a)-rk(b))}});
   const mcls=lists.map(L=>{const q=L.reduce((a,o)=>a+o.q,0);if(!q)return null;return cls(L.reduce((a,o)=>a+PARTS[o.p].tu*o.q,0)/q)});
   // operators: each shift, each machine with work gets the best qualified operator; one operator can hold up to R.mx machines, preferring a long + short pair
@@ -529,17 +546,18 @@ function planCore(F){
       const score=o=>{const n=cnt.get(o)||0;const h=held.get(o)||[];const pair=h.some(j=>(mcls[j]==='L'&&mcls[i]!=='L')||(mcls[j]!=='L'&&mcls[i]==='L'));return (n===0?20:pair?10:0)+o.lv[i]};
       const best=c.sort((a,b)=>score(b)-score(a))[0];cnt.set(best,(cnt.get(best)||0)+1);held.set(best,[...(held.get(best)||[]),i]);asg[si][i]=best})});
   // sequencing through the shifts
-  const res2=MACH.map((m,i)=>{const L=[...lists[i]],segs=SH.map(()=>[]),rows=[];let last=null,pal=1,prevUsi=0,hidden=0,saved=0;
+  const res2=MACH.map((m,i)=>{const L=[...lists[i]],segs=SH.map(()=>[]),rows=[];let last=null,pal=1,prevUsi=0,hidden=0,saved=0,avoid=0;const seen=new Set();
     let cur=null; // {o,tasks,row}
     let dl=+(S.delay&&S.delay[i])||0;const okS=[];const ex=+(S.ext&&S.ext[i])||0,resM=S.nor0&&S.nor0[i]?0:res;let lastSi=-1;SH.forEach((s,si)=>{if(asg[si][i])lastSi=si});
     SH.forEach((s,si)=>{const op=asg[si][i];const d0=Math.min(dl,cap);dl-=d0;if(!op)return;if(d0<cap-1e-6)okS.push(si);let room=cap*(1-resM)-d0+(si===lastSi?ex:0);if(d0>0)segs[si].push({k:'dly',h:d0});
       while(room>1e-6){
         if(!cur){
           const can=L.filter(o=>LV(o)<=op.lv[i]);if(!can.length)break;
-          const o=(!(S.ord[i]&&S.ord[i].length)&&last&&can.find(x=>okey(x)===last))||can[0];L.splice(L.indexOf(o),1);
-          const P=PARTS[o.p],chained=last===okey(o);let setM=0,setNote='';
+          const o=(R.grp&&!(S.ord[i]&&S.ord[i].length)&&last&&can.find(x=>okey(x)===last))||can[0];L.splice(L.indexOf(o),1);
+          const P=PARTS[o.p],chained=last===okey(o);let setM=0,setNote='';if(!chained&&seen.has(okey(o)))avoid+=P.tp;seen.add(okey(o));const prevPal=pal;pal=P.pl||1;
           if(chained){saved+=P.tp;setNote='連続加工、段取りなし'}
-          else if(MACH[i].pal===2&&last){pal=pal===1?2:1;setM=Math.max(0,P.tp-prevUsi);hidden+=P.tp-setM;setNote=setM?`加工中にパレット${pal}で段取り、機械停止${h1(setM)} h`:`加工中にパレット${pal}で段取り`}
+          else if(MACH[i].pal===2&&last&&pal===prevPal){setM=P.tp;setNote=`パレット${pal}で段取り（前の部品と同じパレット）`}
+          else if(MACH[i].pal===2&&last){setM=Math.max(0,P.tp-prevUsi);hidden+=P.tp-setM;setNote=setM?`加工中にパレット${pal}で段取り、機械停止${h1(setM)} h`:`加工中にパレット${pal}で段取り`}
           else{setM=P.tp;setNote='段取り'}
           if(two(o,i)){setNote=chained?setNote:'OP1はパレット1、OP2はパレット2で段取り（反転）'}
           const row={o,P,pal:MACH[i].pal===2?(two(o,i)?0:pal):null,setNote,usi:P.tu*o.q,ctl:P.c3,op:[],start:si};rows.push(row);
@@ -552,7 +570,7 @@ function planCore(F){
     if(cur){cur.row.end='J+2';cur.row.partial=true}
     L.forEach(o=>{const lvReq=LV(o);const anyOp=okS.some(si=>asg[si][i].lv[i]>=lvReq);const dlyd=+(S.delay&&S.delay[i])>0;later.push({o,m:i,nop:!anyOp,why:anyOp?(dlyd?'遅れにより能力不足':'機械の能力が上限'):`${dlyd?'遅れの後の残り時間に':MACH[i].n+'に'}レベル${lvReq}の作業者がいない`})});
     const used=segs.flat().filter(x=>x.k!=='r0').reduce((a,x)=>a+x.h,0),capT=SH.filter((s,si)=>asg[si][i]).length*cap+(lastSi>=0?ex:0);
-    return {segs,rows,used,capT,hidden,saved}});
+    return {segs,rows,used,capT,hidden,saved,avoid}});
   return {lists,asg,res:res2,later,ready,mcls}
 }
 // late = needed by D+1 but finishing on D+2 or postponed
@@ -595,7 +613,7 @@ let DIRTY=false,CALC=null;
 function edit(){DIRTY=true;render()}
 function render(recalc){
   {const st=readStops()||[],yd=dSub(1);YNC=new Set(st.filter(x=>x.c==='nc'&&x.s.toDateString()===yd.toDateString()).map(x=>x.m))}
-  persist();renderAdh();renderLoad();const R=S.rules;
+  persist();renderAdh();renderLoad();renderRet();const R=S.rules;
   $('today').textContent="本日："+TODAY.toLocaleDateString('ja-JP',{weekday:'long',day:'numeric',month:'long'});
   $('dPlan').textContent=D1.toLocaleDateString('ja-JP',{weekday:'long',day:'numeric',month:'long'});
   if(recalc||!LAST){LAST=plan();CALC=new Date();DIRTY=false}const P=LAST;
@@ -604,11 +622,12 @@ function render(recalc){
   $('calcSt').innerHTML=DIRTY?`<b>${hm}の計算以降に値が変更されました。</b><span class="lg">表示中の計画にはまだ反映されていません。</span>`:`<b>↻ 計画は自動計算</b><span class="lg">（OF・部品・スキル・ルールから）</span> · 最終計算 <span class="lg">本日 </span><b>${hm}</b>`;
   const blk=S.ofs.filter(o=>blockers(o).length);$('nBlk').textContent=blk.length;$('nBlk').hidden=!blk.length;
   const used=P.res.reduce((a,r)=>a+r.used,0),capT=P.res.reduce((a,r)=>a+r.capT,0);
-  const saved=P.res.reduce((a,r)=>a+r.saved,0),hid=P.res.reduce((a,r)=>a+r.hidden,0);
+  const saved=P.res.reduce((a,r)=>a+r.saved,0),hid=P.res.reduce((a,r)=>a+r.hidden,0),avd=P.res.reduce((a,r)=>a+r.avoid,0);
   const r0h=P.res.reduce((a,r)=>a+r.capT,0)*R.mr/100;
   $('kpis').innerHTML=[
    [used/capT>0.95?'warn':'',`${capT?Math.round(100*used/capT):0} %`,`計画済みの能力（作業者がいる${h1(capT)} h中${h1(used)} h）`],
-   ['ok',`${h1(saved+hid)} h`,`削減した段取り：同一OFの連続で${h1(saved)} h、もう一方のパレットでの準備で${h1(hid)} h`],
+   ['ok',`${h1(saved+hid)} h`,`削減した段取り：同じ部品のOFが続く場合で${h1(saved)} h、もう一方のパレットでの準備で${h1(hid)} h`],
+   ...(R.grp||!avd?[]:[['',`${h1(avd)} h`,'同じ部品のOFをまとめれば省ける段取り（ルールで設定）']]),
    [blk.length?'bad':'ok',blk.length,`未準備のOF：${pubT()}までに解消`],
    [P.later.length?'warn':'ok',P.later.length,'翌々日に回る準備済みOF'],
    ['',`${h1(r0h)} h`,`直前のR0用に確保（${R.mr} %）`]].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
@@ -679,7 +698,7 @@ function render(recalc){
   $('miss').innerHTML=miss.length?miss.map(x=>`<div class="esc"><span class="lvl l2">${x.who}</span><div class="t"><div>${x.t}</div><div class="s">${x.items.join(' · ')}</div></div></div>`).join('')+'<p class="hint">推定値は<a href="#pieces">部品</a>タブで<span class="est">≈</span>と表示され、そこで直接修正できます。</p>':'<p class="hint">使用するデータはすべて入力済みです。</p>';
   // board (drag and drop)
   const laterSet=new Set(P.later.map(x=>x.o.of)),lateMap=new Map(P.late.map(x=>[x.o.of,x])),chgMap=new Map(P.chg.map(x=>[x.of,x.t]));
-  const PRL={'r0late':'R0 → 遅れ日数 → WA → FIFO','r0wa-due':'R0 → WA → 納期 → FIFO','r0wa-fifo':'R0 → WA → FIFO','fifo':'FIFO','due':'納期'}[R.pri];
+  const PRL={'r0late':'R0 → 遅れ日数 → WA → FIFO','r0wa-due':'R0 → WA → 遅れ日数 → FIFO','r0wa-fifo':'R0 → WA → FIFO','fifo':'FIFO','due':'納期'}[R.pri];
   const nManB=Object.keys(S.man).length+Object.values(S.ord).filter(x=>x&&x.length).length;
   $('autobar').hidden=false;$('autobar').innerHTML=`<span class="pill">↻ AUTO</span><span>自動で並べ替え：<b>${PRL}</b> · ${hm}の計算</span>${nManB?`<span class="pill man">手動で移動 ${nManB}件</span>`:''}${P.late.length?`<span class="chip bad">納期遅れ ${P.late.length}件</span>`:'<span class="chip ok">明日の納期はすべて守れます</span>'}`;
   $('chgs').innerHTML=P.chg.length?`<div class="chgs"><b>納期を守るため自動で組み直しました</b><ul>${P.chg.map(x=>`<li>${x.of} ${x.t}${lateMap.has(x.of)?'：まだ遅れ':'：間に合う'}</li>`).join('')}</ul></div>`:'';
@@ -692,7 +711,7 @@ function render(recalc){
     const head=`<h4>${m.n}${no.length?` <a class="opn${np1?' p1':''}" href="suivi-atelier-ja.html#ouverts" title="${no.map(x=>'P'+x.pr+' '+x.what).join(' / ').replace(/"/g,'')}">未解決${no.length}件</a>`:''}<small>${R.off[i]?'使用不可':m.t+(m.pal===2?' · 2パレット':'')}</small><select data-dly="${i}" aria-label="${m.n}の遅れ">${[0,1,2,4,R.hs,2*R.hs].map(h=>`<option value="${h}" ${h===dv?'selected':''}>${h?`遅れ ${h===R.hs?'1シフト':h===2*R.hs?'2シフト':h1(h)+' h'}`:'遅れなし'}</option>`).join('')}</select>${sugg(i,dv)}</h4>`;
     let body;
     if(m.pal===2){const rowOf=new Map(P.res[i].rows.map(x=>[x.o.of,x]));const ln={1:[],2:[]};let alt=1;
-      L.forEach((o,k)=>{const r=rowOf.get(o.of);let p=r?r.pal:null;if(p==null){p=ln[1].length<=ln[2].length?1:2}
+      L.forEach((o,k)=>{const r=rowOf.get(o.of);let p=r?r.pal:null;if(p==null){p=PARTS[o.p].pl||1}
         if(p===0||two(o,i)){ln[1].push(card(o,k,i,L));ln[2].push(twin(o,k))}else ln[p].push(card(o,k,i,L))});
       body=[1,2].map(p=>`<div class="lane"><h5>パレット${p} <span>· 工具 ${p===1?'T1–T49':'T50–T99'}</span></h5>${ln[p].join('')||'<p class="hint" style="margin:0">—</p>'}</div>`).join('')}
     else body=L.map((o,k)=>card(o,k,i,L)).join('');
@@ -713,7 +732,7 @@ function render(recalc){
   const pm=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1).toLocaleDateString('ja-JP',{month:'long'});
   const ptc=(k,p,f,lbl)=>{const r=(S.real[k]||{})[f],cur=Math.round(p[f]*60),rv=r?Math.round(r[0]*60):null,ok=r&&r[1]>=3,diff=ok&&Math.abs(rv-cur)>=Math.max(5,0.1*cur);
     return `<td class="num" data-label="${lbl}"><span>${(p.est||[]).includes(f)?'<span class="est" title="推定値">≈</span> ':''}<input class="ptin" type="number" min="0" step="5" data-pt="${k}" data-f="${f}" value="${cur}" aria-label="${lbl} ${k}">${r?`<span class="why">${pm}の実績：${rv}分（${r[1]} OF）${diff?` <button type="button" class="small" data-real="${k}|${f}">反映</button>`:ok?' ✓':' · OFが少なすぎます'}</span>`:''}</span></td>`};
-  $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr id="pt-${k}"><td class="main" data-label="">${k}</td><td data-label="品名"><span>${p.n}${p.g?`<span class="why">工程順：${p.g.map(x=>x[0]+' '+x[1]).join(' → ')}</span>`:''}</span></td><td data-label="機械">${p.m.map(i=>MACH[i].n).join(', ')}</td>${ptc(k,p,'tp','OFごとの段取り（分）')}${ptc(k,p,'tu','1個あたりの加工（分）')}<td data-label="サイクル"><span class="chip n">${CLN[cls(p.tu)]}</span></td>${ptc(k,p,'c3','ロットごとの三次元測定（分）')}<td data-label="レベル">${(p.est||[]).includes('lv')?'<span class="est" title="推定値">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="レベル ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
+  $('ptRows').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr id="pt-${k}"><td class="main" data-label="">${k}</td><td data-label="品名"><span>${p.n}${p.g?`<span class="why">工程順：${p.g.map(x=>x[0]+' '+x[1]).join(' → ')}</span>`:''}</span></td><td data-label="機械">${p.m.map(i=>MACH[i].n).join(', ')}${p.pl&&p.m.some(i=>MACH[i].pal===2)?`<span class="why">パレット ${p.pl}</span>`:''}</td>${ptc(k,p,'tp','OFごとの段取り（分）')}${ptc(k,p,'tu','1個あたりの加工（分）')}<td data-label="サイクル"><span class="chip n">${CLN[cls(p.tu)]}</span></td>${ptc(k,p,'c3','ロットごとの三次元測定（分）')}<td data-label="レベル">${(p.est||[]).includes('lv')?'<span class="est" title="推定値">≈</span> ':''}<select class="small" data-pt="${k}" data-f="lv" aria-label="レベル ${k}">${[1,2,3].map(n=>`<option ${n===p.lv?'selected':''}>${n}</option>`).join('')}</select></td></tr>`).join('');
   const nSk=S.stk.filter(x=>stkNeed(x)>+x.stk||+x.stk<x.min).length;$('nStk').textContent=nSk;$('nStk').hidden=!nSk;
   $('stkRows').innerHTML=S.stk.map(x=>{const nd=stkNeed(x),v=+x.stk||0;
     const st=nd>v?'<span class="chip bad">ボトルネック</span>':v<x.min?'<span class="chip warn">要発注</span>':'<span class="chip ok">OK</span>';
@@ -723,7 +742,7 @@ function render(recalc){
   $('rPub').value=R.pub;$('rSh').value=R.sh;$('rHsV').textContent=h1(R.hs)+' h';
   const HN=readHnd(),avg=HN&&HN.length?Math.round(HN.reduce((a,x)=>a+(+x.min||0),0)/HN.length):null;
   $('rNp').innerHTML=NP.map(([k,l])=>`<label>${l}<input type="number" min="0" max="120" step="5" data-np="${k}" value="${R.np[k]||0}">${k==='rap'&&avg!=null?`<span class="hint">（勤務終了時の入力の平均：${avg}分）</span>`:''}</label>`).join('');
-  document.querySelectorAll('.pubT').forEach(x=>x.textContent=pubT());$('rPri').value=R.pri;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
+  document.querySelectorAll('.pubT').forEach(x=>x.textContent=pubT());$('rPri').value=R.pri;$('rGrp').checked=!!R.grp;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
   $('rOff').innerHTML=MACH.map((m,i)=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-off="${i}" ${R.off[i]?'checked':''}>${m.n}</label>`).join('');
 }
 $('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;edit();return}
@@ -737,6 +756,7 @@ $('stkRows').onchange=e=>{const x=e.target.closest('input[data-stk]');if(!x)retu
 $('realAll').onclick=()=>{Object.entries(S.real).forEach(([k,o])=>{if(PARTS[k])Object.entries(o).forEach(([f,r])=>{if(r[1]>=3)useReal(k,f)})});edit()};
 $('ptRows').onchange=e=>{const x=e.target.closest('[data-pt]');if(!x)return;const pt=PARTS[x.dataset.pt],f=x.dataset.f,v=parseFloat(x.value);if(!(v>=0))return;pt[f]=f==='lv'?Math.round(v):v/60;pt.est=(pt.est||[]).filter(y=>y!==f);edit()};
 $('rPri').onchange=()=>{S.rules.pri=$('rPri').value;render(true)};
+$('rGrp').onchange=()=>{S.rules.grp=$('rGrp').checked;render(true)};
 $('recalc').onclick=()=>render(true);
 $('rOff').onchange=e=>{const x=e.target.closest('input[data-off]');if(!x)return;S.rules.off[+x.dataset.off]=x.checked;edit()};
 $('rPub').addEventListener('change',()=>{if(/^\d\d:\d\d$/.test($('rPub').value)){S.rules.pub=$('rPub').value;persist();render()}});
@@ -755,6 +775,15 @@ function load4(){const R=S.rules,W=[0,1,2,3],load=MACH.map(()=>W.map(()=>0)),par
   [...S.ofs].sort((a,b)=>PARTS[b.p].tu*b.q-PARTS[a.p].tu*a.q).forEach(o=>put(0,o.p,o.q));
   [1,2,3].forEach(w=>Object.entries(S.fc).sort((a,b)=>(PARTS[b[0]]?PARTS[b[0]].tu*b[1][w-1]:0)-(PARTS[a[0]]?PARTS[a[0]].tu*a[1][w-1]:0)).forEach(([p,q])=>put(w,p,q[w-1])));
   return {load,parts,capW}}
+function renderRet(){const H=S.hist||{},dj=v=>(Math.round(v*10)/10).toString().replace('.',".");
+  const late=S.ofs.filter(o=>o.due<0).sort((a,b)=>a.due-b.due),tot={};
+  const fmt=(k,v)=>k==='arr'?`${dj(v)} ${RTX.h}`:`${dj(v)} ${RTX.d}`,hrs=(k,v)=>k==='arr'?v:v*24,C=k=>CAUSES[k]||[k,'',''];
+  late.forEach(o=>Object.entries(H[o.of]||{}).forEach(([k,v])=>{tot[k]=(tot[k]||0)+v}));
+  const sum=Object.entries(tot).reduce((a,[k,v])=>a+hrs(k,v),0)||1;
+  $('rtK').innerHTML=[['bad',late.length,RTX.k1],['',late.length?Math.round(late.reduce((a,o)=>a-o.due,0)/late.length)+' '+RTX.d:'–',RTX.k2]].map(([c,n,l])=>`<div class="kpi ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  $('rtS').innerHTML=Object.entries(tot).sort((a,b)=>hrs(b[0],b[1])-hrs(a[0],a[1])).map(([k,v])=>`<tr><td class="main" data-label="">${C(k)[0]}</td><td data-label="${RTH[1]}">${fmt(k,v)}</td><td data-label="${RTH[2]}">${Math.round(100*hrs(k,v)/sum)} %</td><td data-label="${RTH[3]}">${C(k)[1]}</td><td data-label="${RTH[4]}">${C(k)[2]}</td></tr>`).join('')||`<tr><td colspan="5">${RTX.none}</td></tr>`;
+  $('rtO').innerHTML=late.map(o=>{const h=Object.entries(H[o.of]||{}).sort((a,b)=>hrs(b[0],b[1])-hrs(a[0],a[1])),b=blockers(o);
+    return `<tr><td class="main" data-label="">${o.of} · ${o.p} ${PARTS[o.p]?PARTS[o.p].n:''}${o.r0?' <span class="chip bad">R0</span>':''}${o.wa?' <span class="chip warn">WA</span>':''}</td><td data-label="${RTH2[1]}"><span class="chip bad">${-o.due} ${RTX.d}</span></td><td data-label="${RTH2[2]}">${RTX.phase} ${o.ph} : ${b.length?RTX.blocked+b[0].t.split(/ \(| :|（|：/)[0].toLowerCase():RTX.ready}</td><td data-label="${RTH2[3]}">${h.length?C(h[0][0])[0]:'–'}</td><td data-label="${RTH2[4]}">${h.map(([k,v])=>C(k)[0]+' '+fmt(k,v)).join(RTX.sep)||RTX.nohist}</td></tr>`}).join('')||`<tr><td colspan="5">${RTX.none}</td></tr>`}
 function renderLoad(){const L=load4(),W=[0,1,2,3],pc=(i,w)=>L.capW[i]?Math.round(100*L.load[i][w]/L.capW[i]):null;
   $('lHead').innerHTML=`<th>機械</th>${W.map(w=>`<th>${wkL(w)}の週</th>`).join('')}`;
   $('lRows').innerHTML=MACH.map((m,i)=>`<tr><td class="main" data-label="">${m.n}<span class="why">${L.capW[i]?`能力 週${h1(L.capW[i])}時間`:'使用不可'}</span></td>${W.map(w=>{const v=pc(i,w);return `<td data-label="${wkL(w)}の週"><span class="chip ${v==null?'n':v>=100?'bad':v>=85?'warn':'ok'}">${v==null?'—':v+'%'}</span> <span class="hint">${h1(L.load[i][w])} h</span></td>`}).join('')}</tr>`).join('');
@@ -859,7 +888,7 @@ $('tpl').onclick=()=>{const H=['Order','Part','Name','Phase','Quantity','Due dat
   const fmt=d=>d.toLocaleDateString('ja-JP');const ex=[['OF-3001','P-101','Mounting flange',10,12,fmt(dAdd(1)),'no','no',fmt(dSub(6)),'1','0.4','0.3',1,'Machine A, Machine B','yes','yes','yes','yes'],['OF-3002','P-114','Rear housing',20,3,fmt(dAdd(1)),'yes','no',fmt(dSub(2)),'2','3.5','0.8',3,'Machine A, Machine B','yes','yes','yes','yes'],['OF-3003','X-500','New part',10,5,fmt(dAdd(2)),'no','yes',fmt(dSub(4)),'1.5','1.2','0.2',2,'Centre D','no','yes','yes','yes']];
   const csv='\ufeff'+[H,...ex].map(r=>r.map(c=>{c=String(c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='planning-template.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
-const VIEWS=['plan','of','competences','pieces','stock','regles'];
+const VIEWS=['plan','of','competences','pieces','stock','retards','regles'];
 function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'plan';VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
 window.addEventListener('hashchange',route);

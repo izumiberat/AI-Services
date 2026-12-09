@@ -360,7 +360,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 <section id="v-retards" hidden>
   <h2>遅れの原因</h2>
   <p class="lead">顧客の必要日を過ぎても終わっていないOFについて、時間がどこで失われたか、各原因をどの部署に任せるかを示します。表の上から取り組みます。</p>
-  <p class="hint">待ちは日数、機械停止は時間で示します。OFの状態の変化（ブロック、準備済みだが未着手）と、そのOFを生産した勤務帯に記録された停止から計算します。前工程の通常の待ちは数えません（前工程の側で数えています）。このデモの履歴は架空です。</p>
+  <p class="hint">待ちは日数（1日未満は時間）、機械停止は時間で示します。OFの状態の変化（ブロック、準備済みだが未着手）と、そのOFを生産した勤務帯に記録された停止から計算します。前工程の通常の待ちは数えません（前工程の側で数えています）。このデモの履歴は架空です。</p>
   <div class="grid kpis" id="rtK"></div>
   <h3>遅れたOFを最も止めている原因</h3>
   <div class="tablebox"><table class="cards"><thead><tr><th>原因</th><th>損失時間</th><th>割合</th><th>担当</th><th>対策の方向</th></tr></thead><tbody id="rtS"></tbody></table></div>
@@ -452,7 +452,7 @@ const STK0=[{id:'fr16',n:'超硬エンドミル Ø16',k:'outil',f:[['P-160',30],
  {id:'fl',n:'レーザー切断済みエンドプレート',k:'st',f:[['P-205',20]],use:1,stk:8,min:10,lead:10,who:'購買（外注）'}];
 const NCS0={'OF-2404':[{ph:10,at:30,n:1,t:'溶接不良。加工開始時に発見（現場記録に停止を登録）',d:'外注先へ返却'}],'OF-2413':[{ph:20,at:30,n:2,t:'硬度が公差外',d:'再処理'}]};
 // fictitious history of the late OFs: days blocked per reason, days ready but not started (file), stop hours (arr)
-const HIST0={'OF-2401':[['arr',6,9,10],['qualite',3,4.5,20],['file',1.5,1.5,20]],'OF-2404':[['matiere',4,12,30],['arr',3.5,7,30],['qualite',2,2,30]],'OF-2408':[['outil',1,5,10],['file',3,3,10]],'OF-2409':[['programme',2,3,10],['file',1,1,10]],'OF-2417':[['file',2,9,20],['matiere',6,6,20]]};
+const HIST0={'OF-2401':[['arr',6,9,10],['qualite',4/24,1.7,20],['file',1.5,1.5,20]],'OF-2404':[['matiere',4,12,30],['arr',3.5,7,30],['file',1.9,2,30],['qualite',3/24,3/24,30]],'OF-2408':[['outil',1,5,10],['file',3,3,10]],'OF-2409':[['programme',2,3,10],['file',1,1,10]],'OF-2417':[['file',2,9,20],['matiere',6,6,20]]};
 const LOC=document.documentElement.lang==='ja'?'ja-JP':document.documentElement.lang==='en'?'en-GB':'fr-FR';
 const CAUSES={"matiere": ["材料なし", "物流・購買", "OF作成時に材料を確認し、早めに発注する。"], "outil": ["工具不足", "生産技術", "J+1計画をもとに前日に工具を準備する。"], "programme": ["プログラム未完成", "生産技術", "OFを受け取ったらすぐにプログラムを作り始める。"], "qualite": ["品質待ち", "品質", "夜勤も含めて検査を計画に入れる。"], "file": ["準備済み、順番待ち", "計画", "能力：残業、別の機械、または優先順位の見直し。"], "arr": ["機械停止", "理由による", "繰り返す理由から先に対策する（未解決事項）。"]},RTX={"d": "日", "h": "h", "k1": "顧客の必要日に遅れているOF", "k2": "平均の遅れ", "none": "遅れているOFはありません。", "phase": "工程", "blocked": "ブロック：", "ready": "準備済み", "nohist": "履歴なし（取り込んだOF）", "sep": " · "},RTH=["原因", "損失時間", "割合", "担当", "対策の方向"],RTH2=["OF", "遅れ", "現在の状況", "主な原因（累計）", "これまでの損失時間（新しい順）"];
 const STK_K={outil:'工具',st:'外注部品',mat:'材料'};
@@ -465,7 +465,7 @@ function stkShort(){const left=Object.fromEntries(S.stk.map(x=>[x.id,+x.stk||0])
     stkFor(o).forEach(x=>{const n=needOf(x,o);if(left[x.id]>=n)left[x.id]-=n;else(out.get(o.of)||out.set(o.of,[]).get(o.of)).push({x,n,a:left[x.id]})})});
   return {out,left}}
 const REAL0={'P-101':{tp:[0.9,5],tu:[0.45,5]},'P-114':{tp:[2.4,4],tu:[3.3,4]},'P-120':{tu:[1.35,3]},'P-160':{tp:[2.5,3]},'P-171':{tu:[0.7,6]},'P-185':{tp:[1.25,3]},'P-205':{c3:[0.5,2]}};
-function fill(){if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g;if(S.parts[k]&&S.parts[k].pl==null&&p.pl)S.parts[k].pl=p.pl});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0wa-due';if(!S.rules.v2){if(S.rules.pri==='r0late')S.rules.pri='r0wa-due';S.rules.grp=false;S.rules.v2=1}if(!S.hist||!Array.isArray(Object.values(S.hist)[0]))S.hist=JSON.parse(JSON.stringify(HIST0));if(!S.rules.v3){const o=S.ofs.find(x=>x.of==='OF-2417');if(o&&o.due===3)o.due=-4;S.rules.v3=1}if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));if(!S.nc)S.nc=JSON.parse(JSON.stringify(NCS0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g;if(S.parts[k]&&S.parts[k].pl==null&&p.pl)S.parts[k].pl=p.pl});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0wa-due';if(!S.rules.v2){if(S.rules.pri==='r0late')S.rules.pri='r0wa-due';S.rules.grp=false;S.rules.v2=1}if(!S.hist||!Array.isArray(Object.values(S.hist)[0])||!S.rules.v4){S.rules.v4=1;S.hist=null}if(!S.hist)S.hist=JSON.parse(JSON.stringify(HIST0));if(!S.rules.v3){const o=S.ofs.find(x=>x.of==='OF-2417');if(o&&o.due===3)o.due=-4;S.rules.v3=1}if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));if(!S.nc)S.nc=JSON.parse(JSON.stringify(NCS0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -778,7 +778,7 @@ function load4(){const R=S.rules,W=[0,1,2,3],load=MACH.map(()=>W.map(()=>0)),par
   return {load,parts,capW}}
 function renderRet(){const H=S.hist||{},dj=v=>(Math.round(v*10)/10).toString().replace('.',".");
   const late=S.ofs.filter(o=>o.due<0).sort((a,b)=>a.due-b.due),tot={};
-  const fmt=(k,v)=>k==='arr'?`${dj(v)} ${RTX.h}`:`${dj(v)} ${RTX.d}`,hrs=(k,v)=>k==='arr'?v:v*24,C=k=>CAUSES[k]||[k,'',''];
+  const fmt=(k,v)=>k==='arr'?`${dj(v)} ${RTX.h}`:v<1?`${dj(v*24)} ${RTX.h}`:`${dj(v)} ${RTX.d}`,hrs=(k,v)=>k==='arr'?v:v*24,C=k=>CAUSES[k]||[k,'',''];
   const ag=o=>{const t={};(H[o.of]||[]).forEach(([k,v])=>{t[k]=(t[k]||0)+v});return t};late.forEach(o=>Object.entries(ag(o)).forEach(([k,v])=>{tot[k]=(tot[k]||0)+v}));
   const dd=n=>{const x=new Date();x.setDate(x.getDate()-Math.floor(n));return x.toLocaleDateString(LOC,{day:'2-digit',month:'2-digit'})};
   const sum=Object.entries(tot).reduce((a,[k,v])=>a+hrs(k,v),0)||1;

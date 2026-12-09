@@ -382,6 +382,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="rule"><span>Regrouper les OF d'une même pièce</span><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rGrp"> activé</label><span class="hint">Désactivé par défaut : les OF suivent l'ordre de priorité. Le plan montre alors les heures de réglage qu'un regroupement éviterait. Activé, le calcul enchaîne les OF de la même pièce sur une machine.</span></div>
     <div class="rule"><span>Machines au plus par opérateur</span><input type="number" id="rMx" min="1" max="3" step="1"></div>
     <div class="rule"><span>Pièce critique à partir de</span><input type="number" id="rCrit" min="0" step="500"><span>€ par pièce</span><span class="hint">Valeur reprise de X3. Une pièce critique n'est confiée qu'à un opérateur de niveau 3 (peut former), pour éviter de rebuter une pièce chère. Sans opérateur de niveau 3, l'OF est reporté et signalé.</span></div>
+    <div class="rule"><span>Attente moyenne entre deux phases</span><input type="number" id="rWait" min="0" max="10" step="0.5"><span>jours ouvrés</span><span class="hint">Sert à estimer la fin de la pièce entière : chaque phase restante de la gamme compte cette attente plus environ une demi-journée de travail. L'estimation devient exacte quand toutes les lignes sont planifiées dans l'outil.</span></div>
     <div class="rule"><span>Cycle long à partir de</span><input type="number" id="rLg" min="1" max="6" step="0.5"><span>h par pièce</span></div>
     <div class="rule"><span>Machines indisponibles demain</span><span id="rOff" style="display:flex;flex-wrap:wrap;gap:10px"></span></div>
   </div>
@@ -655,7 +656,7 @@ function render(recalc){
   const FR=S.ofs.map(o=>{const nd=dueDate(o.due),b=blockers(o),f=FIN.get(o.of);
     if(b.length)return {o,nd,st:'blk',ord:2,fin:'—',gap:'',say:`Bloqué : ${b.map(x=>x.t.toLowerCase()).join(', ')}. Date à confirmer quand c'est levé.`};
     if(!f||f.k==null)return {o,nd,st:'late',ord:0,fin:'?',gap:'',say:`Pas de date : ${(f&&f.why||'non planifié').toLowerCase()}. À traiter avant d'annoncer une date.`};
-    const fd=dAdd(f.k),late=f.k-o.due,fin=`${fmtD(fd)}${f.k===1&&f.sh!=null?' · '+SH[f.sh].n.toLowerCase():''}`;
+    const rem=(PARTS[o.p].g||[]).filter(x=>x[0]>o.ph).length,kp=f.k+Math.ceil(rem*((S.rules.wait??1)+0.5)-1e-9),fd=dAdd(kp),late=kp-o.due,fin=`${rem?'phase '+o.ph+' : '+fmtD(dAdd(f.k))+' · pièce ≈ '+fmtD(fd)+' (+'+rem+' phase'+(rem>1?'s':'')+')':fmtD(fd)+(f.k===1&&f.sh!=null?' · '+SH[f.sh].n.toLowerCase():'')}`;
     if(late<=0)return {o,nd,st:'ok',ord:3,fin,gap:late<0?`${-late} j d'avance`:'le jour même',say:chgS.has(o.of)?'À l\'heure grâce à la réorganisation automatique.':S.ext[f.m]||S.nor0[f.m]?'À l\'heure avec l\'ajustement appliqué sur '+MACH[f.m].n+'.':'À l\'heure : rien à annoncer.',fd};
     return {o,nd,st:'late',ord:1,fin,gap:`${late} j de retard`,say:`Nouvelle date à annoncer : ${fmtD(fd)}.${o.due<1?' Le besoin est déjà dépassé.':''}`,fd,late}}).sort((a,b)=>a.ord-b.ord||(b.late||0)-(a.late||0)||(a.fd||0)-(b.fd||0));
   const nLt=FR.filter(x=>x.st==='late').length,nB=FR.filter(x=>x.st==='blk').length,nOk=FR.filter(x=>x.st==='ok').length;
@@ -759,7 +760,7 @@ function render(recalc){
   $('rPub').value=R.pub;$('rSh').value=R.sh;$('rHsV').textContent=h1(R.hs)+' h';
   const HN=readHnd(),avg=HN&&HN.length?Math.round(HN.reduce((a,x)=>a+(+x.min||0),0)/HN.length):null;
   $('rNp').innerHTML=NP.map(([k,l])=>`<label>${l}<input type="number" min="0" max="120" step="5" data-np="${k}" value="${R.np[k]||0}">${k==='rap'&&avg!=null?`<span class="hint">(moyenne saisie en fin d'équipe : ${avg} min)</span>`:''}</label>`).join('');
-  document.querySelectorAll('.pubT').forEach(x=>x.textContent=pubT());$('rPri').value=R.pri;$('rGrp').checked=!!R.grp;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rCrit').value=R.crit||10000;$('rLg').value=R.lg;
+  document.querySelectorAll('.pubT').forEach(x=>x.textContent=pubT());$('rPri').value=R.pri;$('rGrp').checked=!!R.grp;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rCrit').value=R.crit||10000;$('rWait').value=R.wait??1;$('rLg').value=R.lg;
   $('rOff').innerHTML=MACH.map((m,i)=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-off="${i}" ${R.off[i]?'checked':''}>${m.n}</label>`).join('');
 }
 $('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;edit();return}
@@ -781,6 +782,7 @@ $('rSh').addEventListener('change',()=>{const v=parseFloat($('rSh').value);S.rul
 $('rNp').addEventListener('change',e=>{const x=e.target.closest('input[data-np]');if(!x)return;const v=parseFloat(x.value);S.rules.np[x.dataset.np]=v>=0?v:0;setHs();edit()});
 // links to the value to fix: open the tab, then highlight the row
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-focus]');if(!a)return;const id=a.dataset.focus;setTimeout(()=>{const el=$(id);if(!el)return;el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2500);const f=el.querySelector('input,select');if(f)f.focus({preventScroll:true})},120)});
+$('rWait').addEventListener('change',()=>{const v=parseFloat($('rWait').value);S.rules.wait=isFinite(v)&&v>=0?v:1;edit()});
 $('rCrit').addEventListener('change',()=>{const v=parseFloat($('rCrit').value);S.rules.crit=isFinite(v)&&v>=0?v:10000;edit()});
 [['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};

@@ -337,6 +337,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <h2>Skills by machine</h2>
   <p class="lead">Level 0 to 3 per operator and machine (0 = not trained, 3 = autonomous on all parts). Each part needs a minimum level: an operator is only planned on parts they can do.</p>
   <div class="tablebox"><table><thead id="skHead"></thead><tbody id="skRows"></tbody></table></div>
+<p class="note">One operator per machine is the target. A technical lead on day hours (here Marc, 8:00–16:30) takes a machine on the shift they cover at least half of, next to a newer operator, for their hours only. The pre-publish check flags a machine with nobody for part of a shift, an operator running two machines, and hours with no autonomous operator (level 2 or more).</p>
 </section>
 
 <section id="v-pieces" hidden>
@@ -398,6 +399,14 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 const $=id=>document.getElementById(id);
 const MACH=[{n:'Machine A',t:'5-axis centre',pal:2},{n:'Machine B',t:'5-axis centre',pal:2},{n:'Lathe C',t:'CNC lathe',pal:1},{n:'Centre D',t:'3-axis centre',pal:1},{n:'Grinder E',t:'Grinder',pal:1}];
 const SH=[{k:'M',n:'Morning',h:'5 am – 1 pm'},{k:'A',n:'Afternoon',h:'1 pm – 9 pm'},{k:'N',n:'Night',h:'9 pm – 5 am'}];
+const SHH=[[5,13],[13,21],[21,29]],hm=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return a+(b||0)/60};
+const dayH=o=>{if(o.s!=='J'||!o.h)return null;let a=hm(o.h[0]),b=hm(o.h[1]);if(b<=a)b+=24;return[a,b]};
+const ovl=(x,H)=>Math.min(x[1],H[1])-Math.max(x[0],H[0]),calH=(h,H)=>[-24,0,24].map(k=>[h[0]+k,h[1]+k]).sort((x,y)=>ovl(y,H)-ovl(x,H))[0];
+const ovH=(h,H)=>Math.max(0,ovl(calH(h,H),H)),inSh=(o,si)=>o.s===SH[si].k||!!(dayH(o)&&ovH(dayH(o),SHH[si])>=4);
+const presH=(o,si)=>{const H=SHH[si],d=dayH(o);if(!d)return H;const c=calH(d,H);return[Math.max(c[0],H[0]),Math.min(c[1],H[1])]},pf=(o,si)=>{const v=presH(o,si);return Math.max(0,v[1]-v[0])/8};
+const gaps=(iv,H)=>{let t=H[0];const out=[];iv.map(([a,b])=>[Math.max(a,H[0]),Math.min(b,H[1])]).filter(([a,b])=>b>a).sort((x,y)=>x[0]-y[0]).forEach(([a,b])=>{if(a>t+1e-6)out.push([t,a]);t=Math.max(t,b)});if(t<H[1]-1e-6)out.push([t,H[1]]);return out};
+const hh=h=>{h=((h%24)+24)%24;const m=Math.round((h%1)*60);return Math.floor(h)+':'+String(m).padStart(2,'0')};
+const SHN=o=>o.s==='J'?'Day '+o.h[0]+'–'+o.h[1]:SH.find(x=>x.k===o.s).n;
 const PARTS0={
  'P-101':{n:'Mounting flange',m:[0,1],pl:1,tp:1.0,tu:0.4,c3:0.3,lv:1,g:[[10,'5-axis machining'],[20,'Deburring'],[30,'Final inspection']]},
  'P-114':{n:'Rear housing',m:[0,1],pl:2,tp:2.0,tu:3.5,c3:0.8,lv:3,g:[[10,'Sawing (cut to length)'],[20,'5-axis machining',2],[30,'3D inspection'],[40,'Surface treatment (subcontractor)']]},
@@ -465,7 +474,7 @@ function stkShort(){const left=Object.fromEntries(S.stk.map(x=>[x.id,+x.stk||0])
     stkFor(o).forEach(x=>{const n=needOf(x,o);if(left[x.id]>=n)left[x.id]-=n;else(out.get(o.of)||out.set(o.of,[]).get(o.of)).push({x,n,a:left[x.id]})})});
   return {out,left}}
 const REAL0={'P-101':{tp:[0.9,5],tu:[0.45,5]},'P-114':{tp:[2.4,4],tu:[3.3,4]},'P-120':{tu:[1.35,3]},'P-160':{tp:[2.5,3]},'P-171':{tu:[0.7,6]},'P-185':{tp:[1.25,3]},'P-205':{c3:[0.5,2]}};
-function fill(){if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g;if(S.parts[k]&&S.parts[k].pl==null&&p.pl)S.parts[k].pl=p.pl});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0wa-due';if(!S.rules.v2){if(S.rules.pri==='r0late')S.rules.pri='r0wa-due';S.rules.grp=false;S.rules.v2=1}if(!S.hist||!Array.isArray(Object.values(S.hist)[0])||!S.rules.v5){S.rules.v4=1;S.rules.v5=1;S.hist=null}if(!S.hist)S.hist=JSON.parse(JSON.stringify(HIST0));if(!S.rules.v3){const o=S.ofs.find(x=>x.of==='OF-2417');if(o&&o.due===3)o.due=-4;S.rules.v3=1}if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));if(!S.nc)S.nc=JSON.parse(JSON.stringify(NCS0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.rules.v6){if(!S.ops.some(o=>o.s==='J'))S.ops.push({n:'Marc (lead)',s:'J',h:['08:00','16:30'],lv:[3,3,3,3,3]});S.rules.v6=1}if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g;if(S.parts[k]&&S.parts[k].pl==null&&p.pl)S.parts[k].pl=p.pl});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0wa-due';if(!S.rules.v2){if(S.rules.pri==='r0late')S.rules.pri='r0wa-due';S.rules.grp=false;S.rules.v2=1}if(!S.hist||!Array.isArray(Object.values(S.hist)[0])||!S.rules.v5){S.rules.v4=1;S.rules.v5=1;S.hist=null}if(!S.hist)S.hist=JSON.parse(JSON.stringify(HIST0));if(!S.rules.v3){const o=S.ofs.find(x=>x.of==='OF-2417');if(o&&o.due===3)o.due=-4;S.rules.v3=1}if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));if(!S.nc)S.nc=JSON.parse(JSON.stringify(NCS0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -540,17 +549,17 @@ function planCore(F){
   const mcls=lists.map(L=>{const q=L.reduce((a,o)=>a+o.q,0);if(!q)return null;return cls(L.reduce((a,o)=>a+PARTS[o.p].tu*o.q,0)/q)});
   // operators: each shift, each machine with work gets the best qualified operator; one operator can hold up to R.mx machines, preferring a long + short pair
   const asg=SH.map(()=>MACH.map(()=>null));
-  SH.forEach((s,si)=>{const ops=S.ops.filter(o=>o.s===s.k),cnt=new Map(),held=new Map();
+  SH.forEach((s,si)=>{const ops=S.ops.filter(o=>inSh(o,si)),cnt=new Map(),held=new Map();
     const need=MACH.map((m,i)=>i).filter(i=>lists[i].length).sort((a,b)=>Math.max(...lists[b].map(o=>LV(o)))-Math.max(...lists[a].map(o=>LV(o))));
     need.forEach(i=>{const req=Math.min(...lists[i].map(o=>LV(o)));
-      const c=ops.filter(o=>(cnt.get(o)||0)<R.mx&&o.lv[i]>=req);if(!c.length)return;
-      const score=o=>{const n=cnt.get(o)||0;const h=held.get(o)||[];const pair=h.some(j=>(mcls[j]==='L'&&mcls[i]!=='L')||(mcls[j]!=='L'&&mcls[i]==='L'));return (n===0?20:pair?10:0)+o.lv[i]};
+      const c=ops.filter(o=>(cnt.get(o)||0)<(dayH(o)?1:R.mx)&&o.lv[i]>=req);if(!c.length)return;
+      const score=o=>{const n=cnt.get(o)||0;const h=held.get(o)||[];const pair=h.some(j=>(mcls[j]==='L'&&mcls[i]!=='L')||(mcls[j]!=='L'&&mcls[i]==='L'));return (n===0?20:pair?10:0)+(n===0&&dayH(o)?25:0)+o.lv[i]};
       const best=c.sort((a,b)=>score(b)-score(a))[0];cnt.set(best,(cnt.get(best)||0)+1);held.set(best,[...(held.get(best)||[]),i]);asg[si][i]=best})});
   // sequencing through the shifts
   const res2=MACH.map((m,i)=>{const L=[...lists[i]],segs=SH.map(()=>[]),rows=[];let last=null,pal=1,prevUsi=0,hidden=0,saved=0,avoid=0;const seen=new Set();
     let cur=null; // {o,tasks,row}
     let dl=+(S.delay&&S.delay[i])||0;const okS=[];const ex=+(S.ext&&S.ext[i])||0,resM=S.nor0&&S.nor0[i]?0:res;let lastSi=-1;SH.forEach((s,si)=>{if(asg[si][i])lastSi=si});
-    SH.forEach((s,si)=>{const op=asg[si][i];const d0=Math.min(dl,cap);dl-=d0;if(!op)return;if(d0<cap-1e-6)okS.push(si);let room=cap*(1-resM)-d0+(si===lastSi?ex:0);if(d0>0)segs[si].push({k:'dly',h:d0});
+    SH.forEach((s,si)=>{const op=asg[si][i];const d0=Math.min(dl,cap);dl-=d0;if(!op)return;if(d0<cap-1e-6)okS.push(si);let room=cap*pf(op,si)*(1-resM)-d0+(si===lastSi?ex:0);if(d0>0)segs[si].push({k:'dly',h:d0});
       while(room>1e-6){
         if(!cur){
           const can=L.filter(o=>LV(o)<=op.lv[i]);if(!can.length)break;
@@ -637,7 +646,7 @@ function render(recalc){
     const lab=`<div class="tlm"><b>${m.n}</b><small>${m.t}${m.pal===2?' · 2 pallets':''}${R.off[i]?' · <span class="chip bad">unavailable</span>':''}${S.ext[i]?` · <span class="chip warn">+${S.ext[i]} h</span>`:''}${S.nor0[i]?' · <span class="chip warn">R0 margin used</span>':''}${P.mcls[i]?` · ${CLN[P.mcls[i]]} cycles`:''}</small></div>`;
     const cells=SH.map((s,si)=>{const op=P.asg[si][i];const seg=r.segs[si];
       const pair=op?MACH.map((x,j)=>j).filter(j=>j!==i&&P.asg[si][j]===op).map(j=>MACH[j].n):[];
-      const head=op?`<div class="op">${op.n} (lvl ${op.lv[i]})${pair.length?` · also ${pair.join(', ')}`:''}</div>`:`<div class="op none">${r.rows.length||P.lists[i].length?'No operator':'—'}</div>`;
+      const head=op?`<div class="op">${op.n}${dayH(op)?' · '+op.h[0]+'–'+op.h[1]:''} (lvl ${op.lv[i]})${pair.length?` · also ${pair.join(', ')}`:''}</div>`:`<div class="op none">${r.rows.length||P.lists[i].length?'No operator':'—'}</div>`;
       return `<div class="cell">${head}<div class="bar8">${seg.map(x=>`<span class="sg ${x.k}" style="width:${100*x.h/R.hs}%" title="${x.of?x.of+' · ':''}${x.k==='dly'?'Delay / stop':x.k==='r0'?'R0 margin':x.k==='set'?'Setup':x.k==='ctl'?'3D inspection':'Machining'} · ${h1(x.h)} h"></span>`).join('')}</div></div>`}).join('');
     return `<div class="tlr">${lab}${cells}</div>`}).join('');
   // finish dates per OF
@@ -659,8 +668,14 @@ function render(recalc){
     const fx2=FR.find(y=>y.o===x.o);add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} late: needed ${fmtD(dueDate(x.o.due))}${x.o.due<1?' (already past)':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'Finishes on D+2. ')+(fx2&&fx2.fd?`Expected finish: ${fmtD(fx2.fd)}. `:'')+(fx.length?'Calculated fixes:':'No automatic fix, even with +8 h: tell the customer the new date (finishes D+2).'),fx)});
   blk.forEach(o=>{const B=blockers(o);
     add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} blocked: needed ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t} (${b.who})`).join(' · ')+'. Once cleared, it enters the plan at the next calculation. '+`<a href="#of" data-focus="of-${o.of}">View order</a>`+(B.some(b=>b.k==='stk')?` · <a href="#stock">See stock</a>`:''),B.filter(b=>b.k!=='stk').map(b=>({k:'unb',of:o.of,f:b.k,l:`Solved: ${b.t.toLowerCase()}`})))});
-  SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:SH.findIndex(x=>x.k===o.s)].filter(a=>a===o).length;return `${o.n} (${SH.find(x=>x.k===o.s).n.toLowerCase()}${n?`, already on ${n} machine${n>1?'s':''}`:''})`});
+  SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:Math.max(0,SH.findIndex(x=>x.k===o.s))].filter(a=>a===o).length;return `${o.n} (${SHN(o).toLowerCase()}${n?`, already on ${n} machine${n>1?'s':''}`:''})`});
     add('res',`op|${si}|${i}`,2,'Team leader',`${m.n} has no qualified operator on the ${s.n.toLowerCase()} shift`,q.length?`Qualified on this machine: ${q.join(', ')}. A shift swap or extra hours get the machine running again.`:'Nobody qualified in the matrix: train an operator or move the orders to another machine.')}}));
+  SH.forEach((s,si)=>{const H=SHH[si],aut=[],seen=new Map();let any=false;
+    MACH.forEach((m,i)=>{const op=P.asg[si][i];if(!op||!P.lists[i].length)return;any=true;const iv=presH(op,si);seen.set(op,[...(seen.get(op)||[]),m.n]);
+      gaps([iv],H).forEach(([a,b])=>add('res',`gap|${si}|${i}|${a}`,2,'Team leader',`${m.n} has no operator on the ${s.n.toLowerCase()} shift from ${hh(a)} to ${hh(b)}`,'The day-hours operator only covers part of the shift. Plan someone for these hours, or accept that the machine waits.'));if(op.lv[i]>=2)aut.push(iv)});
+    S.ops.filter(o=>dayH(o)&&!seen.has(o)&&ovH(dayH(o),H)>0&&o.lv.some(v=>v>=2)).forEach(o=>aut.push(presH(o,si)));
+    seen.forEach((ms,o)=>{if(ms.length>1)add('res',`dbl|${si}|${o.n}`,1,'Team leader',`${s.n} shift: ${o.n} runs ${ms.length} machines (${ms.join(', ')})`,'The target is one operator per machine. Add an operator to this shift, or leave it if the cycles allow.')});
+    if(any)gaps(aut,H).forEach(([a,b])=>add('res',`aut|${si}|${a}`,2,'Team leader',`${s.n} shift: no autonomous operator (level 2 or more) from ${hh(a)} to ${hh(b)}`,'Only operators in training are on the cell: give clear instructions, and if possible put the more experienced one on the trickiest machine.'))});
   const ST=readStops(),since=new Date(TODAY.getTime()-864e5);
   if(ST)ST.filter(x=>x.c==='pan'&&x.e>=since).forEach(x=>{if(MACH[x.m]&&!R.off[x.m])add('res',`pan|${x.m}|${+x.s}`,2,'Maintenance',`Breakdown reported on ${MACH[x.m].n} on ${fmtD(x.s)}`,'Confirm the machine is available tomorrow, otherwise mark it unavailable in the rules.')});
   MACH.forEach((m,i)=>{const d=+S.delay[i]||0;if(d)add('res','dly|'+i,1,'Planning',`${h1(d)} h delay entered on ${m.n}`,'Already included in the plan. Set it back to “No delay” once it is caught up.');if(R.off[i])add('res','off|'+i,1,'Maintenance',`${m.n} marked unavailable`,'Its orders moved to the other possible machines or were postponed.')});
@@ -729,7 +744,7 @@ function render(recalc){
   $('ofRows').innerHTML=S.ofs.filter(o=>!ofF||(ofF==='blk')===!!blockers(o).length).map(o=>{const b=blockers(o);return `<tr id="of-${o.of}"><td class="main" data-label=""><span>${o.of} <button type="button" class="small pcb" data-pc="${o.of}" aria-expanded="${PCO.has(o.of)}">Journey${(S.nc[o.of]||[]).length?' · NC':''}</button></span></td><td data-label="Status"><span>${b.length?`<span class="chip bad">Blocked</span>`:`<span class="chip ok">Ready</span>`}${b.length?`<span class="why">${b.map(x=>x.t+' ('+x.who+')').join(' · ')}</span>`:''}</span></td><td data-label="Part">${o.p} ${PARTS[o.p].n}</td><td data-label="Phase">${o.ph}${routeH(o,null,false)}</td><td class="num" data-label="Qty">${o.q}</td><td class="mono" data-label="Due">${fmtD(dueDate(o.due))}${lateD(o)}</td><td data-label="Complexity"><select class="small" data-ofl="${o.of}" aria-label="Required level for ${o.of}">${[1,2,3].map(n=>`<option value="${n}" ${n===LV(o)?'selected':''}>Level ${n}${n===PARTS[o.p].lv?' (part)':''}</option>`).join('')}</select></td><td data-label="R0">${ck(o,'r0')}</td><td data-label="WA">${ck(o,'wa')}</td><td class="mono" data-label="Entered">${fmtD(dSub(o.ent||0))}</td><td data-label="Prev. phase">${ck(o,'prev')}</td><td data-label="Program">${ck(o,'prog')}</td><td data-label="Tools">${ck(o,'tools')}</td><td data-label="Material">${ck(o,'mat')}</td></tr>${PCO.has(o.of)?`<tr class="pcrow"><td colspan="14" data-label="">${parcours(o,FIN)}</td></tr>`:''}`}).join('');
   // skills
   $('skHead').innerHTML=`<tr><th>Operator</th><th>Shift</th>${MACH.map(m=>`<th>${m.n}</th>`).join('')}</tr>`;
-  $('skRows').innerHTML=S.ops.map((o,oi)=>`<tr><td>${o.n}</td><td>${SH.find(s=>s.k===o.s).n}</td>${o.lv.map((v,i)=>`<td><select class="small lv${v}" data-op="${oi}" data-m="${i}" aria-label="Level of ${o.n} on ${MACH[i].n}">${[0,1,2,3].map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
+  $('skRows').innerHTML=S.ops.map((o,oi)=>`<tr><td>${o.n}</td><td>${SHN(o)}</td>${o.lv.map((v,i)=>`<td><select class="small lv${v}" data-op="${oi}" data-m="${i}" aria-label="Level of ${o.n} on ${MACH[i].n}">${[0,1,2,3].map(n=>`<option ${n===v?'selected':''}>${n}</option>`).join('')}</select></td>`).join('')}</tr>`).join('');
   const pm=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1).toLocaleDateString('en-GB',{month:'long'});
   const ptc=(k,p,f,lbl)=>{const r=(S.real[k]||{})[f],cur=Math.round(p[f]*60),rv=r?Math.round(r[0]*60):null,ok=r&&r[1]>=3,diff=ok&&Math.abs(rv-cur)>=Math.max(5,0.1*cur);
     return `<td class="num" data-label="${lbl}"><span>${(p.est||[]).includes(f)?'<span class="est" title="Estimated value">≈</span> ':''}<input class="ptin" type="number" min="0" step="5" data-pt="${k}" data-f="${f}" value="${cur}" aria-label="${lbl} ${k}">${r?`<span class="why">actual ${pm}: ${rv} min (${r[1]} orders)${diff?` <button type="button" class="small" data-real="${k}|${f}">Use</button>`:ok?' ✓':' · too few orders'}</span>`:''}</span></td>`};
@@ -770,7 +785,7 @@ $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.part
 function weekStart(k){const x=new Date(TODAY);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7)+7*k);return x}
 const wkL=k=>weekStart(k).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'});
 function load4(){const R=S.rules,W=[0,1,2,3],load=MACH.map(()=>W.map(()=>0)),parts=MACH.map(()=>W.map(()=>({})));
-  const capW=MACH.map((m,i)=>R.off[i]?0:SH.filter(sh=>S.ops.some(o=>o.s===sh.k&&o.lv[i]>=1)).length*R.hs*(1-R.mr/100)*5);
+  const capW=MACH.map((m,i)=>R.off[i]?0:SH.filter(sh=>S.ops.some(o=>inSh(o,SH.indexOf(sh))&&o.lv[i]>=1)).length*R.hs*(1-R.mr/100)*5);
   const put=(w,p,q)=>{const P=PARTS[p];if(!P||!q)return;const ms=P.m.filter(i=>!R.off[i]);if(!ms.length)return;const h=P.tp+P.tu*q+P.c3;
     const i=ms.reduce((a,b)=>(capW[b]?load[b][w]/capW[b]:9)<(capW[a]?load[a][w]/capW[a]:9)?b:a);load[i][w]+=h;parts[i][w][p]=(parts[i][w][p]||0)+q};
   [...S.ofs].sort((a,b)=>PARTS[b.p].tu*b.q-PARTS[a.p].tu*a.q).forEach(o=>put(0,o.p,o.q));

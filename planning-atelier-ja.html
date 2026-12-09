@@ -381,6 +381,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="rule"><span>直前のR0用に確保する余裕</span><input type="number" id="rMr" min="0" max="40" step="5"><span>%</span></div>
     <div class="rule"><span>同じ部品のOFをまとめる</span><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rGrp"> オン</label><span class="hint">初期設定はオフです。OFは優先順位どおりに並び、まとめた場合に省ける段取り時間が計画に表示されます。オンにすると、同じ部品のOFを1台の機械で続けて計画します。</span></div>
     <div class="rule"><span>作業者1人あたりの最大台数</span><input type="number" id="rMx" min="1" max="3" step="1"></div>
+    <div class="rule"><span>重要部品の基準</span><input type="number" id="rCrit" min="0" step="500"><span>€／個 以上</span><span class="hint">金額はX3から取得。重要部品はLv3（指導可）の作業者にのみ割り当て、高価な部品の不良を防ぎます。Lv3がいない場合、OFは延期され、知らせが出ます。</span></div>
     <div class="rule"><span>長サイクルの基準</span><input type="number" id="rLg" min="1" max="6" step="0.5"><span>h/個 以上</span></div>
     <div class="rule"><span>明日使えない機械</span><span id="rOff" style="display:flex;flex-wrap:wrap;gap:10px"></span></div>
   </div>
@@ -409,12 +410,12 @@ const hh=h=>{h=((h%24)+24)%24;const m=Math.round((h%1)*60);return Math.floor(h)+
 const SHN=o=>o.s==='J'?'日勤 '+o.h[0]+'–'+o.h[1]:SH.find(x=>x.k===o.s).n;
 const PARTS0={
  'P-101':{n:'取付フランジ',m:[0,1],pl:1,tp:1.0,tu:0.4,c3:0.3,lv:1,g:[[10,'5軸加工'],[20,'バリ取り'],[30,'最終検査']]},
- 'P-114':{n:'リアハウジング',m:[0,1],pl:2,tp:2.0,tu:3.5,c3:0.8,lv:3,g:[[10,'鋸切断'],[20,'5軸加工',2],[30,'三次元測定'],[40,'表面処理（外注）']]},
+ 'P-114':{n:'リアハウジング',m:[0,1],pl:2,v:12500,tp:2.0,tu:3.5,c3:0.8,lv:3,g:[[10,'鋸切断'],[20,'5軸加工',2],[30,'三次元測定'],[40,'表面処理（外注）']]},
  'P-120':{n:'モーターブラケット',m:[0,1,3],pl:1,tp:1.5,tu:1.2,c3:0.5,lv:2,g:[[10,'切断'],[20,'フライス加工'],[30,'塗装（外注）']]},
  'P-133':{n:'カバー',m:[3],tp:0.8,tu:0.3,c3:0.2,lv:1,g:[[10,'フライス加工'],[20,'バリ取り']]},
  'P-140':{n:'段付きシャフト',m:[2],tp:0.7,tu:0.25,c3:0.1,lv:1,g:[[10,'旋削'],[20,'研削'],[30,'熱処理']]},
  'P-152':{n:'リング',m:[2],tp:0.5,tu:0.15,c3:0.1,lv:1,g:[[10,'旋削'],[20,'処理（外注）']]},
- 'P-160':{n:'ケース',m:[0,1],pl:2,tp:2.5,tu:2.2,c3:0.6,lv:2,g:[[10,'溶接組立（外注）'],[20,'受入検査'],[30,'5軸加工',2],[40,'三次元測定']]},
+ 'P-160':{n:'ケース',m:[0,1],pl:2,v:11000,tp:2.5,tu:2.2,c3:0.6,lv:2,g:[[10,'溶接組立（外注）'],[20,'受入検査'],[30,'5軸加工',2],[40,'三次元測定']]},
  'P-171':{n:'プレート',m:[3,0,1],pl:1,tp:1.0,tu:0.6,c3:0.3,lv:1,g:[[10,'フライス加工'],[20,'タップ加工'],[30,'検査']]},
  'P-185':{n:'エルボ継手',m:[2],tp:1.0,tu:0.8,c3:0.2,lv:2,est:['tp'],g:[[10,'切断'],[20,'旋削'],[30,'検査']]},
  'P-190':{n:'スペーサー',m:[4],tp:0.5,tu:0.2,c3:0.1,lv:1,g:[[10,'旋削'],[20,'熱処理'],[30,'検査'],[40,'研削']]},
@@ -474,7 +475,7 @@ function stkShort(){const left=Object.fromEntries(S.stk.map(x=>[x.id,+x.stk||0])
     stkFor(o).forEach(x=>{const n=needOf(x,o);if(left[x.id]>=n)left[x.id]-=n;else(out.get(o.of)||out.set(o.of,[]).get(o.of)).push({x,n,a:left[x.id]})})});
   return {out,left}}
 const REAL0={'P-101':{tp:[0.9,5],tu:[0.45,5]},'P-114':{tp:[2.4,4],tu:[3.3,4]},'P-120':{tu:[1.35,3]},'P-160':{tp:[2.5,3]},'P-171':{tu:[0.7,6]},'P-185':{tp:[1.25,3]},'P-205':{c3:[0.5,2]}};
-function fill(){if(!S.rules.v6){if(!S.ops.some(o=>o.s==='J'))S.ops.push({n:'Marc（リーダー）',s:'J',h:['08:00','16:30'],lv:[3,3,3,3,3]});S.rules.v6=1}if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g;if(S.parts[k]&&S.parts[k].pl==null&&p.pl)S.parts[k].pl=p.pl});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0wa-due';if(!S.rules.v2){if(S.rules.pri==='r0late')S.rules.pri='r0wa-due';S.rules.grp=false;S.rules.v2=1}if(!S.hist||!Array.isArray(Object.values(S.hist)[0])||!S.rules.v5){S.rules.v4=1;S.rules.v5=1;S.hist=null}if(!S.hist)S.hist=JSON.parse(JSON.stringify(HIST0));if(!S.rules.v3){const o=S.ofs.find(x=>x.of==='OF-2417');if(o&&o.due===3)o.due=-4;S.rules.v3=1}if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));if(!S.nc)S.nc=JSON.parse(JSON.stringify(NCS0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
+function fill(){if(!S.rules.v6){if(!S.ops.some(o=>o.s==='J'))S.ops.push({n:'Marc（リーダー）',s:'J',h:['08:00','16:30'],lv:[3,3,3,3,3]});S.rules.v6=1}if(!S.real)S.real=JSON.parse(JSON.stringify(REAL0));if(!S.rules.np){S.rules.np={pause:20,reu:5,ctl:5,rap:5,net:5};S.rules.sh=8}if(!S.rules.pub)S.rules.pub='16:00';setHs();if(!S.fc)S.fc=JSON.parse(JSON.stringify(FC0));if(!S.yday)S.yday=JSON.parse(JSON.stringify(YDAY0));if(!S.ext)S.ext={};if(!S.nor0)S.nor0={};if(!S.ack)S.ack={};if(!S.parts)S.parts=JSON.parse(JSON.stringify(PARTS0));Object.entries(PARTS0).forEach(([k,p])=>{if(S.parts[k]&&!S.parts[k].g)S.parts[k].g=p.g;if(S.parts[k]&&S.parts[k].pl==null&&p.pl)S.parts[k].pl=p.pl;if(S.parts[k]&&S.parts[k].v==null&&p.v)S.parts[k].v=p.v});if(!S.man)S.man={};if(!S.ord)S.ord={};if(!S.rules.pri)S.rules.pri='r0wa-due';if(!S.rules.v2){if(S.rules.pri==='r0late')S.rules.pri='r0wa-due';S.rules.grp=false;S.rules.v2=1}if(!S.hist||!Array.isArray(Object.values(S.hist)[0])||!S.rules.v5){S.rules.v4=1;S.rules.v5=1;S.hist=null}if(!S.hist)S.hist=JSON.parse(JSON.stringify(HIST0));if(!S.rules.v3){const o=S.ofs.find(x=>x.of==='OF-2417');if(o&&o.due===3)o.due=-4;S.rules.v3=1}if(!S.delay)S.delay=[0,0,0,0,0];if(!S.stk)S.stk=JSON.parse(JSON.stringify(STK0));if(!S.nc)S.nc=JSON.parse(JSON.stringify(NCS0));S.ofs.forEach((o,i)=>{if(o.wa==null)o.wa=false;if(o.ent==null)o.ent=S.ofs.length-i})}
 fill();let PARTS=S.parts;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -494,7 +495,7 @@ function readHnd(){try{const o=JSON.parse(localStorage.getItem(STOPS));return o&
 const cls=tu=>tu>=S.rules.lg?'L':tu<1?'C':'M';
 const CLN={L:'長',M:'中',C:'短'};
 const okey=o=>o.p+'|'+o.ph;
-const LV=o=>o.lv!=null?o.lv:PARTS[o.p].lv; // complexity = minimum operator level; part default, can be set per OF
+const isCrit=o=>(+PARTS[o.p].v||0)>=(+S.rules.crit||10000),LV=o=>isCrit(o)?3:o.lv!=null?o.lv:PARTS[o.p].lv; // complexity = minimum operator level; part default, can be set per OF
 // routing (gamme): where the OF stands; ops=2 means OP1 + OP2 on the same machine (pallet 1 then pallet 2 on a 2-pallet machine)
 const curG=o=>{const g=PARTS[o.p].g;return g&&g.find(x=>String(x[0])===String(o.ph))};
 const two=(o,i)=>{const c=curG(o);return !!(c&&c[2]===2&&MACH[i]&&MACH[i].pal===2)};
@@ -737,7 +738,7 @@ function render(recalc){
   // detail per machine
   $('detail').innerHTML=MACH.map((m,i)=>{const r=P.res[i];if(!r.rows.length)return '';
     return `<details class="card det"><summary><b>${m.n}</b> <span class="hint">· ${m.t}${m.pal===2?' · 2パレット、パレットごとの専用工具':''} · OF ${r.rows.length}件 · ${h1(r.used)} h</span></summary><div class="tablebox" style="border:0"><table class="cards"><thead><tr><th>#</th><th>OF</th><th>部品 · 工程</th><th>数量</th><th>段取り</th><th>加工</th><th>三次元測定</th>${m.pal===2?'<th>パレット</th>':''}<th>作業者</th></tr></thead><tbody>`+
-      r.rows.map((x,k)=>`<tr><td class="num" data-label="順番">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${x.partial?' <span class="chip warn">翌々日に完了</span>':''}</td><td data-label="部品">${x.o.p} ${x.P.n} · 工程${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">Lv${LV(x.o)}</span></td><td class="num" data-label="数量">${x.o.q}</td><td data-label="段取り">${x.setNote}${x.setNote==='段取り'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="加工">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="三次元測定">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="パレット">${x.pal===0?'1（OP1）+ 2（OP2）':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="作業者">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></details>`}).join('');
+      r.rows.map((x,k)=>`<tr><td class="num" data-label="順番">${k+1}</td><td class="main" data-label="">${x.o.of}${x.o.r0?' <span class="chip bad">R0</span>':''}${isCrit(x.o)?' <span class="chip bad" title="'+(PARTS[x.o.p].v)+' €">重要部品</span>':''}${x.partial?' <span class="chip warn">翌々日に完了</span>':''}</td><td data-label="部品">${x.o.p} ${x.P.n} · 工程${x.o.ph}${routeH(x.o,i,true)} <span class="chip n">Lv${LV(x.o)}</span></td><td class="num" data-label="数量">${x.o.q}</td><td data-label="段取り">${x.setNote}${x.setNote==='段取り'?` ${h1(x.P.tp)} h`:''}</td><td class="num" data-label="加工">${h1(x.usi)} h <span class="chip n">${CLN[cls(x.P.tu)]}</span></td><td class="num" data-label="三次元測定">${h1(x.ctl)} h</td>${m.pal===2?`<td data-label="パレット">${x.pal===0?'1（OP1）+ 2（OP2）':`${x.pal} <span class="hint">(${x.pal===1?'T1–T49':'T50–T99'})</span>`}</td>`:''}<td data-label="作業者">${x.op.join(', ')}</td></tr>`).join('')+`</tbody></table></div></details>`}).join('');
   // OF table
   const ck=(o,k)=>`<input type="checkbox" data-of="${o.of}" data-k="${k}" ${o[k]?'checked':''} aria-label="${k}">`;
   $('ofFilt').innerHTML=[['','すべて',S.ofs.length],['blk','未準備',blk.length],['ok','準備済み',S.ofs.length-blk.length]].map(([v,l,n])=>`<button type="button" data-of-f="${v}" aria-pressed="${v===ofF}">${l} (${n})</button>`).join('');
@@ -758,7 +759,7 @@ function render(recalc){
   $('rPub').value=R.pub;$('rSh').value=R.sh;$('rHsV').textContent=h1(R.hs)+' h';
   const HN=readHnd(),avg=HN&&HN.length?Math.round(HN.reduce((a,x)=>a+(+x.min||0),0)/HN.length):null;
   $('rNp').innerHTML=NP.map(([k,l])=>`<label>${l}<input type="number" min="0" max="120" step="5" data-np="${k}" value="${R.np[k]||0}">${k==='rap'&&avg!=null?`<span class="hint">（勤務終了時の入力の平均：${avg}分）</span>`:''}</label>`).join('');
-  document.querySelectorAll('.pubT').forEach(x=>x.textContent=pubT());$('rPri').value=R.pri;$('rGrp').checked=!!R.grp;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rLg').value=R.lg;
+  document.querySelectorAll('.pubT').forEach(x=>x.textContent=pubT());$('rPri').value=R.pri;$('rGrp').checked=!!R.grp;$('rMr').value=R.mr;$('rMx').value=R.mx;$('rCrit').value=R.crit||10000;$('rLg').value=R.lg;
   $('rOff').innerHTML=MACH.map((m,i)=>`<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-off="${i}" ${R.off[i]?'checked':''}>${m.n}</label>`).join('');
 }
 $('ofRows').onchange=e=>{const l=e.target.closest('select[data-ofl]');if(l){const o=S.ofs.find(o=>o.of===l.dataset.ofl);o.lv=+l.value===PARTS[o.p].lv?null:+l.value;edit();return}
@@ -780,6 +781,7 @@ $('rSh').addEventListener('change',()=>{const v=parseFloat($('rSh').value);S.rul
 $('rNp').addEventListener('change',e=>{const x=e.target.closest('input[data-np]');if(!x)return;const v=parseFloat(x.value);S.rules.np[x.dataset.np]=v>=0?v:0;setHs();edit()});
 // links to the value to fix: open the tab, then highlight the row
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-focus]');if(!a)return;const id=a.dataset.focus;setTimeout(()=>{const el=$(id);if(!el)return;el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2500);const f=el.querySelector('input,select');if(f)f.focus({preventScroll:true})},120)});
+$('rCrit').addEventListener('change',()=>{const v=parseFloat($('rCrit').value);S.rules.crit=isFinite(v)&&v>=0?v:10000;edit()});
 [['rMr','mr',10],['rMx','mx',2],['rLg','lg',2]].forEach(([id,k,d])=>$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);S.rules[k]=isFinite(v)&&v>0||(k==='mr'&&v===0)?v:d;edit()}));
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));fill();PARTS=S.parts;try{localStorage.removeItem(KEY)}catch(e){}$('impInfo').textContent='';render(true)};
 function weekStart(k){const x=new Date(TODAY);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7)+7*k);return x}

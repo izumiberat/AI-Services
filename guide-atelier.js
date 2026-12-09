@@ -303,9 +303,9 @@
         N('retards', 'Les OF dont la date de besoin client est passée : où leur temps est parti, et à quel service confier chaque cause.',
           'Orders past their customer need date: where their time went, and which team should handle each cause.',
           '納期を過ぎたOFについて、時間がどこで失われたか、各原因をどの部署に任せるかを示します。'),
-        S('#rtS', '.tablebox', ['Ce qui retient le plus les OF en retard', 'Le temps perdu par cause (blocages, file d\'attente, arrêts machine), le service concerné et une piste d\'action. On traite d\'abord le haut du tableau ; une cause qui revient devient un point d\'action.'],
-          ['What holds late orders back most', 'Time lost per cause (blocks, queue, machine stops), the team concerned and a lead for action. Start at the top of the table; a recurring cause becomes an action item.'],
-          ['遅れたOFを最も止めている原因', '原因別の損失時間（ブロック、待ち行列、機械停止）、担当部署、対策の方向です。表の上から取り組み、繰り返す原因はアクション項目にします。']),
+        S('#rtS', '.tablebox', ['Ce qui retient le plus les OF en retard', 'Le temps perdu par cause (blocages, file d\'attente, arrêts machine), le service concerné et une piste d\'action (suggestion type par cause, l\'action réelle se décide avec l\'équipe). On traite d\'abord le haut du tableau ; une cause qui revient devient un point d\'action.'],
+          ['What holds late orders back most', 'Time lost per cause (blocks, queue, machine stops), the team concerned and a lead for action (a standard suggestion per cause; the real action is decided with the team). Start at the top of the table; a recurring cause becomes an action item.'],
+          ['遅れたOFを最も止めている原因', '原因別の損失時間（ブロック、待ち行列、機械停止）、担当部署、対策の方向（原因ごとの定型の提案で、実際の対策はチームで決めます）です。表の上から取り組み、繰り返す原因はアクション項目にします。']),
         S('#rtO', '.tablebox', ['OF par OF', 'Où en est chaque OF en retard et ce qui l\'a retenu.'],
           ['Order by order', 'Where each late order stands and what held it back.'],
           ['OFごと', '遅れている各OFの現状と、止めていた原因です。'])

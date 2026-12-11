@@ -18,15 +18,15 @@
   var UI = [
     { guide: 'Guide', menuTab: 'Visite de cet onglet', menuAll: 'Visite complète (tous les onglets)', resume: 'Reprendre la visite complète', keys: 'Pendant la visite : ← → pour avancer, Échap pour quitter.',
       next: 'Suivant', prev: 'Précédent', done: 'Terminer', nextTab: 'Onglet suivant :', close: 'Quitter la visite', step: 'Étape', tab: 'Onglet', of: 'sur',
-      welcomeT: 'Première visite ?', welcomeB: 'Une visite guidée présente chaque onglet et chaque partie de la page. Elle se quitte à tout moment et se relance avec le bouton « Guide ».',
+      welcomeT: 'Première visite ?', welcomeB: 'Une visite guidée présente chaque onglet et chaque partie de la page. Elle se quitte à tout moment et se relance avec le bouton « Guide ». Pendant la visite, la page ne réagit pas aux clics : pour essayer en même temps, ouvrez la maquette dans un second onglet ou une seconde fenêtre.',
       start: 'Commencer la visite', later: 'Plus tard', tour: 'Visite guidée' },
     { guide: 'Guide', menuTab: 'Tour of this tab', menuAll: 'Full tour (all tabs)', resume: 'Resume the full tour', keys: 'During the tour: ← → to move, Esc to leave.',
       next: 'Next', prev: 'Back', done: 'Finish', nextTab: 'Next tab:', close: 'Leave the tour', step: 'Step', tab: 'Tab', of: 'of',
-      welcomeT: 'First visit?', welcomeB: 'A guided tour walks you through each tab and each part of the page. You can leave it at any time and restart it with the “Guide” button.',
+      welcomeT: 'First visit?', welcomeB: 'A guided tour walks you through each tab and each part of the page. You can leave it at any time and restart it with the “Guide” button. During the tour the page ignores clicks: to try things at the same time, open the mock-up in a second tab or window.',
       start: 'Start the tour', later: 'Later', tour: 'Guided tour' },
     { guide: 'ガイド', menuTab: 'このタブのガイド', menuAll: '全体のガイド（すべてのタブ）', resume: '全体のガイドを再開', keys: 'ガイド中：← → で移動、Esc で終了。',
       next: '次へ', prev: '戻る', done: '終了', nextTab: '次のタブ：', close: 'ガイドを終了', step: 'ステップ', tab: 'タブ', of: '/',
-      welcomeT: '初めてですか？', welcomeB: 'ガイドで、各タブと画面の各部分を順に説明します。いつでも終了でき、「ガイド」ボタンで再開できます。',
+      welcomeT: '初めてですか？', welcomeB: 'ガイドで、各タブと画面の各部分を順に説明します。いつでも終了でき、「ガイド」ボタンで再開できます。ガイド中は画面のクリックが無効です。同時に操作したい場合は、別のタブまたはウィンドウでデモを開いてください。',
       start: 'ガイドを始める', later: 'あとで', tour: 'ガイド' }
   ][LI];
 
@@ -218,9 +218,9 @@
     },
     planning: {
       plan: [
-        N('plan', 'Le plan de demain se calcule tout seul à partir des OF, des pièces, des compétences et des règles. Le planificateur vérifie, ajuste si besoin et diffuse avant l\'heure limite (16 h par défaut, réglable dans Règles). Le plan du jour, déjà donné aux opérateurs, ne change pas.',
-          'Tomorrow\'s plan is worked out automatically from orders, parts, skills and rules. The planner checks it, adjusts if needed and shares it before the deadline (4 pm by default, set in Rules). Today\'s plan, already given to the operators, does not change.',
-          '翌日の計画は、OF、部品、スキル、ルールから自動で計算されます。計画担当者が確認し、必要なら調整して期限（初期値16時、ルールで変更可）までに配信します。作業者に渡した本日の計画は変わりません。'),
+        N('plan', 'Le plan de demain se calcule tout seul à partir des OF, des pièces, des compétences et des règles. Le planificateur vérifie, ajuste si besoin et diffuse avant l\'heure limite (16 h par défaut, réglable dans Règles). Le plan du jour, déjà donné aux opérateurs, ne change pas. Astuce : la visite bloque les clics ; pour essayer en même temps, ouvrez la maquette dans un second onglet.',
+          'Tomorrow\'s plan is worked out automatically from orders, parts, skills and rules. The planner checks it, adjusts if needed and shares it before the deadline (4 pm by default, set in Rules). Today\'s plan, already given to the operators, does not change. Tip: the tour blocks clicks; to try things at the same time, open the mock-up in a second tab.',
+          '翌日の計画は、OF、部品、スキル、ルールから自動で計算されます。計画担当者が確認し、必要なら調整して期限（初期値16時、ルールで変更可）までに配信します。作業者に渡した本日の計画は変わりません。ヒント：ガイド中はクリックできません。同時に操作するには、別のタブでデモを開いてください。'),
         S('#calcbar', 0, ['Recalculer le plan', 'Après une modification (OF, pièces, compétences, règles), ce bouton met le plan à jour. L\'état du calcul est écrit à côté.'],
           ['Recalculate plan', 'After a change (orders, parts, skills, rules), this button updates the plan. The calculation status is shown next to it.'],
           ['計画を再計算', 'OF、部品、スキル、ルールを変更したら、このボタンで計画を更新します。計算の状態が横に表示されます。']),
@@ -236,27 +236,27 @@
         S('#fins', 0, ['Quand chaque OF sera fini', 'Fin prévue face au besoin, et ce qu\'il faut dire au client. Sous le tableau, « Copier les nouvelles dates pour le service client » prépare un texte à coller dans un e-mail.'],
           ['When each order will be finished', 'Planned finish against the need date, and what to tell the customer. Below the table, “Copy the new dates for customer service” prepares a text to paste into an email.'],
           ['各OFの完了予定', '必要日に対する完了予定と、顧客に伝える内容です。表の下の「顧客対応用に新しい日付をコピー」で、メールに貼り付ける文章を用意できます。']),
-        S('#adh', 0, ['Le plan d\'hier a-t-il été tenu ?', 'Prévu et fait, OF par OF. Le motif de chaque écart est repris des arrêts saisis à l\'atelier. Un OF bloqué en production (pièce non conforme, problème à régler) est compté non fait et sort du plan : il passe dans la vérification, en attente d\'une action.'],
-          ['Was yesterday\'s plan kept?', 'Planned and done, order by order. The reason for each gap comes from the stops logged on the shop floor. An order blocked in production (non-conforming part, problem to solve) counts as not done and leaves the plan: it moves to the pre-share check, waiting for an action.'],
-          ['昨日の計画は守られたか', 'OFごとの予定と実績です。差の理由は、現場で記録された停止から取り込みます。製造で停止したOF（不適合品、要対応の問題）は未完了として扱われ、計画から外れて配信前の確認に移り、対応を待ちます。']),
+        S('#adh', 0, ['Le plan d\'hier a-t-il été tenu ?', 'Prévu et fait, OF par OF. Le motif de chaque écart est repris des arrêts enregistrés dans votre outil de suivi des arrêts, importés sans ressaisie (ici, données d\'exemple). Un OF bloqué en production (pièce non conforme, problème à régler) est compté non fait et sort du plan : il passe dans la vérification, en attente d\'une action.'],
+          ['Was yesterday\'s plan kept?', 'Planned and done, order by order. The reason for each gap comes from the stops recorded in your stop-tracking tool, imported with no double entry (sample data here). An order blocked in production (non-conforming part, problem to solve) counts as not done and leaves the plan: it moves to the pre-share check, waiting for an action.'],
+          ['昨日の計画は守られたか', 'OFごとの予定と実績です。差の理由は、既存の停止管理ツールに記録された停止から取り込みます（二重入力なし、ここでは例のデータ）。製造で停止したOF（不適合品、要対応の問題）は未完了として扱われ、計画から外れて配信前の確認に移り、対応を待ちます。']),
         S('#load4', 0, ['Charge à 4 semaines et goulots', 'La charge de chaque machine semaine par semaine, face à sa capacité. Au-delà de 100 %, un goulot est signalé à l\'avance. Les besoins par pièce se modifient dessous.'],
           ['4-week load and bottlenecks', 'Each machine\'s load week by week against its capacity. Above 100%, a bottleneck is flagged in advance. Needs per part can be edited below.'],
           ['4週間の負荷とボトルネック', '機械ごと・週ごとの負荷と能力の比較です。100％を超えると、ボトルネックが前もって表示されます。品番ごとの必要数は下で変更できます。']),
         S('#valid', 0, ['Vérification avant diffusion', 'Le travail du planificateur avant la diffusion : lire chaque point ; « Appliquer » une solution proposée, ou prévenir la personne indiquée ; cocher « Vu » quand c\'est traité ou accepté (« Vu » ne change pas le plan, il garde la trace). Puis « Valider et diffuser le plan » : le plan est figé, daté, et l\'atelier le voit machine par machine.'],
           ['Check before sharing', 'The planner\'s job before sharing: read each item; “Apply” an offered fix, or tell the person shown; tick “Seen” when it is handled or accepted (“Seen” does not change the plan, it keeps a record). Then “Approve and share the plan”: the plan is frozen, dated, and the shop floor sees it machine by machine.'],
           ['配信前の確認', '配信前の計画担当者の作業です。各項目を読み、提案された解決策を「適用」するか、表示された担当者に連絡します。対応済みまたは受け入れる場合は「確認済み」にチェックします（計画は変わらず、記録が残ります）。最後に「承認して計画を配信」を押すと、計画が確定し、現場は機械ごとに確認できます。']),
-        S('#board', '.card', ['Répartition des OF par machine', 'Plan de demain seulement : le plan en cours aujourd\'hui ne change pas. On peut déplacer les OF (glisser, menu machine, flèches ↑ ↓) jusqu\'à la diffusion. En haut de chaque colonne, le retard de la machine, proposé à partir des arrêts saisis aujourd\'hui.'],
-          ['Orders by machine', 'Tomorrow\'s plan only: today\'s plan does not change. Orders can be moved (drag, machine menu, ↑ ↓ arrows) until the plan is shared. At the top of each column, the machine\'s delay, suggested from the stops logged today.'],
-          ['機械別のOF割り当て', '翌日の計画だけが対象で、本日の計画は変わりません。配信まではOFを動かせます（ドラッグ、機械メニュー、↑ ↓）。各列の上には機械の遅れがあり、本日記録された停止から候補が出ます。']),
+        S('#board', '.card', ['Répartition des OF par machine', 'Plan de demain seulement : le plan en cours aujourd\'hui ne change pas. On peut déplacer les OF (glisser, menu machine, flèches ↑ ↓) jusqu\'à la diffusion. En haut de chaque colonne, le planificateur peut indiquer un retard pour la machine (panne en cours, arrêt long) ; l\'outil le propose à partir des arrêts du jour importés de votre suivi des arrêts.'],
+          ['Orders by machine', 'Tomorrow\'s plan only: today\'s plan does not change. Orders can be moved (drag, machine menu, ↑ ↓ arrows) until the plan is shared. At the top of each column, the planner can set a delay for the machine (ongoing breakdown, long stop); the tool suggests it from today\'s stops imported from your stop tracking.'],
+          ['機械別のOF割り当て', '翌日の計画だけが対象で、本日の計画は変わりません。配信まではOFを動かせます（ドラッグ、機械メニュー、↑ ↓）。各列の上で、計画担当者は機械の遅れ（故障中、長い停止）を指定できます。既存の停止管理から取り込んだ本日の停止をもとに候補が出ます。']),
         S('#missCard', 0, ['Ce qui manque pour un plan juste', 'Les données absentes ou estimées qui faussent le calcul. Chaque élément est un lien qui ouvre la valeur à corriger.'],
           ['What is missing for an accurate plan', 'Missing or estimated data that skews the calculation. Each item is a link that opens the value to correct.'],
           ['正確な計画に不足している情報', '計算をゆがめる、不足または推定のデータです。各項目のリンクから、直すべき値を開けます。']),
-        S('#tl', '.card', ['Charge par machine et par équipe', 'Le plan de demain, en heures, équipe par équipe. Le retard hachuré est celui choisi en haut de chaque colonne de la répartition.'],
-          ['Load by machine and shift', 'Tomorrow\'s plan in hours, shift by shift. The hatched delay is the one chosen at the top of each column of the allocation.'],
-          ['機械・シフト別の負荷', '翌日の計画をシフトごとに時間で表示します。斜線の遅れは、割り当ての各列の上で選んだものです。']),
-        S('#stops', '.grid', ['Lien avec le Suivi atelier', 'Les arrêts et les points ouverts saisis dans le Suivi atelier. Ils sont lus dans ce navigateur : ouvrez d\'abord le Suivi atelier pour les voir ici.'],
-          ['Link with shop-floor tracking', 'Stops and open items logged in the shop-floor tracking tool. They are read from this browser: open the tracking tool first to see them here.'],
-          ['現場の記録との連携', '現場の記録ツールで入力された停止と未解決事項です。このブラウザから読み込むため、先に記録ツールを開くとここに表示されます。']),
+        S('#tl', '.card', ['Charge par machine et par équipe', 'Le plan de demain, en heures, équipe par équipe. La partie hachurée correspond au retard indiqué pour la machine en haut de sa colonne dans la répartition des OF : ces heures ne sont plus disponibles pour les OF.'],
+          ['Load by machine and shift', 'Tomorrow\'s plan in hours, shift by shift. The hatched part is the delay set for the machine at the top of its column in the order allocation: those hours are no longer available for orders.'],
+          ['機械・シフト別の負荷', '翌日の計画をシフトごとに時間で表示します。斜線部分は、OF割り当ての各列の上でその機械に指定した遅れです。この時間はOFに使えません。']),
+        S('#stops', '.grid', ['Arrêts et actions repris du suivi', 'Chez vous, les arrêts et les actions en cours viennent de votre outil de suivi des arrêts existant, par import, sans ressaisie. Dans cette démonstration, ils sont lus depuis la maquette du journal des arrêts (option), dans ce navigateur.'],
+          ['Stops and actions from your tracking', 'At your site, stops and ongoing actions come from your existing stop-tracking tool, by import, with no double entry. In this demo they are read from the stop-log mock-up (optional), in this browser.'],
+          ['停止管理から取り込む停止と対応', '実際には、停止と対応中の事項は既存の停止管理ツールから取り込みます（二重入力なし）。このデモでは、停止記録のデモ（オプション）からこのブラウザで読み込みます。']),
         S('#detail', 0, ['Détail par machine', 'Ordre de passage, réglage, usinage, contrôle 3D et opérateur, machine par machine. Cliquer sur une machine pour l\'ouvrir.'],
           ['Detail by machine', 'Sequence, setup, machining, 3D inspection and operator, machine by machine. Click a machine to open it.'],
           ['機械別の詳細', '機械ごとの順番、段取り、加工、3D検査、作業者です。機械をクリックすると開きます。'])
@@ -268,9 +268,9 @@
         O(S('#imp', '.card', ['Reprendre le fichier Excel', 'Importer le fichier du planning actuel. Le modèle n\'est qu\'un point de départ : l\'import s\'adapte aux colonnes de l\'atelier.'],
           ['Use the planning Excel file', 'Import the current planning file. The template is only a starting point: the import adapts to the shop\'s columns.'],
           ['計画用Excelファイルを取り込む', '現在の計画ファイルを取り込みます。テンプレートは出発点にすぎず、工場の列に合わせられます。'])),
-        S('#ofRows', '.tablebox', ['Un OF n\'entre dans le plan que s\'il est prêt', 'Phase précédente finie (l\'ordre des phases vient de la gamme, onglet Pièces), programme validé, outils et matière disponibles. Cocher ou décocher pour voir l\'effet sur le plan.'],
-          ['An order only enters the plan when it is ready', 'Previous operation finished (the order of operations comes from the routing, Parts tab), program approved, tools and material available. Tick or untick to see the effect on the plan.'],
-          ['準備のできたOFだけが計画に入ります', '前工程の完了（工程の順番は部品タブの工程順）、プログラム承認、工具と材料の準備です。チェックを付け外しすると、計画への影響が分かります。']),
+        S('#ofRows', '.tablebox', ['Un OF n\'entre dans le plan que s\'il est prêt', 'Phase précédente finie (l\'ordre des phases vient de la gamme, onglet Pièces), programme validé, outils et matière disponibles. Les cases des colonnes Phase préc. finie, Programme, Outils et Matière : décocher une case bloque l\'OF et le retire du plan ; la recocher l\'y remet au prochain calcul.'],
+          ['An order only enters the plan when it is ready', 'Previous operation finished (the order of operations comes from the routing, Parts tab), program approved, tools and material available. The boxes in the Previous op. done, Program, Tools and Material columns: unticking one blocks the order and takes it out of the plan; ticking it again puts it back at the next calculation.'],
+          ['準備のできたOFだけが計画に入ります', '前工程の完了（工程の順番は部品タブの工程順）、プログラム承認、工具と材料の準備です。前工程完了・プログラム・工具・材料の列のチェックを外すとOFは止まり、計画から外れます。付け直すと次の計算で計画に戻ります。']),
         S('#ofRows [data-pc]', 0, ['Parcours de la pièce', 'Ouvre la vie de l\'OF d\'une phase à l\'autre : atelier, sous-traitant, qualité, dates et non-conformités. Une non-conformité est rattachée à la phase qui l\'a causée.'],
           ['Part journey', 'Opens the life of the order from one operation to the next: shop, subcontractor, quality, dates and non-conformities. A non-conformity is booked to the operation that caused it.'],
           ['部品の流れ', 'OFの工程ごとの流れ（社内・外注・品質、日付、不適合）を開きます。不適合は発見した工程ではなく、原因となった工程に記録されます。'])
@@ -295,9 +295,9 @@
         N('stock', 'Le stock d\'outils et de pièces sous-traitées dont chaque phase a besoin. Le chiffre sur l\'onglet = articles à commander ou en goulot.',
           'Stock of the tools and subcontracted parts each operation needs. The number on the tab is the items to order or causing a bottleneck.',
           '各工程に必要な工具と外注部品の在庫です。タブの数字は、要発注またはボトルネックの品目数です。'),
-        S('#stkRows', '.tablebox', ['Stock par phase', 'Pour chaque article : stock, seuil, besoin des OF et délai de réappro. Un OF sans sa part est bloqué ; sous le seuil, l\'article est à commander avant de devenir le goulot. La qualité passe en premier : seuls les outils en bon état comptent.'],
-          ['Stock by operation', 'For each item: stock, threshold, need of orders and lead time. An order without its share is blocked; below the threshold, the item should be ordered before it becomes the bottleneck. Quality comes first: only tools in good condition count.'],
-          ['工程別の在庫', '品目ごとの在庫、基準、OFの必要数、補充リードタイムです。割り当てのないOFは未準備になり、基準を下回った品目はボトルネックになる前に発注します。品質が最優先で、良好な状態の工具だけを数えます。'])
+        S('#stkRows', '.tablebox', ['Stock par phase', 'Pour chaque article : stock, seuil, besoin des OF et délai de réappro. Le seuil est le stock minimum à garder pour l\'article (point de commande, réglé article par article) : il ne dépend pas des OF. Le besoin des OF est ce que les OF prêts vont consommer. Un OF sans sa part est bloqué ; sous le seuil, l\'article est à commander avant de devenir le goulot. La qualité passe en premier : seuls les outils en bon état comptent.'],
+          ['Stock by operation', 'For each item: stock, threshold, need of orders and lead time. The threshold is the minimum stock to keep for the item (reorder point, set item by item): it does not depend on orders. The need of orders is what ready orders will consume. An order without its share is blocked; below the threshold, the item should be ordered before it becomes the bottleneck. Quality comes first: only tools in good condition count.'],
+          ['工程別の在庫', '品目ごとの在庫、基準、OFの必要数、補充リードタイムです。基準は品目ごとに設定する最低在庫（発注点）で、OFには左右されません。OFの必要数は、準備済みOFが使う数です。割り当てのないOFは未準備になり、基準を下回った品目はボトルネックになる前に発注します。品質が最優先で、良好な状態の工具だけを数えます。'])
       ],
       retards: [
         N('retards', 'Les OF dont la date de besoin client est passée : où leur temps est parti, et à quel service confier chaque cause.',
@@ -320,9 +320,9 @@
         S('#rGrp', '.rule', ['Regrouper les OF d\'une même pièce', 'Désactivé par défaut : les OF suivent l\'ordre de priorité, et le plan montre les heures de réglage qu\'un regroupement éviterait. Activé, le calcul enchaîne les OF de la même pièce.'],
           ['Group orders for the same part', 'Off by default: orders follow the priority order, and the plan shows the setup hours grouping would save. On, the calculation runs orders for the same part one after another.'],
           ['同じ部品のOFをまとめる', '初期設定はオフです。OFは優先順位どおりに並び、まとめた場合に省ける段取り時間が表示されます。オンにすると、同じ部品のOFを続けて計画します。']),
-        S('#v-regles .cnx', 0, ['ERP (Sage X3) et Power BI', 'D\'où viennent les données (X3) et où va le plan (Power BI, retour vers X3). Le bouton exporte le plan au format lu par Power BI.'],
-          ['ERP (Sage X3) and Power BI', 'Where the data comes from (X3) and where the plan goes (Power BI, back to X3). The button exports the plan in a format Power BI reads.'],
-          ['ERP（Sage X3）とPower BI', 'データの取得元（X3）と計画の出力先（Power BI、X3への書き戻し）。ボタンでPower BIが読める形式に計画を出力します。'])
+        S('#v-regles .cnx', 0, ['Sage X3, Power BI et suivi des arrêts', 'D\'où viennent les données (OF et gammes de X3, priorités de votre planning Power BI, arrêts et quantités réalisées de votre outil de suivi des arrêts) et où va le plan (Power BI, retour vers X3). Le bouton exporte le plan au format lu par Power BI.'],
+          ['Sage X3, Power BI and stop tracking', 'Where the data comes from (orders and routings from X3, priorities from your Power BI planning, stops and actual quantities from your stop-tracking tool) and where the plan goes (Power BI, back to X3). The button exports the plan in a format Power BI reads.'],
+          ['Sage X3、Power BI、停止管理', 'データの取得元（OFと工程はX3、優先順位はPower BIの計画、停止と実績数量は既存の停止管理ツール）と計画の出力先（Power BI、X3への戻し）。ボタンでPower BI用の形式で計画を書き出します。'])
       ]
     }
   }[TOOL];

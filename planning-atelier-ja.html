@@ -388,9 +388,10 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="rule"><span>明日使えない機械</span><span id="rOff" style="display:flex;flex-wrap:wrap;gap:10px"></span></div>
   </div>
   <p class="note">2パレット機では、部品ごとに使うパレットが決まっており（事前に特定、X3の工程順から取得）、計画に表示されます。次の部品がもう一方のパレットなら、加工中に段取りを行い、機械が止まるのは現在の加工時間を超える分だけです。同じパレットの場合は、段取りのため機械が止まります。工具はパレットごとに専用（例：パレット1はT1〜T49、パレット2はT50〜T99）なので、パレットを連続させ、工具摩耗も管理できます。</p>
-  <h3 class="histh" id="cnx">ERP（Sage X3）・Power BIとの連携</h3>
+  <h3 class="histh" id="cnx">Sage X3・Power BI・停止管理との連携</h3>
   <div class="netnote cnx">
     <p><b>X3から（読み取りのみ）：</b>計画するOFと工程、品番ごとの工程順、TP・TU・TA、在庫、待ち行列。定期エクスポート（毎晩または毎時）か直接読み取り（読み取り専用ビュー、X3のWebサービス）で取得。手作業のExcel取り込みが不要になる。</p>
+    <p><b>既存の停止管理から：</b>停止、実績数量、記録していればブロックも、ファイル出力またはデータベースの読み取りで取り込みます。「計画どおりか」と遅れの原因は二重入力なしで計算されます。R0とWAの優先順位もPower BIの計画から取り込めます。</p>
     <p><b>Power BIへ：</b>翌日計画（機械、パレット、順番、OF、作業者、勤務帯）、理由付きの停止中OF、計画と実績の差を、Power BIが読むテーブルに出力する（すでにX3を読んでいるのと同じ方法）。Power BIのレポートは引き続き確認用。Power BIは表示はできるが計画を変更できないため、計画の作成と判断はこのツールで行う。</p>
     <p><b>X3へ戻す：</b>決めた機械と加工順をOFに書き戻せる（待ち行列のエクスポートにすでにある項目）。Webサービスまたはインポートで行い、情報システム部門とSageの導入業者の確認が前提。</p>
     <p><button class="small" id="expPlan" type="button">Power BI用に計画を出力（CSV）</button> <span class="hint">ここでは架空データ。導入先では配信時刻に自動で作成される。</span></p>
@@ -670,7 +671,7 @@ function render(recalc){
   P.late.forEach(x=>{const w=P.later.find(y=>y.o===x.o);const fx=fixesFor(x);
     const fx2=FR.find(y=>y.o===x.o);add('late','late|'+x.o.of,3,'Planning',`${x.o.of} · ${x.o.p} ${PARTS[x.o.p].n}${x.o.r0?' · R0':''} 遅れ：必要日 ${fmtD(dueDate(x.o.due))}${x.o.due<1?'（すでに超過）':''}`,(w?w.why+(w.m!==undefined?` (${MACH[w.m].n})`:'')+'. ':'翌々日に完了。')+(fx2&&fx2.fd?`完了予定：${fmtD(fx2.fd)}。`:'')+(fx.length?'計算済みの解決策：':'+8時間でも自動の解決策はありません。顧客に新しい納期（翌々日完了）を連絡してください。'),fx)});
   blk.forEach(o=>{const B=blockers(o);
-    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} ブロック中：必要日 ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t}（${b.who}）`).join(' · ')+'。解消されると、次の計算で計画に入ります。'+`<a href="#of" data-focus="of-${o.of}">OFを見る</a>`+(B.some(b=>b.k==='stk')?` · <a href="#stock">在庫を見る</a>`:''),B.filter(b=>b.k!=='stk').map(b=>({k:'unb',of:o.of,f:b.k,l:`解決済み：${b.t}`})))});
+    add('blk','blk|'+o.of,o.r0||o.due<=1?3:o.due<=3?2:1,B[0].who,`${o.of} · ${o.p} ${PARTS[o.p].n}${o.r0?' · R0':''} ブロック中：必要日 ${fmtD(dueDate(o.due))}`,B.map(b=>`${b.t}（${b.who}）`).join(' · ')+'。ブロックが解消されると（計画対象OFタブ）、次の計算で計画に入ります。「確認済み」はブロックを解消せず、記録を残すだけです。'+`<a href="#of" data-focus="of-${o.of}">OFを見る</a>`+(B.some(b=>b.k==='stk')?` · <a href="#stock">在庫を見る</a>`:''),B.filter(b=>b.k!=='stk').map(b=>({k:'unb',of:o.of,f:b.k,l:`解決済み：${b.t}`})))});
   SH.forEach((s,si)=>MACH.forEach((m,i)=>{if(P.lists[i].length&&!P.asg[si][i]){const q=S.ops.filter(o=>o.lv[i]>=Math.min(...P.lists[i].map(LV))).map(o=>{const n=P.asg[o.s===s.k?si:Math.max(0,SH.findIndex(x=>x.k===o.s))].filter(a=>a===o).length;return `${o.n} (${SHN(o).toLowerCase()}${n?`、すでに${n}台担当`:''})`});
     add('res',`op|${si}|${i}`,2,'班長',`${m.n}：${s.n}に有資格の作業者なし`,q.length?`この機械の有資格者：${q.join('、')}。シフト変更か残業で機械を動かせます。`:'マトリクスに有資格者がいません。作業者を育成するか、OFを別の機械に移してください。')}}));
   SH.forEach((s,si)=>{const H=SHH[si],aut=[],seen=new Map();let any=false;

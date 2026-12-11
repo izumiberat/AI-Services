@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>D+1 planning · IzuTech mock-up</title>
-<meta name="description" content="Mock-up on fictitious data: next-day planning for every machine in the shop (ready work orders, R0 priorities, chaining, 2 pallets, skills, 3D inspection), linked to the stop log.">
+<meta name="description" content="Mock-up on fictitious data: next-day planning for every machine in the shop (ready work orders, R0 priorities, chaining, 2 pallets, skills, 3D inspection), linked to your existing stop tracking.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://izutech.fr/planning-atelier-en.html">
 <link rel="icon" href="photo/IzuTech-logo.ico">
@@ -35,7 +35,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:12px 6px}
 h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
 .demo{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);padding:3px 8px;border-radius:4px}
-.back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}
+.back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}.back.opt{color:var(--muted,#777);font-size:12px}
 .langs{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}.langs a{padding:3px 8px;color:var(--accent);text-decoration:none}.langs a[aria-current]{background:var(--accent);color:var(--accent-ink)}
 .today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
 nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
@@ -224,7 +224,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <h1>D+1 planning</h1>
       <span class="demo">Mock-up · fictitious data</span>
       <a class="back" href="demo.html">← IzuTech demos</a>
-      <a class="back" href="suivi-atelier-en.html#arret">Stop log →</a>
+      <a class="back opt" href="suivi-atelier-en.html#arret" title="Optional module, if you don't already track stops">Option: stop log</a>
       <button class="small" id="reset" type="button" title="Clears your imports and changes in this browser and reloads the fictitious data">Reload sample data</button>
       <span class="langs" aria-label="Language"><a href="planning-atelier.html" lang="fr">FR</a><a href="planning-atelier-en.html" aria-current="page" lang="en">EN</a><a href="planning-atelier-ja.html" lang="ja">日本語</a></span>
       <span class="today" id="today"></span>
@@ -242,7 +242,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <div class="calcbar" id="calcbar"><div class="wrap"><span class="calcst" id="calcSt" aria-live="polite"></span><button type="button" id="recalc">↻ Recalculate plan</button></div></div>
 </header>
 <main class="wrap">
-<p class="netnote"><b>Online demo.</b> At the customer's site, the tool is installed on their own network (server or shop-floor PC): work orders come from the ERP, stops from the shop-floor log, and no data leaves the company.</p>
+<p class="netnote"><b>Online demo.</b> At the customer's site, the tool is installed on their own network (server or shop-floor PC): work orders and routings come from Sage X3, actual quantities and stops from X3 or your existing tracking tool (no double entry), and no data leaves the company.</p>
 
 <section id="v-plan">
   <h2>Plan for <span id="dPlan"></span>, to share at <span class="pubT">4 pm</span></h2>
@@ -285,7 +285,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <ol class="hint vsteps"><li>Read each item: what could stop the plan from holding, found automatically, with the person concerned.</li><li>If a fix is offered, “Apply” adds it and recalculates the plan. Otherwise act outside the tool: tell the person shown, or the customer for a delay.</li><li>Tick “Seen” when the item is handled or accepted as it is. “Seen” does not change the plan: it records that the item was checked.</li><li>When everything is seen, “Approve and share the plan”.</li></ol>
     <div id="applied"></div>
     <div id="alerts"></div>
-    <div class="pubrow"><button class="primary" id="publish" type="button">Approve and share the plan</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">The shared plan pre-fills the planned order on the stop log screen.</span></div>
+    <div class="pubrow"><button class="primary" id="publish" type="button">Approve and share the plan</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">The shared plan is frozen and dated; the shop floor sees it machine by machine, on screen, tablet or printed.</span></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Orders by machine</h3>
@@ -307,7 +307,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <div class="tl" id="tl"></div>
   </div>
   <div class="grid two">
-    <div class="card"><h3>Stops logged on the shop floor (7 days)</h3><div id="stops"></div></div>
+    <div class="card"><h3>Stops over the last 7 days (from stop tracking)</h3><div id="stops"></div></div>
     <div class="card"><h3>Open items that affect the plan</h3><div id="opens"></div></div>
   </div>
   <h3 class="dethd">Detail by machine</h3>
@@ -835,7 +835,7 @@ $('valid').addEventListener('click',e=>{const b=e.target.closest('button[data-fi
 $('valid').addEventListener('change',e=>{const x=e.target.closest('input[data-ack]');if(!x)return;if(x.checked)S.ack[x.dataset.ack]=1;else delete S.ack[x.dataset.ack];render()});
 $('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op,r0:!!x.o.r0,wa:!!x.o.wa,due:x.o.due})))};
   let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
-  $('pubInfo').innerHTML=ok?`Plan shared at ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}. <a href="suivi-atelier-en.html#arret">See the stop log screen</a>: the planned order is pre-filled there.`:'Cannot save in this browser (private mode?).'};
+  $('pubInfo').innerHTML=ok?`Plan shared at ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}. The shop floor sees it machine by machine, on screen or printed.`:'Cannot save in this browser (private mode?).'};
 // --- drag and drop / manual moves
 function sugg(i,dv){const ST=readStops();if(!ST)return '';const t0=new Date(TODAY);t0.setHours(0,0,0,0);const h=ST.filter(x=>x.m===i&&x.s>=t0).reduce((a,x)=>a+(x.e-x.s)/36e5,0);if(h<0.75)return '';
   const O=[1,2,4,S.rules.hs,2*S.rules.hs],v=O.reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a);if(v===dv)return '';

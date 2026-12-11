@@ -10,7 +10,7 @@ export const SECTIONS = [
     id: "k1",
     title: "IzuTech en bref",
     url: SITE,
-    text: `IzuTech, c'est Izumi Bérat, ingénieur basé à Pau. Outils sur mesure et IA pour les PME. Il aide les PME à se libérer de ce qui leur prend du temps chaque semaine : des outils qui ne suivent plus, des tâches refaites à la main, des documents à ressaisir. Il construit des outils adaptés à leur métier et à leur façon de travailler, reliés à ce qu'elles utilisent déjà, avec l'IA là où elle fait vraiment gagner du temps. Moins de saisie, plus de temps pour ce qui compte : ce temps appartient à l'entreprise et à ses équipes, pour leur métier, leurs proches, ou simplement pour souffler. Le prix est annoncé avant de commencer. Et si ça n'en vaut pas la peine pour l'entreprise, il le dit. Pas de grand plan de « transformation » : on part d'une tâche précise qui coûte du temps chaque semaine.`
+    text: `IzuTech, c'est Izumi Bérat, ingénieur basé à Pau. Outils sur mesure et IA pour les PME. Il aide les PME à se libérer de ce qui leur prend du temps chaque semaine : des outils qui ne suivent plus, des tâches refaites à la main, des documents à ressaisir. Il construit des outils adaptés à leurs besoins et à leur façon de travailler, reliés à ce qu'elles utilisent déjà, avec l'IA là où elle fait vraiment gagner du temps. Moins de saisie, plus de temps pour ce qui compte : ce temps appartient à l'entreprise et à ses équipes, pour leur métier, leurs proches, ou simplement pour souffler. Le prix est annoncé avant de commencer. Et si ça n'en vaut pas la peine pour l'entreprise, il le dit. Pas de grand plan de « transformation » : on part d'une tâche précise qui coûte du temps chaque semaine.`
   },
   {
     id: "k2",

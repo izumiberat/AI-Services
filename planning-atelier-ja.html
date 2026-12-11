@@ -8,7 +8,8 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://izutech.fr/planning-atelier-ja.html">
 <link rel="icon" href="photo/IzuTech-logo.ico">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}@media print{header,nav,.netnote,.noprint,#publish,.gd-wrap,.gd-welcome{display:none!important}body{background:#fff}}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -285,7 +286,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <ol class="hint vsteps"><li>各項目を読みます。計画が守れなくなる要因が自動で示され、担当者も表示されます。</li><li>解決策がある場合は「適用」で追加され、計画が再計算されます。ない場合はツールの外で対応します（表示された担当者に連絡、遅れは顧客に連絡）。</li><li>対応済み、またはそのまま受け入れる場合は「確認済み」にチェックします。「確認済み」は計画を変えず、確認した記録を残すだけです。</li><li>すべて確認したら「承認して計画を配信」を押します。</li></ol>
     <div id="applied"></div>
     <div id="alerts"></div>
-    <div class="pubrow"><button class="primary" id="publish" type="button">承認して計画を配信</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">配布した計画は確定・日付付きで、現場は機械ごとに画面・タブレット・印刷で確認できます。</span></div>
+    <div class="pubrow"><button class="primary" id="publish" type="button">承認して計画を配信</button><button class="small noprint" type="button" onclick="window.print()">計画を印刷</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">配布した計画は確定・日付付きで、現場は機械ごとに画面・タブレット・印刷で確認できます。</span></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>機械別のOF割り当て</h3>

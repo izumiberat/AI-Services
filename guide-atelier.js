@@ -414,6 +414,9 @@
     }, 900);
   }
 
+  /* ---------- lien direct vers la visite complète : ?visite=1 ---------- */
+  if (/[?&]visite=1\b/.test(location.search)) setTimeout(function () { if (!active) start('all', 0); }, 700);
+
   /* ---------- the tour ---------- */
   var active = null, block, hole, pop, lastFocus, raf = 0;
   function start(mode, ti) {

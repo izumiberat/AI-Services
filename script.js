@@ -16,7 +16,7 @@
 
     "hero.kicker": "Izumi Bérat, engineer based in Pau, France. Custom tools and AI for small and mid-sized businesses.",
     "hero.title": "Less data entry. More time for what matters.",
-    "hero.lead": "I help small businesses get rid of what eats their time every week: an old Access database or a fragile Excel file, a workshop schedule rebuilt by hand, documents to re-type. I build the tool that fits the way you work, connected to what you already have, with AI where it really saves time. Right now: a local building company and an aerospace workshop. That time is yours: for your work, your loved ones, or simply to breathe. Price agreed before we start. And if it isn't worth it for you, I'll tell you.",
+    "hero.lead": "I help small businesses get rid of what eats their time every week: an old Access database or a fragile Excel file, a workshop schedule rebuilt by hand, documents to re-type. I build tools that fit your trade and the way you work, connected to what you already use, with AI where it really saves time. That time is yours: for your work, your loved ones, or simply to breathe. Price agreed before we start. And if it isn't worth it for you, I'll tell you.",
     "hero.cta": "Book a 30-minute call",
     "hero.secondary": "See services and prices",
     "hero.note": "Free call, no commitment, by video or in Pau.",

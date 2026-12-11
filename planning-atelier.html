@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Planning J+1 · maquette IzuTech</title>
-<meta name="description" content="Maquette sur données fictives : planning du lendemain pour toutes les machines de l'atelier (OF prêts, priorités R0, enchaînement, 2 palettes, compétences, contrôle 3D), relié à la saisie des arrêts.">
+<meta name="description" content="Maquette sur données fictives : planning du lendemain pour toutes les machines de l'atelier (OF prêts, priorités R0, enchaînement, 2 palettes, compétences, contrôle 3D), relié à votre suivi des arrêts existant.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://izutech.fr/planning-atelier.html">
 <link rel="icon" href="photo/IzuTech-logo.ico">
@@ -35,7 +35,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:12px 6px}
 h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
 .demo{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);padding:3px 8px;border-radius:4px}
-.back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}
+.back{color:var(--accent);font-size:14px;text-decoration:none}.back:hover{text-decoration:underline}.back.opt{color:var(--muted,#777);font-size:12px}
 .langs{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}.langs a{padding:3px 8px;color:var(--accent);text-decoration:none}.langs a[aria-current]{background:var(--accent);color:var(--accent-ink)}
 .today{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--muted)}
 nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
@@ -224,7 +224,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <h1>Planning J+1</h1>
       <span class="demo">Maquette · données fictives</span>
       <a class="back" href="demo.html">← Démos IzuTech</a>
-      <a class="back" href="suivi-atelier.html#arret">Saisie des arrêts →</a>
+      <a class="back opt" href="suivi-atelier.html#arret" title="Module en option, si vous n'avez pas déjà un suivi des arrêts">Option : journal des arrêts</a>
       <button class="small" id="reset" type="button" title="Efface vos imports et modifications dans ce navigateur, et recharge les données fictives">Recharger les données d'exemple</button>
       <span class="langs" aria-label="Langue"><a href="planning-atelier.html" aria-current="page" lang="fr">FR</a><a href="planning-atelier-en.html" lang="en">EN</a><a href="planning-atelier-ja.html" lang="ja">日本語</a></span>
       <span class="today" id="today"></span>
@@ -242,7 +242,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <div class="calcbar" id="calcbar"><div class="wrap"><span class="calcst" id="calcSt" aria-live="polite"></span><button type="button" id="recalc">↻ Recalculer le plan</button></div></div>
 </header>
 <main class="wrap">
-<p class="netnote"><b>Démonstration en ligne.</b> Chez le client, l'outil est installé sur son propre réseau (serveur ou PC de l'atelier) : les OF viennent de l'ERP, les arrêts de la saisie atelier, et aucune donnée ne sort de l'entreprise.</p>
+<p class="netnote"><b>Démonstration en ligne.</b> Chez le client, l'outil est installé sur son propre réseau (serveur ou PC de l'atelier) : les OF et les gammes viennent de Sage X3, les quantités réalisées et les arrêts de X3 ou de votre outil de suivi existant (sans ressaisie), et aucune donnée ne sort de l'entreprise.</p>
 
 <section id="v-plan">
   <h2>Plan du <span id="dPlan"></span>, à diffuser à <span class="pubT">16 h</span></h2>
@@ -253,7 +253,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <option value="r0wa-fifo">R0, puis WA, puis FIFO (premier entré, premier servi)</option>
     <option value="fifo">FIFO seul (ordre d'arrivée des OF)</option>
     <option value="due">Date de besoin seule</option></select>
-    <span class="hint">Premier pas : des critères simples et visibles. Ensuite, sur les données du client, une IA peut proposer un meilleur enchaînement et apprendre les temps réels à partir des arrêts saisis ; le planificateur garde la main et valide.</span></div>
+    <span class="hint">Premier pas : des critères simples et visibles. Ensuite, sur les données du client, une IA peut proposer un meilleur enchaînement et apprendre les temps réels à partir des arrêts enregistrés ; le planificateur garde la main et valide.</span></div>
   <ol class="steps">
     <li><b>Mettre à jour les OF</b><span>Importer le fichier Excel du planning ou cocher ce qui est prêt dans <a href="#of">OF à planifier</a>.</span></li>
     <li><b>Vérifier</b><span>La vérification ci-dessous liste les retards, blocages et manques, avec qui prévenir et une solution calculée quand il y en a une. <a href="#plan" data-focus="valid">Aller à la vérification</a></span></li>
@@ -270,7 +270,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   </div>
   <div class="card" id="adh" style="margin-top:16px">
     <div class="vhead"><h3>Le plan d'hier a-t-il été tenu ?</h3><span id="aSum" class="vsum"></span></div>
-    <p class="hint">Le plan diffusé hier comparé à ce qui a été fait, déclaré en fin d'équipe. Chaque écart reprend son motif depuis les arrêts saisis à l'atelier : on sait si le planning est suivi et, sinon, pourquoi. Ce qui manque reste dans la file et repasse dans le plan, sauf si l'OF est bloqué en production (case cochée d'office pour une pièce non conforme) : il sort alors du plan et apparaît dans la vérification, en attente d'une action.</p>
+    <p class="hint">Le plan diffusé hier comparé à ce qui a été fait, d'après les quantités déclarées dans X3 ou dans votre outil de suivi (aucune ressaisie). Chaque écart reprend son motif depuis les arrêts enregistrés dans ce suivi : on sait si le planning est suivi et, sinon, pourquoi. Ce qui manque reste dans la file et repasse dans le plan, sauf si l'OF est bloqué en production (case cochée d'office pour une pièce non conforme) : il sort alors du plan et apparaît dans la vérification, en attente d'une action.</p>
     <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>Prévu</th><th>Fait</th><th>Écart</th><th>Motif</th></tr></thead><tbody id="aRows"></tbody></table></div>
   </div>
   <div class="card" id="load4" style="margin-top:16px">
@@ -285,7 +285,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <ol class="hint vsteps"><li>Lire chaque point : ce qui peut empêcher le plan de tenir, trouvé automatiquement, avec la personne concernée.</li><li>Si une solution est proposée, « Appliquer » l'ajoute et recalcule le plan. Sinon, agir en dehors de l'outil : prévenir la personne indiquée, ou le client pour un retard.</li><li>Cocher « Vu » quand le point est traité ou accepté tel quel. « Vu » ne change pas le plan : il garde la trace que le point a été vérifié.</li><li>Quand tout est vu, « Valider et diffuser le plan ».</li></ol>
     <div id="applied"></div>
     <div id="alerts"></div>
-    <div class="pubrow"><button class="primary" id="publish" type="button">Valider et diffuser le plan</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">Le plan diffusé pré-remplit l'OF prévu sur l'écran de saisie des arrêts.</span></div>
+    <div class="pubrow"><button class="primary" id="publish" type="button">Valider et diffuser le plan</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">Le plan diffusé est figé et daté ; l'atelier le consulte machine par machine, à l'écran, sur tablette ou imprimé.</span></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Répartition des OF par machine</h3>
@@ -303,11 +303,11 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <div class="card" style="margin-top:16px">
     <h3>Charge par machine et par équipe</h3>
     <div class="legend"><span><i class="sw set"></i>Réglage machine arrêtée</span><span><i class="sw L"></i>Usinage cycle long</span><span><i class="sw M"></i>Cycle moyen</span><span><i class="sw C"></i>Cycle court</span><span><i class="sw ctl"></i>Contrôle 3D</span><span><i class="sw r0"></i>Marge R0</span><span><i class="sw dly"></i>Retard / arrêt</span></div>
-    <p class="hint">Le plan de demain, équipe par équipe. Le retard hachuré est celui choisi en haut de chaque colonne de la répartition : le planificateur le saisit, et l'outil le propose à partir des arrêts saisis aujourd'hui par les opérateurs.</p>
+    <p class="hint">Le plan de demain, équipe par équipe. Le retard hachuré est celui choisi en haut de chaque colonne de la répartition : le planificateur le saisit, et l'outil le propose à partir des arrêts du jour repris de votre suivi des arrêts.</p>
     <div class="tl" id="tl"></div>
   </div>
   <div class="grid two">
-    <div class="card"><h3>Arrêts saisis à l'atelier (7 jours)</h3><div id="stops"></div></div>
+    <div class="card"><h3>Arrêts des 7 derniers jours (repris du suivi des arrêts)</h3><div id="stops"></div></div>
     <div class="card"><h3>Points ouverts qui touchent le plan</h3><div id="opens"></div></div>
   </div>
   <h3 class="dethd">Détail par machine</h3>
@@ -365,7 +365,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
   <div class="grid kpis" id="rtK"></div>
   <h3>Ce qui retient le plus les OF en retard</h3>
   <div class="tablebox"><table class="cards"><thead><tr><th>Cause</th><th>Temps perdu</th><th>Part</th><th>À qui</th><th>Piste d'action</th></tr></thead><tbody id="rtS"></tbody></table></div>
-  <p class="hint">La piste d'action est une suggestion type, la même pour chaque cause : l'action réelle se décide avec l'équipe. Une cause qui revient devient un point d'action, suivi dans les <a href="suivi-atelier.html#ouverts">points ouverts</a> du suivi d'atelier.</p>
+  <p class="hint">La piste d'action est une suggestion type, la même pour chaque cause : l'action réelle se décide avec l'équipe. Une cause qui revient devient un point d'action, suivi dans votre outil habituel (ou dans les <a href="suivi-atelier.html#ouverts">points ouverts</a> du journal des arrêts, en option).</p>
   <h3>OF par OF</h3>
   <div class="tablebox"><table class="cards"><thead><tr><th>OF</th><th>Retard</th><th>Où il en est aujourd'hui</th><th>Cause principale (cumul)</th><th>Temps perdu depuis le début, le plus récent d'abord</th></tr></thead><tbody id="rtO"></tbody></table></div>
 </section>
@@ -695,12 +695,12 @@ function render(recalc){
   const ap=[...Object.entries(S.ext).filter(([,h])=>h).map(([m,h])=>[`+${h} h sur ${MACH[m].n}`,'ext|'+m]),...Object.keys(S.nor0).filter(m=>S.nor0[m]).map(m=>[`Marge R0 utilisée sur ${MACH[m].n}`,'nor0|'+m])];
   $('applied').innerHTML=ap.length?`<div class="applied"><b>Ajustements appliqués :</b>${ap.map(([l,k])=>`<span class="chip warn">${l}<button type="button" data-unfix="${k}" aria-label="Retirer">×</button></span>`).join('')}</div>`:'';
   // stops from the shop-floor entry page (same browser)
-  if(!ST){$('stops').innerHTML=`<p class="hint">Aucun arrêt saisi dans ce navigateur. <a href="suivi-atelier.html#arret">Ouvrir la saisie des arrêts</a> pour voir le lien entre les deux écrans.</p>`}
+  if(!ST){$('stops').innerHTML=`<p class="hint">Chez vous, les arrêts sont repris de votre outil de suivi existant. Dans cette démonstration, ils viennent de la <a href="suivi-atelier.html#arret">maquette du journal des arrêts (option)</a> : aucun arrêt n'y est encore saisi dans ce navigateur.</p>`}
   else{const wk=new Date(TODAY.getTime()-7*864e5);
     $('stops').innerHTML=MACH.map((m,i)=>{const L=ST.filter(x=>x.m===i&&x.s>=wk);const tot=L.reduce((a,x)=>a+(x.e-x.s)/36e5,0);
       const by={};L.forEach(x=>{const k=x.c||'none';by[k]=(by[k]||0)+(x.e-x.s)/36e5});const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
       return `<div class="bar"><span>${m.n}</span><span class="track"><span class="fill${top&&top[0]==='none'?' none':''}" style="width:${Math.min(100,100*tot/12)}%;display:block"></span></span><span class="v">${h1(tot)} h</span></div>${top?`<div class="hint" style="margin:-2px 0 6px">surtout : ${top[0]==='none'?'sans motif':CODEL[top[0]]||top[0]}</div>`:''}`}).join('')+
-      `<p class="hint">Repris de la <a href="suivi-atelier.html#arret">saisie des arrêts</a>. Les attentes contrôle et les pièces non conformes aident à fixer les temps de contrôle et à prévenir la phase précédente.</p>`}
+      `<p class="hint">Repris de votre suivi des arrêts (ici, la <a href="suivi-atelier.html#arret">maquette du journal des arrêts</a>). Les attentes contrôle et les pièces non conformes aident à fixer les temps de contrôle et à prévenir la phase précédente.</p>`}
   // open items from the shop-floor page (same browser): those tied to a machine
   if(!OP)$('opens').innerHTML=`<p class="hint">Aucun point ouvert reçu dans ce navigateur. <a href="suivi-atelier.html#ouverts">Ouvrir les points ouverts</a> du suivi d'atelier pour les voir ici.</p>`;
   else{const L=OP.items.filter(x=>x.m!=null&&MACH[x.m]),nO=OP.items.length-L.length;
@@ -821,7 +821,7 @@ function renderAdh(){const Y=S.yday||[],yd=dSub(1),st=readStops()||[],mm=m=>m>=6
   $('aSum').className='vsum'+(pc>=95?' ok':pc>=80?' warn':'');$('aSum').textContent=`Plan tenu à ${pc} % · ${full}/${Y.length} OF complets`;
   $('aRows').innerHTML=Y.map((o,i)=>{const gap=o.f-o.q;let why='';
     if(gap<0){const by={};st.filter(x=>x.m===o.m&&x.s.toDateString()===yd.toDateString()).forEach(x=>{const k=x.c||'none';by[k]=(by[k]||0)+(x.e-x.s)/6e4});const t=Object.entries(by).sort((a,b)=>b[1]-a[1]);
-      why=t.length?t.slice(0,2).map(([k,v])=>`${k==='none'?'Arrêt sans motif':CODEL[k]} (${mm(v)})`).join(' · ')+'<span class="why">repris des arrêts saisis</span>':o.w?`${CODEL[o.w]}<span class="why">noté par le chef d'équipe</span>`:'<span class="chip warn">Aucun arrêt saisi</span><span class="why">motif à demander au chef d\'équipe</span>'}
+      why=t.length?t.slice(0,2).map(([k,v])=>`${k==='none'?'Arrêt sans motif':CODEL[k]} (${mm(v)})`).join(' · ')+'<span class="why">repris du suivi des arrêts</span>':o.w?`${CODEL[o.w]}<span class="why">noté par le chef d'équipe</span>`:'<span class="chip warn">Aucun arrêt saisi</span><span class="why">motif à demander au chef d\'équipe</span>'}
     return `<tr><td class="main" data-label="">${o.of} · ${o.p} ${PARTS[o.p]?PARTS[o.p].n:''}<span class="why">${MACH[o.m]?MACH[o.m].n:''}</span></td><td class="num" data-label="Prévu">${o.q}</td><td data-label="Fait"><input type="number" min="0" class="yf" data-yf="${i}" value="${o.f}" aria-label="Pièces faites : ${o.of}" style="width:70px"></td><td data-label="Écart"><span><span class="chip ${gap<0?'bad':'ok'}">${gap<0?gap+' pièce'+(gap<-1?'s':''):'tenu'}</span>${gap<0?`<label class="yb"><input type="checkbox" data-yb="${i}" ${ydBlk(o)?'checked':''}> Bloqué en production</label>${ydBlk(o)?'<span class="why">sorti du plan, action à décider (voir la vérification)</span>':''}`:''}</span></td><td data-label="Motif"><span>${why||'—'}</span></td></tr>`}).join('')}
 $('aRows').addEventListener('change',e=>{const b=e.target.closest('input[data-yb]');if(b){S.yday[+b.dataset.yb].blk=b.checked;edit();return}const x=e.target.closest('input[data-yf]');if(!x)return;S.yday[+x.dataset.yf].f=Math.max(0,+x.value||0);persist();renderAdh()});
 $('fFilt').onclick=e=>{const b=e.target.closest('button[data-ff]');if(!b)return;fF=b.dataset.ff;render()};
@@ -835,11 +835,11 @@ $('valid').addEventListener('click',e=>{const b=e.target.closest('button[data-fi
 $('valid').addEventListener('change',e=>{const x=e.target.closest('input[data-ack]');if(!x)return;if(x.checked)S.ack[x.dataset.ack]=1;else delete S.ack[x.dataset.ack];render()});
 $('publish').onclick=()=>{if(DIRTY)render(true);const P=LAST;const out={at:new Date().toISOString(),day:D1.toISOString(),m:MACH.map((m,i)=>P.res[i].rows.map(x=>({of:x.o.of,p:x.o.p,n:x.P.n,ph:x.o.ph,q:x.o.q,pal:x.pal,op:x.op,r0:!!x.o.r0,wa:!!x.o.wa,due:x.o.due})))};
   let ok=true;try{localStorage.setItem(PUB,JSON.stringify(out))}catch(e){ok=false}
-  $('pubInfo').innerHTML=ok?`Plan diffusé à ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}. <a href="suivi-atelier.html#arret">Voir l'écran de saisie</a> : l'OF prévu y est pré-rempli.`:'Impossible d\'enregistrer dans ce navigateur (mode privé ?).'};
+  $('pubInfo').innerHTML=ok?`Plan diffusé à ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}. L'atelier le voit machine par machine, à l'écran ou imprimé.`:'Impossible d\'enregistrer dans ce navigateur (mode privé ?).'};
 // --- drag and drop / manual moves
 function sugg(i,dv){const ST=readStops();if(!ST)return '';const t0=new Date(TODAY);t0.setHours(0,0,0,0);const h=ST.filter(x=>x.m===i&&x.s>=t0).reduce((a,x)=>a+(x.e-x.s)/36e5,0);if(h<0.75)return '';
   const O=[1,2,4,S.rules.hs,2*S.rules.hs],v=O.reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a);if(v===dv)return '';
-  return `<button type="button" class="small sugg" data-sdl="${i}" data-h="${v}" title="Arrêts saisis aujourd'hui sur cette machine dans la saisie atelier">Arrêts saisis aujourd'hui : ${h1(h)} h · reprendre comme retard</button>`}
+  return `<button type="button" class="small sugg" data-sdl="${i}" data-h="${v}" title="Arrêts du jour sur cette machine, repris du suivi des arrêts">Arrêts du jour : ${h1(h)} h · reprendre comme retard</button>`}
 function curList(i){return LAST.lists[i].map(o=>o.of)}
 function moveOF(of,m,beforeOf){const o=S.ofs.find(x=>x.of===of);if(!o||!PARTS[o.p].m.includes(m)||S.rules.off[m])return;
   MACH.forEach((x,i)=>{if(S.ord[i])S.ord[i]=S.ord[i].filter(y=>y!==of)});

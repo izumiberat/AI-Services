@@ -8,7 +8,8 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://izutech.fr/planning-atelier-en.html">
 <link rel="icon" href="photo/IzuTech-logo.ico">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}@media print{header,nav,.netnote,.noprint,#publish,.gd-wrap,.gd-welcome{display:none!important}body{background:#fff}}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -285,7 +286,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <ol class="hint vsteps"><li>Read each item: what could stop the plan from holding, found automatically, with the person concerned.</li><li>If a fix is offered, “Apply” adds it and recalculates the plan. Otherwise act outside the tool: tell the person shown, or the customer for a delay.</li><li>Tick “Seen” when the item is handled or accepted as it is. “Seen” does not change the plan: it records that the item was checked.</li><li>When everything is seen, “Approve and share the plan”.</li></ol>
     <div id="applied"></div>
     <div id="alerts"></div>
-    <div class="pubrow"><button class="primary" id="publish" type="button">Approve and share the plan</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">The shared plan is frozen and dated; the shop floor sees it machine by machine, on screen, tablet or printed.</span></div>
+    <div class="pubrow"><button class="primary" id="publish" type="button">Approve and share the plan</button><button class="small noprint" type="button" onclick="window.print()">Print the plan</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">The shared plan is frozen and dated; the shop floor sees it machine by machine, on screen, tablet or printed.</span></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Orders by machine</h3>

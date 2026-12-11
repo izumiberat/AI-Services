@@ -8,7 +8,8 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://izutech.fr/planning-atelier.html">
 <link rel="icon" href="photo/IzuTech-logo.ico">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} [hidden]{display:none!important}@media print{header,nav,.netnote,.noprint,#publish,.gd-wrap,.gd-welcome{display:none!important}body{background:#fff}}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -285,7 +286,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <ol class="hint vsteps"><li>Lire chaque point : ce qui peut empêcher le plan de tenir, trouvé automatiquement, avec la personne concernée.</li><li>Si une solution est proposée, « Appliquer » l'ajoute et recalcule le plan. Sinon, agir en dehors de l'outil : prévenir la personne indiquée, ou le client pour un retard.</li><li>Cocher « Vu » quand le point est traité ou accepté tel quel. « Vu » ne change pas le plan : il garde la trace que le point a été vérifié.</li><li>Quand tout est vu, « Valider et diffuser le plan ».</li></ol>
     <div id="applied"></div>
     <div id="alerts"></div>
-    <div class="pubrow"><button class="primary" id="publish" type="button">Valider et diffuser le plan</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">Le plan diffusé est figé et daté ; l'atelier le consulte machine par machine, à l'écran, sur tablette ou imprimé.</span></div>
+    <div class="pubrow"><button class="primary" id="publish" type="button">Valider et diffuser le plan</button><button class="small noprint" type="button" onclick="window.print()">Imprimer le plan</button><span class="hint" id="pubTodo"></span><span class="hint" id="pubInfo">Le plan diffusé est figé et daté ; l'atelier le consulte machine par machine, à l'écran, sur tablette ou imprimé.</span></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Répartition des OF par machine</h3>

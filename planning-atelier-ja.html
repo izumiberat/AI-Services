@@ -17,7 +17,7 @@
 :root{
   --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --muted:#5b6876; --line:#d9dfe5; --soft:#e8edf2;
   --accent:#1f5f8b; --accent-ink:#ffffff;
-  --ok:#2e7d4f; --ok-bg:#e3f2e8; --warn:#a86400; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --ok:#276b43; --ok-bg:#e3f2e8; --warn:#8a5200; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -227,7 +227,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <a class="back" href="demo.html">← IzuTech デモ</a>
       <a class="back opt" href="suivi-atelier-ja.html#arret" title="停止管理ツールがない場合のオプション">オプション：停止記録</a>
       <button class="small" id="reset" type="button" title="このブラウザでの取込・変更を消去し、架空データを再読込します">サンプルデータに戻す</button>
-      <span class="langs" aria-label="言語"><a href="planning-atelier.html" lang="fr">FR</a><a href="planning-atelier-en.html" lang="en">EN</a><a href="planning-atelier-ja.html" aria-current="page" lang="ja">日本語</a></span>
+      <span class="langs" role="group" aria-label="言語"><a href="planning-atelier.html" lang="fr">FR</a><a href="planning-atelier-en.html" lang="en">EN</a><a href="planning-atelier-ja.html" aria-current="page" lang="ja">日本語</a></span>
       <span class="today" id="today"></span>
     </div>
     <nav aria-label="表示">
@@ -305,7 +305,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <h3>機械・シフト別の負荷</h3>
     <div class="legend"><span><i class="sw set"></i>段取り（機械停止）</span><span><i class="sw L"></i>加工・長サイクル</span><span><i class="sw M"></i>中サイクル</span><span><i class="sw C"></i>短サイクル</span><span><i class="sw ctl"></i>三次元測定</span><span><i class="sw r0"></i>R0用の余裕</span><span><i class="sw dly"></i>遅れ・停止</span></div>
     <p class="hint">翌日の計画をシフトごとに表示します。斜線の遅れは、割り当ての各列の上で選んだものです。計画担当者が入力し、作業者が本日記録した停止から候補が表示されます。</p>
-    <div class="tl" id="tl"></div>
+    <div class="tl" id="tl" tabindex="0"></div>
   </div>
   <div class="grid two">
     <div class="card"><h3>直近7日間の停止（停止管理から）</h3><div id="stops"></div></div>

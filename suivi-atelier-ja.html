@@ -19,7 +19,7 @@
 :root{
   --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --muted:#5b6876; --line:#d9dfe5; --soft:#e8edf2;
   --accent:#1f5f8b; --accent-ink:#ffffff;
-  --ok:#2e7d4f; --ok-bg:#e3f2e8; --warn:#a86400; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --ok:#276b43; --ok-bg:#e3f2e8; --warn:#8a5200; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -154,7 +154,7 @@ select.re{font-size:13px;padding:4px 6px;max-width:100%}
       <a class="back" href="demo.html">← IzuTech デモ</a>
       <a class="back" href="planning-atelier-ja.html">翌日計画 →</a>
       <button class="small" id="reset" type="button" title="このブラウザでの入力を消去し、架空データを再読込します">サンプルデータに戻す</button>
-      <span class="langs" aria-label="言語"><a href="suivi-atelier.html" lang="fr">FR</a><a href="suivi-atelier-en.html" lang="en">EN</a><a href="suivi-atelier-ja.html" aria-current="page" lang="ja">日本語</a></span>
+      <span class="langs" role="group" aria-label="言語"><a href="suivi-atelier.html" lang="fr">FR</a><a href="suivi-atelier-en.html" lang="en">EN</a><a href="suivi-atelier-ja.html" aria-current="page" lang="ja">日本語</a></span>
       <span class="today" id="today"></span>
     </div>
     <p class="optnote"><a href="planning-atelier-ja.html">翌日計画</a>のオプション機能です（停止管理ツールがない工場向け）。既存の管理ツールがある場合、計画はその停止と実績数量を取り込みます（二重入力なし）。</p>

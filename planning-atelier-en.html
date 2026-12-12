@@ -17,7 +17,7 @@
 :root{
   --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --muted:#5b6876; --line:#d9dfe5; --soft:#e8edf2;
   --accent:#1f5f8b; --accent-ink:#ffffff;
-  --ok:#2e7d4f; --ok-bg:#e3f2e8; --warn:#a86400; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --ok:#276b43; --ok-bg:#e3f2e8; --warn:#8a5200; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -227,7 +227,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <a class="back" href="demo.html">← IzuTech demos</a>
       <a class="back opt" href="suivi-atelier-en.html#arret" title="Optional module, if you don't already track stops">Option: stop log</a>
       <button class="small" id="reset" type="button" title="Clears your imports and changes in this browser and reloads the fictitious data">Reload sample data</button>
-      <span class="langs" aria-label="Language"><a href="planning-atelier.html" lang="fr">FR</a><a href="planning-atelier-en.html" aria-current="page" lang="en">EN</a><a href="planning-atelier-ja.html" lang="ja">日本語</a></span>
+      <span class="langs" role="group" aria-label="Language"><a href="planning-atelier.html" lang="fr">FR</a><a href="planning-atelier-en.html" aria-current="page" lang="en">EN</a><a href="planning-atelier-ja.html" lang="ja">日本語</a></span>
       <span class="today" id="today"></span>
     </div>
     <nav aria-label="Views">
@@ -305,7 +305,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <h3>Load by machine and shift</h3>
     <div class="legend"><span><i class="sw set"></i>Setup, machine stopped</span><span><i class="sw L"></i>Machining, long cycle</span><span><i class="sw M"></i>Medium cycle</span><span><i class="sw C"></i>Short cycle</span><span><i class="sw ctl"></i>3D inspection</span><span><i class="sw r0"></i>R0 margin</span><span><i class="sw dly"></i>Delay / stop</span></div>
     <p class="hint">Tomorrow's plan, shift by shift. The hatched delay is the one chosen at the top of each column of the allocation: the planner enters it, and the tool suggests it from the stops logged today by the operators.</p>
-    <div class="tl" id="tl"></div>
+    <div class="tl" id="tl" tabindex="0"></div>
   </div>
   <div class="grid two">
     <div class="card"><h3>Stops over the last 7 days (from stop tracking)</h3><div id="stops"></div></div>

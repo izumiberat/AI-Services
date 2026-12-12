@@ -45,7 +45,7 @@ Administratif santé : les courriers et demandes entrants sont triés et résum�
     id: "k6",
     title: "Prix, devis et ce qui est inclus",
     url: SITE + "#faq",
-    text: `Chaque offre a un périmètre clair. Le prix affiché est un point de départ pour un périmètre défini. Après l'audit, l'entreprise reçoit un devis fixe, qui ne change pas en cours de route sans son accord. Inclus dans chaque offre : prototype sur les vraies données de l'entreprise, documentation, formation de l'équipe et 30 jours de suivi. Un abonnement à un outil d'IA est souvent nécessaire, pour un coût mensuel modeste ; il est chiffré dans le devis pour que le coût total soit connu avant de décider.`
+    text: `Chaque offre a un périmètre clair. Le prix affiché est un point de départ pour un périmètre défini. Après l'audit, l'entreprise reçoit un devis fixe, qui ne change pas en cours de route sans son accord. Inclus dans chaque offre : prototype sur les vraies données de l'entreprise, documentation, formation de l'équipe et 30 jours de suivi. Un abonnement à un outil d'IA est souvent nécessaire, pour un coût mensuel modeste ; il est chiffré dans le devis pour que le coût total soit connu avant de décider. Les prix sont nets : IzuTech est en franchise de TVA (TVA non applicable, art. 293 B du CGI).`
   },
   {
     id: "k15",

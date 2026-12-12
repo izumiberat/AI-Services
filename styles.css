@@ -92,6 +92,7 @@ p { margin: 0; }
   padding: 0.35rem 0.6rem; cursor: pointer; min-width: 2.75rem;
 }
 .lang:hover { border-color: var(--brand); }
+.langs { display: flex; gap: 0.4rem; }
 
 @media (max-width: 860px) {
   .nav { display: none; }
@@ -346,3 +347,12 @@ p { margin: 0; }
 .li-link { display: inline-flex; align-items: center; gap: 0.4rem; }
 .li-link svg { flex: none; }
 .portrait figcaption .li-link { justify-content: center; }
+
+/* Japanese: keep short menu labels on one line */
+html[lang="ja"] .nav { gap: 1.1rem; }
+html[lang="ja"] .nav a, html[lang="ja"] .header-actions .btn-small { white-space: nowrap; }
+html[lang="ja"] h1, html[lang="ja"] h2 { line-break: strict; }
+@media (max-width: 1080px) {
+  html[lang="ja"] .nav { display: none; }
+  html[lang="ja"] .header-actions { margin-left: auto; }
+}

@@ -1,11 +1,11 @@
-/* IzuTech: language switch (French first, English available) and contact form. */
+/* IzuTech: language switch (French first, English and Japanese available) and contact form. */
 (function () {
   "use strict";
 
   var EN = {
     "skip": "Skip to content",
     "navLabel": "Main navigation",
-    "langAria": "Passer en français",
+    "langAria": "Choose language",
     "nav.offers": "Services",
     "nav.workshop": "Workshop",
     "nav.method": "How it works",
@@ -156,6 +156,7 @@
     "footer.play": "Screen-free play ideas for kids",
     "footer.legal": "Legal notice and privacy (in French)",
     "footer.travels": "Our family travels",
+    "footer.inspirations": "Books and apps that helped me",
 
     "meta.demo.title": "Demos · IzuTech, AI automation for small businesses",
     "meta.demo.description": "Try before we talk: an assistant that answers from documents, a document read automatically, and a calculator for the time you could save.",
@@ -227,8 +228,235 @@
     "meta.description": "I help small businesses automate repetitive work with AI: document reading, information search, support replies. Fixed prices, prototype in 2 weeks. Based in Pau, France."
   };
 
+  var JA = {
+    "skip": "本文へ",
+    "navLabel": "メインメニュー",
+    "langAria": "言語を選ぶ",
+    "nav.offers": "サービス",
+    "nav.workshop": "ワークショップ",
+    "nav.method": "進め方",
+    "nav.about": "プロフィール",
+    "nav.faq": "よくある質問",
+    "nav.demo": "デモ",
+    "nav.cta": "無料相談",
+
+    "hero.kicker": "フランス・ポー在住のエンジニア、ベラ・泉。中小企業向けのオーダーメイドツールとAI。",
+    "hero.title": "入力作業を減らして、大切なことに時間を。",
+    "hero.lead": "毎週の時間を奪っているもの、たとえば使いにくくなった古いツール、手作業での繰り返し、書類の打ち直しなどを、中小企業から取り除くお手伝いをしています。今お使いのツールとつながり、皆さんの仕事のやり方に合ったツールを作り、本当に時間の節約になるところにだけAIを使います。生まれた時間は、仕事にも、ご家族にも、ひと息つくためにも使えます。料金は始める前に決めます。そして、割に合わない場合は正直にお伝えします。",
+    "hero.cta": "30分の相談を予約する",
+    "hero.secondary": "サービスと料金を見る",
+    "hero.note": "相談は無料、契約の義務はありません。ビデオ通話またはポーで対面。",
+
+    "sectors.title": "AIが本当に役立つところ",
+    "sectors.lead": "大がかりな「変革」計画は必要ありません。毎週時間を取られている具体的な作業ひとつから始めます。たとえば：",
+    "sectors.s1.t": "会計事務所",
+    "sectors.s1.d": "請求書の読み取りは会計ソフトがすでに行っています。残るのは不足書類の回収です。催促は自動で送られ、決算前には顧客ごとの一覧ができあがります。",
+    "sectors.s6.t": "職人・建設業",
+    "sectors.s6.d": "メールや写真で届く見積依頼、作業票、現場報告。情報が読み取られ、見積・請求ソフトと並べて正しい場所に整理されます。",
+    "sectors.s2.t": "保険代理店",
+    "sectors.s2.d": "アシスタントが契約書や約款から該当する条項を探し、元の書類の出典も示します。",
+    "sectors.s3.t": "物流・運送",
+    "sectors.s3.d": "納品書を読み取り、打ち直しなしで注文と照合します。食い違いがあればお知らせします。",
+    "sectors.s4.t": "ソフトウェア企業",
+    "sectors.s4.d": "サポートの問い合わせごとに、御社の口調で返信の下書きが用意されます。チームが確認して送信します。",
+    "sectors.s5.t": "医療事務",
+    "sectors.s5.d": "届いた郵便や依頼を仕分けして要約し、担当の窓口に届けます。",
+
+    "offers.title": "サービス",
+    "offers.lead": "どのサービスも範囲がはっきりしています。表示価格は目安の最低額です。診断のあとに確定見積をお出しします。",
+    "offers.from": "最低料金",
+    "offers.exampleLabel": "例：",
+    "offers.o1.t": "データ処理の自動化",
+    "offers.o1.d": "納品書、注文書、作業票、各種フォームがメールやPDFで届きます。ツールが情報を読み取ってソフトや表計算に入力し、確認が必要なものを知らせます。最終判断はいつも御社が行います。",
+    "offers.o1.e": "納品書を注文と照合し、食い違いを表示。請求書については会計ソフトがすでに対応しているので、その設定をお手伝いします。",
+    "offers.o2.t": "社内文書のためのアシスタント",
+    "offers.o2.d": "手順書、契約書、メモがあちこちに散らばっていませんか。アシスタントが御社の文書をもとにチームの質問に答え、それぞれの答えの出典を示します。",
+    "offers.o2.e": "新しく入った人が、同僚の手を止めずに対応方法を調べられます。",
+    "offers.o3.t": "カスタマーサポートの副操縦士",
+    "offers.o3.d": "サポートツール（Zendesk、Intercom、Freshdesk など）の中で、ブランドの口調に合わせた返信をツールが下書きします。チームが確認し、必要なら手直しして送信します。",
+    "offers.o3.e": "よくある請求の質問には、確認するだけの返信が用意されます。",
+    "offers.foot": "すべてのサービスに含まれるもの：実データでの試作、説明書、チーム研修、30日間のサポート。",
+    "offers.demo": "<a href=\"demo.html\">デモを試す：出典を示すアシスタント、自動で読み取られる書類、節約時間の計算機 →</a>",
+
+    "workshop.tag": "新しい",
+    "nav.custom": "オーダーメイド",
+    "custom.title": "仕事のやり方に合わせて作るソフトウェア",
+    "custom.lead": "私の主な仕事は、企業や団体のAI活用のお手伝いと、既製のツールが業務に合わないときに、ニーズに合ったソフトウェアを作ることです。ツールに合わせるのではなく、皆さんの仕事のやり方から始めます。",
+    "custom.c1.t": "古い社内ツールの置き換え",
+    "custom.c1.d": "業務が、不安定になったAccessのデータベースやExcelのファイルに頼っていませんか。社内ネットワーク上のWebアプリとして作り直します。データはそのまま、画面もチームが見慣れた形で。",
+    "custom.c2.t": "現場の記録と生産計画",
+    "custom.c2.d": "設備の停止をタブレットで数秒で記録し、未解決の問題を担当チームに届け、翌日の計画を作業指示から計算します。デモはご要望に応じて。",
+    "custom.c3.t": "今あるシステムとつながる業務ツール",
+    "custom.c3.d": "見積、案件、在庫、発注。ERPや会計ソフトを置き換えるのではなく、その上に組み立てるツールです。本当に時間の節約になるところにはAIも。",
+    "custom.foot": "現在のツールについてお話を伺ったうえでお見積りします。画面はフランス語・英語・日本語に対応できます。",
+    "meetings.title": "会議を減らして、仕事を進める時間を",
+    "meetings.lead": "一日が会議の連続だと、本当の仕事は夜にずれ込みます。進捗報告や情報共有のための会議を、文章でのやりとりに少しずつ置き換えるお手伝いをします。毎日の書面報告、決定ごとに1ページと決める責任者、決定事項の記録。本当に仕事を前に進めるもの、つまり1対1の面談、隣で一緒に作業すること、問題解決のワークショップ、部門をまたぐグループは残します。トヨタ、富士通、パナソニック、Alan、GitLab の取り組みを参考にした方法です。効果も大きく、6人で毎日1時間の会議がひとつあるだけで、年間1,300時間以上の労働時間になります。",
+    "meetings.c1.t": "1. 診断（2日間、1,000ユーロ）",
+    "meetings.c1.d": "定例会議とそれにかかる時間、短い匿名アンケート、そして最初にやめる・短くする・文章に置き換える会議の選定。",
+    "meetings.c2.t": "2. 1チームでの試行（2,500ユーロ）",
+    "meetings.c2.d": "6〜8週間で5日間。今お使いのツールで書面のフォーマットを整え、短いコーチングを行い、前後の会議時間を測ります。",
+    "meetings.c3.t": "3. 展開",
+    "meetings.c3.d": "試行の結果をもとに他のチームへ。1日500ユーロ。",
+    "meetings.foot": "コロンビア大学のWeb推進ディレクターとして、実際に経験しました。1時間の会議から、会議ゼロへ。",
+    "workshop.title": "ワークショップ：Claudeで自分のエージェントを作る",
+    "workshop.p1": "自分でできるようになりたい方へ。半日で、毎週の実際の作業をこなすエージェントを一緒に作ります。メールの仕分け、会議メモの準備、管理表の更新など。",
+    "workshop.p2": "動くエージェントと、次のエージェントを作るためのシンプルな方法を持ち帰れます。技術的な知識は不要です。",
+    "workshop.f1.k": "時間",
+    "workshop.f1.v": "半日、2週間後に1時間のフォローアップ",
+    "workshop.f2.k": "対象",
+    "workshop.f2.v": "経営者とチーム、最大6人",
+    "workshop.f3.k": "場所",
+    "workshop.f3.v": "ポーの御社オフィス、またはビデオ通話",
+    "workshop.f4.k": "料金",
+    "workshop.cta": "相談で詳しく話す",
+
+    "method.title": "進め方",
+    "method.s1.t": "30分の相談",
+    "method.s1.d": "無料です。何に時間を取られているかを伺い、AIが役立つかどうかを正直にお伝えします。",
+    "method.s2.t": "診断",
+    "method.s2.d": "具体的な作業ひとつを一緒に見ます。かかる時間、自動化できること、人が続けるべきこと。そのうえで確定見積をお出しします。",
+    "method.s3.t": "1〜2週間で試作",
+    "method.s3.d": "御社の実データで動きます。試してみて、先に進むかどうかを決めていただけます。",
+    "method.s4.t": "4〜8週間で導入",
+    "method.s4.d": "お使いのツールとの接続、説明書、チーム研修。",
+    "method.s5.t": "30日間のサポート",
+    "method.s5.d": "必要な調整を行います。その後も、ご希望があれば保守を続けられます。",
+
+    "doubts.title": "よく聞く声",
+    "doubts.q1": "「ChatGPTを試したけれど、おもちゃで終わった。」",
+    "doubts.a1": "御社の文書やツールにつながっていなければ、そうなるのは当然です。私はAIを実際の業務の、具体的なひとつの作業につなげます。",
+    "doubts.q2": "「技術には詳しくない。」",
+    "doubts.a2": "その必要はありません。業務のことは皆さんが一番ご存じです。技術面は私が担当し、すべてわかりやすい言葉で説明します。",
+    "doubts.q3": "「うちのデータは機密性が高い。」",
+    "doubts.a3": "どこで処理するかを一緒に決めます。GDPRには最初から対応し、データがどこに行くのかを常に把握できます。",
+    "doubts.q4": "「AIが間違えたら？」",
+    "doubts.a4": "間違えることはあります。だからこそ、顧客に届く前や帳簿に入る前に、必ず人が確認します。",
+
+    "about.title": "IzuTech について",
+    "about.role": "IzuTech 創業者（ポー）",
+    "about.photoAlt": "ベラ・泉の写真",
+    "about.p1": "ベラ・泉（Izumi Bérat）です。エンジニアとして欧州宇宙機関でキャリアを始め、水星探査ミッション「ベピコロンボ」でヨーロッパと日本のチームと一緒に働きました。",
+    "about.p2": "その後ニューヨークで数年間、ITとプロダクトの仕事をしました。銀行インフラの移行、そしてコロンビア大学のWeb推進ディレクターとして、募金プラットフォームのAWSとSalesforceへの移行を指揮しました。最近では、ヨーロッパ、アメリカ、日本の顧客を担当する小さな技術サポートチームを率いていました。",
+    "about.p3": "その間に数年かけて、家族でアジアとヨーロッパを旅しました。今は妻と3人の息子とポーで暮らしています。フランス語、英語、日本語で仕事をしています。",
+    "about.p5": "2024年、技術サポートの仕事に戻ったころ、画面の前で長時間過ごしすぎて体が固まり、靴下をはくのもひと苦労になりました。そこでヨガ、瞑想、ランニングを毎日始めました。すべてが変わり、テクノロジーの見方も変わりました。テクノロジーは、本当に大切なことに集中する助けになるべきだと思っています。",
+    "about.p4": "私の原動力は、繰り返しの作業を機械にまかせて、人が好きなこと、大切な人、そして自分自身のために時間を取り戻せるようにすることです。",
+    "about.seniors": "ポーでは、高齢者の方のご自宅でテクノロジーのお手伝いもしています：<a href=\"https://seniors.izutech.fr/\">seniors.izutech.fr</a>（フランス語）",
+
+    "faq.title": "よくある質問",
+    "faq.q1": "最終的な費用はいくらですか？",
+    "faq.a1": "表示価格は、決まった範囲での目安の最低額です。診断のあとに確定見積をお出しします。ご同意なしに途中で変わることはありません。",
+    "faq.q2": "どんなツールと連携できますか？",
+    "faq.a2": "今お使いのものです。会計ソフト、CRM、Google Workspace や Microsoft 365、サポートツールなど。接続が難しいツールがあれば、診断の段階でお伝えします。",
+    "faq.q3": "納品のあとはどうなりますか？",
+    "faq.a3": "30日間のサポートが含まれます。説明書をお渡しし、チームの研修も行います。その後は、ご希望があれば保守も可能です。",
+    "faq.q4": "ポーだけで仕事をしていますか？",
+    "faq.a4": "拠点はポーで、ヌーヴェル＝アキテーヌ地域内なら喜んで伺います。フランスの他の地域や海外とは、リモートで問題なく進められます。",
+    "faq.q5": "AIツールの契約は必要ですか？",
+    "faq.a5": "多くの場合は必要ですが、月額は控えめです。見積に含めるので、決める前に総額がわかります。",
+    "faq.q6": "会計ソフトはすでにあります。重複しませんか？",
+    "faq.a6": "しません。会計ソフトは請求書の読み取りや銀行照合をすでにうまくこなしているので、それをやり直すことはしません。会計ソフトの選定や設定（電子請求書への対応を含む）をお手伝いし、そのうえで会計ソフトが扱わない部分、つまり会計以外の書類、催促、ツール間の連携を自動化します。",
+
+    "contact.title": "ひとつの作業に、毎週何時間も取られていませんか？",
+    "contact.lead": "数行で教えてください。2営業日以内に、具体的なアイデアを書面でお返事します。無料で、契約の義務もありません。",
+    "contact.or": "話して相談したい方は",
+    "contact.call": "30分の相談を予約する",
+    "contact.mail": "メール：",
+
+    "form.name": "お名前",
+    "form.email": "メールアドレス",
+    "form.company": "会社名",
+    "form.optional": "（任意）",
+    "form.task": "一番時間がかかっている作業",
+    "form.taskPh": "例：毎週月曜日に、40枚ほどの納品書を手で打ち直しています。",
+    "form.submit": "送信する",
+    "form.sending": "送信中…",
+    "form.ok": "ありがとうございます。お問い合わせを受け付けました。2営業日以内にお返事します。",
+    "form.err": "送信できませんでした。contact@izutech.fr に直接ご連絡ください。",
+    "form.missing": "お名前、正しいメールアドレス、作業の内容をご記入ください。",
+
+    "footer.where": "中小企業のためのAI自動化。フランス、ピレネー＝アトランティック県ポー。",
+    "footer.seniors": "高齢者向けテクノロジーサポート（フランス語）",
+    "footer.interp": "日仏通訳",
+    "footer.web": "中小企業のWebサイト",
+    "footer.events": "イベント用ダッシュボード",
+    "footer.play": "子どもとの画面を使わない遊びのアイデア",
+    "footer.legal": "法的情報とプライバシー（フランス語）",
+    "footer.travels": "家族旅行",
+    "footer.inspirations": "私を助けてくれた本とアプリ",
+
+    "meta.demo.title": "デモ · IzuTech、中小企業のためのAI自動化",
+    "meta.demo.description": "相談の前に試せます：書類をもとに答えるアシスタント、自動で読み取られる書類、節約できる時間の計算機。",
+
+    "demo.back": "← ホームに戻る",
+    "demo.title": "話す前に、試してみてください。",
+    "demo.lead": "AIが中小企業で実際に何をできるかを示す、4つの小さなツールです。あくまでデモです。御社では、御社の文書やツールにつながります。",
+    "demo.jump1": "出典を示すアシスタント",
+    "demo.jump2": "代わりに読まれる書類",
+    "demo.jump3": "節約できる時間",
+    "demo.jump4": "オーダーメイドの現場記録ツール",
+    "demo.off": "このデモはまもなく公開します。",
+
+    "demo.a.tag": "「社内文書のためのアシスタント」サービス",
+    "demo.a.title": "IzuTech について質問してください",
+    "demo.a.p1": "このアシスタントは、このサイトの内容だけをもとに答え、それぞれの答えの出典を示します。わからないときは、作り話をせずにそう伝えます。",
+    "demo.a.p2": "御社では、手順書、契約書、社内メモを使って同じことを行います。",
+    "demo.a.note": "人ではなくAIなので、間違えることがあります。メッセージはフランスの企業 Mistral AI が処理し、IzuTech は保存しません。個人情報は入力しないでください。",
+    "demo.a.hello": "こんにちは。IzuTech のサービス、料金、進め方、ワークショップについてお答えします。何を知りたいですか？",
+    "demo.a.q1": "社内文書のアシスタントはいくらですか？",
+    "demo.a.q2": "プロジェクトはどう進みますか？",
+    "demo.a.q3": "うちの会計ソフトと連携できますか？",
+    "demo.a.label": "ご質問",
+    "demo.a.ph": "ご質問…",
+    "demo.a.send": "送信",
+
+    "demo.d.tag": "「データ処理の自動化」サービス",
+    "demo.d.title": "数秒で読み取られる書類",
+    "demo.d.p1": "ツールが書類（請求書、納品書、見積書など）を読み、情報を整理し、計算をやり直します。合わないところは表示されるので、すべてを打ち直す代わりに確認するだけで済みます。",
+    "demo.d.p2": "サンプルの請求書で試してください。間違いがひとつ入っています。ツールが見つけるかどうか見てみましょう。",
+    "demo.d.note": "ご自分のファイル（PDF、JPG、PNG、最大4MB）も送れます。機密書類ではなく、サンプルをお使いください。処理は Mistral AI が行い、IzuTech は保存しません。",
+    "demo.d.cap": "サンプルの請求書（フランス語）",
+    "demo.d.try": "サンプルの請求書を読む",
+    "demo.d.upload": "自分のファイルを送る",
+
+    "demo.c.title": "どれくらいの時間を節約できる？",
+    "demo.c.p1": "ご自分の数字で計算できます。表示されている値は例なので、実際の数字に置き換えてください。",
+    "demo.c.p2": "AIがどれだけの作業を担えるかは、会社によって大きく違います。それを測るのが診断です。ここでは控えめに見積もってください。",
+    "demo.c.task": "作業",
+    "demo.c.t1": "仕入請求書の入力",
+    "demo.c.t2": "納品書の照合",
+    "demo.c.t3": "書類からの情報探し",
+    "demo.c.t4": "顧客からの問い合わせ対応",
+    "demo.c.volume": "1か月の件数",
+    "demo.c.minutes": "1件あたりの分数",
+    "demo.c.rate": "1時間あたりの人件費（ユーロ、諸経費込み）",
+    "demo.c.tool": "AIツールの月額（ユーロ）",
+    "demo.c.share": "AIが担う割合",
+    "demo.c.foot": "あくまで目安です。人による確認の時間も見込む必要があり、実際の見積は診断によって決まります。",
+
+    "demo.s.tag": "オーダーメイドのツール",
+    "demo.s.title": "チームのために作った現場記録ツール",
+    "demo.s.p1": "機械加工の現場では、機械が止まると大きな損失になりますが、停止の理由が記録されることはほとんどありません。ここでは、作業者がタブレットで3回タップするだけで停止を記録し、工具の依頼や決まった対策も担当者と期限つきで管理します。",
+    "demo.s.p2": "対応されないまま残ったものは、班長、購買、経営陣と、適切なレベルへ自動的に上がります。基準値はその場で調整できます。",
+    "demo.s.open": "モックアップを開く",
+    "demo.s.note": "架空のデータを使ったモックアップです（フランス語）。停止の記録、工具の依頼、基準値の変更を試してみてください。入力内容はお使いのブラウザの中だけに残ります。",
+    "demo.s.alt": "モックアップの概要：理由別の停止時間、未処理の工具依頼、期限切れの対策、対応が必要なエスカレーション",
+    "demo.v.title": "ビデオで見る、導入前と導入後",
+    "demo.v.lead": "サービスごとに1分。手作業での作業と、ツールを使った同じ作業。",
+    "demo.v.v1": "請求書の入力",
+    "demo.v.v2": "社内文書のアシスタント",
+    "demo.v.v3": "サポートの副操縦士",
+
+    "demo.cta.title": "御社の場合は？",
+    "demo.cta.lead": "30分、無料でお話ししましょう。時間を取られている作業について伺い、AIが役立つかどうかを正直にお伝えします。",
+    "demo.cta.write": "または書面で相談する",
+
+    "meta.title": "IzuTech · 中小企業のためのAI自動化（フランス・ポー）",
+    "meta.description": "中小企業の繰り返し作業をAIで自動化するお手伝いをしています。書類の読み取り、情報検索、サポートの返信。固定料金、2週間で試作。フランス・ポーを拠点にしています。"
+  };
+
+
   var FR_EXTRA = {
-    "langAria": "Switch to English",
+    "langAria": "Choisir la langue",
     "navLabel": "Navigation principale",
     "form.sending": "Envoi en cours…",
     "form.ok": "Merci. Votre demande est bien partie. Je vous réponds sous deux jours ouvrés.",
@@ -270,14 +498,17 @@
     Object.keys(FR_EXTRA).forEach(function (k) { FR[k] = FR_EXTRA[k]; });
   }
 
+  var LANGS = ["fr", "en", "ja"];
+  function dictFor(lang) { return lang === "en" ? EN : lang === "ja" ? JA : FR; }
+
   function t(key) {
-    var dict = current === "en" ? EN : FR;
+    var dict = dictFor(current);
     return dict[key] != null ? dict[key] : (FR[key] || "");
   }
 
   function apply(lang) {
-    current = lang === "en" ? "en" : "fr";
-    var dict = current === "en" ? EN : FR;
+    current = LANGS.indexOf(lang) > -1 ? lang : "fr";
+    var dict = dictFor(current);
     document.documentElement.lang = current;
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       var v = dict[el.getAttribute("data-i18n")];
@@ -298,20 +529,22 @@
     if (dict[META_TITLE]) document.title = dict[META_TITLE];
     var md = document.querySelector('meta[name="description"]');
     if (md && dict[META_DESC]) md.setAttribute("content", dict[META_DESC]);
-    var btn = document.getElementById("lang-toggle");
-    if (btn) btn.textContent = current === "en" ? "FR" : "EN";
+    document.querySelectorAll("[data-lang]").forEach(function (b) {
+      b.hidden = b.getAttribute("data-lang") === current;
+    });
   }
 
-  // French unless the visitor asked for English, or their device is set to a language other than French.
+  // French unless the visitor asked for another language; otherwise Japanese for Japanese devices, English for other non-French devices.
   function initialLanguage() {
     var param = null;
     try { param = new URLSearchParams(window.location.search).get("lang"); } catch (e) {}
-    if (param === "en" || param === "fr") return param;
+    if (LANGS.indexOf(param) > -1) return param;
     var saved = store(true);
-    if (saved === "en" || saved === "fr") return saved;
+    if (LANGS.indexOf(saved) > -1) return saved;
     var langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || "fr"];
     var primary = String(langs[0] || "fr").toLowerCase();
-    return primary.indexOf("fr") === 0 ? "fr" : "en";
+    if (primary.indexOf("fr") === 0) return "fr";
+    return primary.indexOf("ja") === 0 ? "ja" : "en";
   }
 
   function setupForm() {
@@ -353,11 +586,12 @@
   function init() {
     captureFrench();
     apply(initialLanguage());
-    var btn = document.getElementById("lang-toggle");
-    if (btn) btn.addEventListener("click", function () {
-      var next = current === "en" ? "fr" : "en";
-      apply(next);
-      store(false, next);
+    document.querySelectorAll("[data-lang]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var next = b.getAttribute("data-lang");
+        apply(next);
+        store(false, next);
+      });
     });
     setupForm();
   }

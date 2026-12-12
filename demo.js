@@ -47,6 +47,45 @@
       days: function (n) { var r = Math.round(n); return r + (r > 1 ? " jours" : " jour"); },
       months: function (n) { var r = Math.max(1, Math.ceil(n)); return r + " mois"; }
     },
+    ja: {
+      thinking: "サイト内を探しています…",
+      sources: "出典：",
+      book: "30分の相談を予約する",
+      slow_down: "リクエストが多すぎます。1分ほどしてからもう一度お試しください。",
+      busy: "ただいまデモが混み合っています。1分ほどしてからもう一度お試しください。",
+      daily_cap: "本日のデモの上限に達しました。明日またお試しいただくか、contact@izutech.fr までご連絡ください。",
+      chat_err: "お答えできませんでした。少ししてからもう一度お試しいただくか、contact@izutech.fr までご連絡ください。",
+      reading: "読み取り中…",
+      reading_file: "ファイルを読み取っています。20秒ほどかかることがあります…",
+      bad_type: "このファイル形式には対応していません。PDF、JPG、PNG を送ってください。",
+      too_big: "ファイルが4MBを超えています。",
+      doc_err: "読み取りがうまくいきませんでした。もう一度お試しいただくか、サンプルの請求書をお使いください。",
+      empty_document: "このファイルには文字が見つかりませんでした。",
+      done: "ツールが読み取った内容です。",
+      read: "ツールが読み取った内容",
+      type: "種類", emetteur: "発行者", destinataire: "宛先", reference: "番号",
+      date: "日付", echeance: "支払期限",
+      line: "品目", qty: "数量", unit: "単価", amount: "金額",
+      ht: "税抜合計", tva: "付加価値税", ttc: "税込合計",
+      check: "確認が必要",
+      checks_none: "特に問題はありません。それでも、帳簿に入る前に人が確認します。",
+      missing: "—",
+      offers: {
+        invoices: ["データ処理の自動化", 900],
+        delivery: ["データ処理の自動化", 900],
+        search: ["社内文書のためのアシスタント", 1200],
+        support: ["カスタマーサポートの副操縦士", 1800]
+      },
+      now: "現在：このタスクに月<b>{h}</b>。",
+      saved: "生まれる時間：月<b>{h}</b>、年間でおよそ<b>{d}</b>分の仕事。",
+      value: "正味の価値：AIツールの月額を差し引いて月<b>{v}</b>。",
+      payback: "「{o}」サービス（最低料金 {p}）なら、およそ<b>{m}</b>で元が取れる計算です。",
+      long: "時間がかかりますね。この件数では、自動化は割に合わないかもしれません。その場合は正直にお伝えします。",
+      not_worth: "この件数では、自動化はおそらく割に合いません。相談の際にもそうお伝えします。",
+      hours: function (n) { return fmt(n, 1) + " 時間"; },
+      days: function (n) { return Math.round(n) + " 日"; },
+      months: function (n) { return Math.max(1, Math.ceil(n)) + " か月"; }
+    },
     en: {
       thinking: "Looking through the site…",
       sources: "Sources:",
@@ -88,16 +127,17 @@
     }
   };
 
-  function lang() { return document.documentElement.lang === "en" ? "en" : "fr"; }
+  function lang() { var l = document.documentElement.lang; return l === "en" || l === "ja" ? l : "fr"; }
+  function locale() { return { en: "en-GB", ja: "ja-JP" }[lang()] || "fr-FR"; }
   function T() { return TXT[lang()]; }
   function fmt(n, digits) {
     var d = n < 10 ? digits : 0;
-    return new Intl.NumberFormat(lang() === "en" ? "en-GB" : "fr-FR", { maximumFractionDigits: d, minimumFractionDigits: 0 }).format(n);
+    return new Intl.NumberFormat(locale(), { maximumFractionDigits: d, minimumFractionDigits: 0 }).format(n);
   }
   // exact = true keeps the cents (invoice amounts); otherwise round for estimates.
   function euros(n, exact) {
     var d = exact ? 2 : (n >= 100 ? 0 : 2);
-    return new Intl.NumberFormat(lang() === "en" ? "en-GB" : "fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: exact ? 2 : 0, maximumFractionDigits: d }).format(n);
+    return new Intl.NumberFormat(locale(), { style: "currency", currency: "EUR", minimumFractionDigits: exact ? 2 : 0, maximumFractionDigits: d }).format(n);
   }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -221,7 +261,7 @@
     function run(payload, message) {
       if (busy) return;
       start(message);
-      payload.lang = lang();
+      payload.lang = lang() === "fr" ? "fr" : "en"; // the reader replies in French or English only
       post("/extract", payload)
         .then(function (data) { render(data.fields || {}); status.textContent = T().done; })
         .catch(function (e) { fail(e.code); })
@@ -250,7 +290,7 @@
       if (v == null || v === "") return T().missing;
       var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
       if (m) {
-        var d = new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(lang() === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
+        var d = new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
         return esc(lang() === "fr" ? d.replace(/^1 /, "1er ") : d);
       }
       return esc(v);

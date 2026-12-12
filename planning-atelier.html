@@ -17,7 +17,7 @@
 :root{
   --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --muted:#5b6876; --line:#d9dfe5; --soft:#e8edf2;
   --accent:#1f5f8b; --accent-ink:#ffffff;
-  --ok:#2e7d4f; --ok-bg:#e3f2e8; --warn:#a86400; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --ok:#276b43; --ok-bg:#e3f2e8; --warn:#8a5200; --warn-bg:#fdf0d9; --bad:#b3261e; --bad-bg:#fbe4e2;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -227,7 +227,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
       <a class="back" href="demo.html">← Démos IzuTech</a>
       <a class="back opt" href="suivi-atelier.html#arret" title="Module en option, si vous n'avez pas déjà un suivi des arrêts">Option : journal des arrêts</a>
       <button class="small" id="reset" type="button" title="Efface vos imports et modifications dans ce navigateur, et recharge les données fictives">Recharger les données d'exemple</button>
-      <span class="langs" aria-label="Langue"><a href="planning-atelier.html" aria-current="page" lang="fr">FR</a><a href="planning-atelier-en.html" lang="en">EN</a><a href="planning-atelier-ja.html" lang="ja">日本語</a></span>
+      <span class="langs" role="group" aria-label="Langue"><a href="planning-atelier.html" aria-current="page" lang="fr">FR</a><a href="planning-atelier-en.html" lang="en">EN</a><a href="planning-atelier-ja.html" lang="ja">日本語</a></span>
       <span class="today" id="today"></span>
     </div>
     <nav aria-label="Vues">
@@ -305,7 +305,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
     <h3>Charge par machine et par équipe</h3>
     <div class="legend"><span><i class="sw set"></i>Réglage machine arrêtée</span><span><i class="sw L"></i>Usinage cycle long</span><span><i class="sw M"></i>Cycle moyen</span><span><i class="sw C"></i>Cycle court</span><span><i class="sw ctl"></i>Contrôle 3D</span><span><i class="sw r0"></i>Marge R0</span><span><i class="sw dly"></i>Retard / arrêt</span></div>
     <p class="hint">Le plan de demain, équipe par équipe. Le retard hachuré est celui choisi en haut de chaque colonne de la répartition : le planificateur le saisit, et l'outil le propose à partir des arrêts du jour repris de votre suivi des arrêts.</p>
-    <div class="tl" id="tl"></div>
+    <div class="tl" id="tl" tabindex="0"></div>
   </div>
   <div class="grid two">
     <div class="card"><h3>Arrêts des 7 derniers jours (repris du suivi des arrêts)</h3><div id="stops"></div></div>

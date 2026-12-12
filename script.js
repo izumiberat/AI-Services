@@ -50,6 +50,7 @@
     "offers.o3.d": "The tool drafts a reply inside your support tool (Zendesk, Intercom, Freshdesk…), in your brand’s voice. Your team reviews, edits if needed, and sends.",
     "offers.o3.e": "common billing questions have a reply ready to review.",
     "offers.foot": "Included with every service: a prototype on your real data, documentation, team training and 30 days of support.",
+    "offers.vat": "Net prices: VAT not applicable (French tax code, art. 293 B).",
     "offers.demo": "<a href=\"demo.html\">Try the demos: an assistant that cites its sources, a document read automatically, and a time-saved calculator →</a>",
 
     "workshop.tag": "New",
@@ -161,7 +162,7 @@
 
     "demo.back": "← Back to home",
     "demo.title": "Try it before we talk.",
-    "demo.lead": "Four small tools to show what AI can actually do in a small business. They're demos: in your company, they would be connected to your own documents and tools.",
+    "demo.lead": "Three small tools to show what AI can actually do in a small business. They're demos: in your company, they would be connected to your own documents and tools.",
     "demo.jump1": "An assistant that cites its sources",
     "demo.jump2": "A document, read for you",
     "demo.jump3": "The time you could save",
@@ -274,6 +275,7 @@
     "offers.o3.d": "サポートツール（Zendesk、Intercom、Freshdesk など）の中で、ブランドの口調に合わせた返信をツールが下書きします。チームが確認し、必要なら手直しして送信します。",
     "offers.o3.e": "よくある請求の質問には、確認するだけの返信が用意されます。",
     "offers.foot": "すべてのサービスに含まれるもの：実データでの試作、説明書、チーム研修、30日間のサポート。",
+    "offers.vat": "表示価格は付加価値税（TVA）非課税です（フランス一般税法典 第293条B）。",
     "offers.demo": "<a href=\"demo.html\">デモを試す：出典を示すアシスタント、自動で読み取られる書類、節約時間の計算機 →</a>",
 
     "workshop.tag": "新しい",
@@ -385,7 +387,7 @@
 
     "demo.back": "← ホームに戻る",
     "demo.title": "話す前に、試してみてください。",
-    "demo.lead": "AIが中小企業で実際に何をできるかを示す、4つの小さなツールです。あくまでデモです。御社では、御社の文書やツールにつながります。",
+    "demo.lead": "AIが中小企業で実際に何をできるかを示す、3つの小さなツールです。あくまでデモです。御社では、御社の文書やツールにつながります。",
     "demo.jump1": "出典を示すアシスタント",
     "demo.jump2": "代わりに読まれる書類",
     "demo.jump3": "節約できる時間",

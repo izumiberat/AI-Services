@@ -706,7 +706,7 @@ $('pickB').onclick=e=>{const b=e.target.closest('button');if(!b)return;qB=+b.dat
 $('qSave').onclick=()=>{const x=$('qTxt').value.trim().slice(0,300);
   if(!qK){$('qToast').textContent='Pick a type of request.';return}
   if(!x){$('qToast').textContent='Add a few words so the right person understands the request.';$('qTxt').focus();return}
-  if(qK==='outil'){tools.push({n:x,m:qM>=0?qM:0,t:'Réparation',u:qB===0?'Haute':'Normale',d:new Date(),s:0});$('qToast').textContent=`Tool request sent to: ${ownOf('tool')}. Tracked in Tool requests and Open items.`}
+  if(qK==='outil'){tools.push({n:x,m:qM>=0?qM:0,t:'Repair',u:qB===0?'High':'Normal',d:new Date(),s:0});$('qToast').textContent=`Tool request sent to: ${ownOf('tool')}. Tracked in Tool requests and Open items.`}
   else{const p=qM>=0?planned(qM):null;reqs.push({k:qK,m:qM,b:qB,x,d:new Date(),s:0,of:p?p.of:''});$('qToast').textContent=`Request sent to: ${ownOf('q_'+qK)}. ${BLK[qB][1].replace('answer','Answer')}. Visible in Open items.`}
   $('qTxt').value='';qK=null;render()};
 function renderReqs(){const L=reqs.map((r,i)=>[r,i]).sort((a,b)=>b[0].d-a[0].d).slice(0,8);

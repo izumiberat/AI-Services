@@ -466,7 +466,7 @@ const STK0=[{id:'fr16',n:'超硬エンドミル Ø16',k:'outil',f:[['P-160',30],
 const NCS0={'OF-2404':[{ph:10,at:30,n:1,t:'溶接不良。加工開始時に発見（現場記録に停止を登録）',d:'外注先へ返却'}],'OF-2413':[{ph:20,at:30,n:2,t:'硬度が公差外',d:'再処理'}]};
 // fictitious history of the late OFs: days blocked per reason, days ready but not started (file), stop hours (arr)
 const HIST0={'OF-2401':[['arr',6,9,10],['qualite',4/24,1.7,20],['file',1.2,1.5,20]],'OF-2404':[['matiere',4,12,30],['arr',3.5,7,30],['file',1.9,2,30],['qualite',3/24,3/24,30]],'OF-2408':[['outil',1,5,10],['file',3,3,10]],'OF-2409':[['programme',2,3.3,10],['file',1,1.3,10]],'OF-2417':[['file',2,9,20],['matiere',6,6,20]]};
-const LOC=document.documentElement.lang==='ja'?'ja-JP':document.documentElement.lang==='en'?'en-GB':'fr-FR';
+const LOC=document.documentElement.lang==='ja'?'ja-JP':document.documentElement.lang==='en'?'en-GB':'ja-JP';
 const CAUSES={"matiere": ["材料なし", "物流・購買", "OF作成時に材料を確認し、早めに発注する。"], "outil": ["工具不足", "生産技術", "J+1計画をもとに前日に工具を準備する。"], "programme": ["プログラム未完成", "生産技術", "OFを受け取ったらすぐにプログラムを作り始める。"], "qualite": ["品質待ち", "品質", "夜勤も含めて検査を計画に入れる。"], "file": ["準備済み、順番待ち", "計画", "能力：残業、別の機械、または優先順位の見直し。"], "arr": ["機械停止", "理由による", "繰り返す理由から先に対策する（未解決事項）。"]},RTX={"d": "日", "h": "h", "k1": "顧客の必要日に遅れているOF", "k2": "平均の遅れ", "none": "遅れているOFはありません。", "phase": "工程", "blocked": "ブロック：", "ready": "準備済み", "onm": "加工中", "nohist": "履歴なし（取り込んだOF）", "sep": " · "},RTH=["原因", "損失時間", "割合", "担当", "対策の方向"],RTH2=["OF", "遅れ", "現在の状況", "主な原因（累計）", "これまでの損失時間（新しい順）"];
 const STK_K={outil:'工具',st:'外注部品',mat:'材料'};
 const stkFor=o=>S.stk.filter(x=>x.f.some(([p,ph])=>p===o.p&&String(ph)===String(o.ph)));
@@ -694,7 +694,7 @@ function render(recalc){
   $('vSum').textContent=!todo.length?'✓ すべて確認済み：計画を配信できます':`確認待ち${todo.length}件${nL?` · 遅れ${nL}件`:''}`;
   $('alerts').innerHTML=Object.keys(GN).map(g=>{const L=C.filter(c=>c.g===g).sort((a,b)=>b.lv-a.lv);if(!L.length)return '';
     return `<h4 class="vg">${GN[g]} (${L.length})</h4>`+L.map(c=>`<div class="esc chk${S.ack[c.id]?' ack':''}"><span class="lvl l${c.lv}">${c.who}</span><div class="t"><div>${c.t}</div><div class="s">${c.s}</div>${c.fx.length?`<div class="fixes">${c.fx.map(f=>`<button type="button" class="small" data-fix='${JSON.stringify(f).replace(/'/g,'&#39;')}'>${f.k==='unb'?'':'適用：'}${f.l}</button>`).join('')}</div>`:''}</div><label class="vu"><input type="checkbox" data-ack="${c.id.replace(/"/g,'')}" ${S.ack[c.id]?'checked':''}> 確認済み</label></div>`).join('')}).join('')||'<p class="hint">確認事項はありません。</p>';
-  const ap=[...Object.entries(S.ext).filter(([,h])=>h).map(([m,h])=>[`+${h} h sur ${MACH[m].n}`,'ext|'+m]),...Object.keys(S.nor0).filter(m=>S.nor0[m]).map(m=>[`${MACH[m].n}のR0余裕を使用`,'nor0|'+m])];
+  const ap=[...Object.entries(S.ext).filter(([,h])=>h).map(([m,h])=>[`${MACH[m].n}に+${h}時間`,'ext|'+m]),...Object.keys(S.nor0).filter(m=>S.nor0[m]).map(m=>[`${MACH[m].n}のR0余裕を使用`,'nor0|'+m])];
   $('applied').innerHTML=ap.length?`<div class="applied"><b>適用した調整：</b>${ap.map(([l,k])=>`<span class="chip warn">${l}<button type="button" data-unfix="${k}" aria-label="取り消す">×</button></span>`).join('')}</div>`:'';
   // stops from the shop-floor entry page (same browser)
   if(!ST){$('stops').innerHTML=`<p class="hint">このブラウザでは停止の記録がありません。<a href="suivi-atelier-ja.html#arret">停止記録</a>を開くと、2つの画面の連携を確認できます。</p>`}

@@ -92,7 +92,6 @@ T = [
 ("Ce que la direction du site voit en un coup d'œil : les arrêts et leurs motifs, ce qui attend une réponse, et ce qui est en retard.",
  'What site management sees at a glance: stops and their reasons, what is waiting for an answer, and what is late.',
  '工場長がひと目で確認できる内容：停止とその理由、回答待ちの事項、遅れている事項。'),
-("<h3>Heures d'arrêt par motif (7 derniers jours)</h3>", '<h3>Stop hours by reason (last 7 days)</h3>', '<h3>理由別の停止時間（過去7日間）</h3>'),
 # stop entry
 ('<h2>Saisir un arrêt</h2>', '<h2>Log a stop</h2>', '<h2>停止を記録</h2>'),
 ('<p class="step">1. Machine</p>', '<p class="step">1. Machine</p>', '<p class="step">1. 機械</p>'),
@@ -176,7 +175,6 @@ T = [
 ('<a href="#${e.v}">voir</a>', '<a href="#${e.v}">see</a>', '<a href="#${e.v}">表示</a>'),
 ("const hm=m=>m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:`${m} min`;", "const hm=m=>m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:`${m} min`;", "const hm=m=>m>=60?`${Math.floor(m/60)}時間${String(m%60).padStart(2,'0')}分`:`${m}分`;"),
 ("$('today').textContent='Aujourd\\'hui : '+", "$('today').textContent='Today: '+", "$('today').textContent='本日：'+"),
-("`d'arrêt déclaré sur 7 jours (${ws.length} arrêts)`", "`of stops logged over 7 days (${ws.length} stops)`", "`7日間に記録された停止（${ws.length}件）`"),
 ("'des arrêts ont un motif (objectif : 90 %)'", "'of stops have a reason (target: 90 %)'", "'の停止に理由あり（目標：90 %）'"),
 ("\"demandes d'outils en attente au-delà du seuil\"", "'tool requests waiting beyond the threshold'", "'基準を超えて待っている工具依頼'"),
 ("'actions en retard']", "'late actions']", "'遅れているアクション']"),
@@ -185,7 +183,6 @@ T = [
 ("'<p class=\"hint\">Aucune remontée avec ces seuils.</p>'", "'<p class=\"hint\">No escalation with these thresholds.</p>'", "'<p class=\"hint\">この基準ではエスカレーションはありません。</p>'"),
 ('aria-label="Compléter le motif"><option value="">Sans motif · compléter…</option>', 'aria-label="Complete the reason"><option value="">No reason · complete…</option>', 'aria-label="理由を補足"><option value="">理由なし · 補足…</option>'),
 ("`<li><b>${CL(k)}</b> : ${hm(v)} sur 7 jours, remonté à l'amélioration continue, une action est ouverte.</li>`", "`<li><b>${CL(k)}</b>: ${hm(v)} over 7 days, passed to continuous improvement, an action is open.</li>`", "`<li><b>${CL(k)}</b>：7日間で${hm(v)}。改善担当に報告し、アクションを開始しました。</li>`"),
-("`<li><b>Sans motif</b> : ${hm(by.none)}, à compléter en fin d'équipe pour savoir quoi améliorer.</li>`", "`<li><b>No reason</b>: ${hm(by.none)}, to complete at the end of the shift so we know what to improve.</li>`", "`<li><b>理由なし</b>：${hm(by.none)}。改善点がわかるよう、シフトの終わりに補足してください。</li>`"),
 ('data-label="Demandé le"', 'data-label="Requested"', 'data-label="依頼日"'),
 ('data-label="Outil"', 'data-label="Tool"', 'data-label="工具"'),
 ("<td data-label=\"Machine\">${MACH[o.m].replace('Machine ','')}</td>", "<td data-label=\"Machine\">${MACH[o.m].replace('Machine ','')}</td>", "<td data-label=\"機械\">${MACH[o.m].replace('機械','')}</td>"),
@@ -395,6 +392,15 @@ T = [
 ('Ici sur données fictives. Chez le client, ces fichiers sont produits automatiquement.', "Fictitious data here. At the customer's site, these files are produced automatically.", 'ここでは架空データ。導入先では自動で作成される。'),
 ("['Date','Machine','Palette','Motif','Début','Fin','Durée (min)','Équipe prévenue']", "['Date','Machine','Pallet','Reason','Start','End','Duration (min)','Team notified']", "['日付','機械','パレット','理由','開始','終了','時間（分）','連絡先チーム']"),
 ("['Date','Machine','Ouverture (h)','Arrêts (h)','Heures std','Disponibilité','Performance','Qualité','OEE']", "['Date','Machine','Opening (h)','Stops (h)','Std hours','Availability','Performance','Quality','OEE']", "['日付','機械','稼働予定 (h)','停止 (h)','標準時間','稼働率','性能','品質','OEE']"),
+# Synced 13 Dec 2026 with the hand-edited EN/JA pages
+('<span class="demo">Module en option</span>', '<span class="demo">Optional module</span>', '<span class="demo">オプション</span>'),
+('<p class="optnote">Module en option du <a href="planning-atelier.html">planning J+1</a>, pour un site qui n\'a pas encore de suivi des arrêts. Si vous en avez déjà un, le planning reprend ses arrêts et ses quantités réalisées, sans ressaisie.</p>', '<p class="optnote">Optional module of the <a href="planning-atelier-en.html">next-day planning</a>, for a site that doesn\'t track stops yet. If you already have a tracking tool, the planning reads its stops and actual quantities, with no double entry.</p>', '<p class="optnote"><a href="planning-atelier-ja.html">翌日計画</a>のオプション機能です（停止管理ツールがない工場向け）。既存の管理ツールがある場合、計画はその停止と実績数量を取り込みます（二重入力なし）。</p>'),
+('Période', 'Period', '期間'),
+('<div class="card"><h3 id="barsH">Heures d\'arrêt par motif (7 derniers jours)</h3><div id="bars"></div><div id="wkBars"></div></div>', '<div class="card"><h3 id="barsH">Stop hours by reason (last 7 days)</h3><div id="bars"></div><div id="wkBars"></div></div>', '<div class="card"><h3 id="barsH">理由別の停止時間（過去7日間）</h3><div id="bars"></div><div id="wkBars"></div></div>'),
+('let per=\'7\';const PERT={"per": [["7", "7 derniers jours"], ["m", "Ce mois-ci"], ["30", "30 derniers jours"]], "h3": {"7": "Heures d\'arrêt par motif (7 derniers jours)", "m": "Heures d\'arrêt par motif (ce mois-ci)", "30": "Heures d\'arrêt par motif (30 derniers jours)"}, "kpi": {"7": "d\'arrêt déclaré sur 7 jours", "m": "d\'arrêt déclaré ce mois-ci", "30": "d\'arrêt déclaré sur 30 jours"}, "wk": "Par semaine : ", "wkn": "sem. du #"};', 'let per=\'7\';const PERT={"per": [["7", "Last 7 days"], ["m", "This month"], ["30", "Last 30 days"]], "h3": {"7": "Stop hours by reason (last 7 days)", "m": "Stop hours by reason (this month)", "30": "Stop hours by reason (last 30 days)"}, "kpi": {"7": "of stops logged over 7 days", "m": "of stops logged this month", "30": "of stops logged over 30 days"}, "wk": "By week: ", "wkn": "week of #"};', 'let per=\'7\';const PERT={"per": [["7", "過去7日間"], ["m", "今月"], ["30", "過去30日間"]], "h3": {"7": "理由別の停止時間（過去7日間）", "m": "理由別の停止時間（今月）", "30": "理由別の停止時間（過去30日間）"}, "kpi": {"7": "7日間に記録された停止", "m": "今月記録された停止", "30": "30日間に記録された停止"}, "wk": "週ごと：", "wkn": "#〜"};'),
+("['',`${(tot/60).toFixed(1).replace('.',',')} h`,`${PERT.kpi[per]} (${ws.length} arrêts)`],", "['',`${(tot/60).toFixed(1)} h`,`${PERT.kpi[per]} (${ws.length} stops)`],", "['',`${(tot/60).toFixed(1)} h`,`${PERT.kpi[per]} (${ws.length} 件)`],"),
+("$('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b> : ${hm(v)} sur 7 jours, remonté à l'amélioration continue, une action est ouverte.</li>`).join('')+(by7.nc?`<li><b>${CL('nc')}</b> : signalée à la qualité et à la phase précédente, vous serez informés de la cause trouvée.</li>`:'')+(by7.none?`<li><b>Sans motif</b> : ${hm(by7.none)}, à compléter en fin d'équipe pour savoir quoi améliorer.</li>`:'');", "$('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b>: ${hm(v)} over 7 days, passed to continuous improvement, an action is open.</li>`).join('')+(by7.nc?`<li><b>${CL('nc')}</b>: reported to quality and to the previous phase, you will be told the cause they find.</li>`:'')+(by7.none?`<li><b>No reason</b>: ${hm(by7.none)}, to complete at the end of the shift so we know what to improve.</li>`:'');", "$('fb').innerHTML=top.map(([k,v])=>`<li><b>${CL(k)}</b>：7日間で${hm(v)}。改善担当に報告し、アクションを開始しました。</li>`).join('')+(by7.nc?`<li><b>${CL('nc')}</b>：品質と前工程に伝えました。判明した原因はお知らせします。</li>`:'')+(by7.none?`<li><b>理由なし</b>：${hm(by7.none)}。改善点がわかるよう、シフトの終わりに補足してください。</li>`:'');"),
+("t:'Réparation',u:qB===0?'Haute':'Normale'", "t:'Repair',u:qB===0?'High':'Normal'", "t:'修理',u:qB===0?'高':'普通'"),
 ]
 LANG = {'en': 1, 'ja': 2}
 def build(lang):

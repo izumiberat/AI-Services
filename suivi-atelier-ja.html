@@ -706,7 +706,7 @@ $('pickB').onclick=e=>{const b=e.target.closest('button');if(!b)return;qB=+b.dat
 $('qSave').onclick=()=>{const x=$('qTxt').value.trim().slice(0,300);
   if(!qK){$('qToast').textContent='依頼の種類を選んでください。';return}
   if(!x){$('qToast').textContent='担当者が分かるよう、ひとこと書いてください。';$('qTxt').focus();return}
-  if(qK==='outil'){tools.push({n:x,m:qM>=0?qM:0,t:'Réparation',u:qB===0?'Haute':'Normale',d:new Date(),s:0});$('qToast').textContent=`工具依頼を送信しました：${ownOf('tool')}。工具依頼と未解決事項で確認できます。`}
+  if(qK==='outil'){tools.push({n:x,m:qM>=0?qM:0,t:'修理',u:qB===0?'高':'普通',d:new Date(),s:0});$('qToast').textContent=`工具依頼を送信しました：${ownOf('tool')}。工具依頼と未解決事項で確認できます。`}
   else{const p=qM>=0?planned(qM):null;reqs.push({k:qK,m:qM,b:qB,x,d:new Date(),s:0,of:p?p.of:''});$('qToast').textContent=`依頼を送信しました：${ownOf('q_'+qK)}。${BLK[qB][1]}。未解決事項に表示されます。`}
   $('qTxt').value='';qK=null;render()};
 function renderReqs(){const L=reqs.map((r,i)=>[r,i]).sort((a,b)=>b[0].d-a[0].d).slice(0,8);

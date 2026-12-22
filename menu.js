@@ -29,9 +29,9 @@
   actions.appendChild(btn);
   row.appendChild(panel);
 
-  // Mobile breakpoint: the CSS one, wider in Japanese (longer labels).
+  // Below this width the full menu no longer fits on one line (wider in Japanese: longer labels).
   function isMobile() {
-    return window.matchMedia(document.documentElement.lang === "ja" ? "(max-width: 1080px)" : "(max-width: 860px)").matches;
+    return window.matchMedia(document.documentElement.lang === "ja" ? "(max-width: 1080px)" : "(max-width: 980px)").matches;
   }
   function label() {
     var open = btn.getAttribute("aria-expanded") === "true";

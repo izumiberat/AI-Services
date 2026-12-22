@@ -63,7 +63,7 @@ a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--glacier); outline-offset: 3px; border-radius: 2px; }
 
 h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; text-wrap: balance; margin: 0; }
-h1 { font-size: var(--step-4); letter-spacing: -0.01em; max-width: 16ch; }
+h1 { font-size: var(--step-4); letter-spacing: -0.01em; max-width: 20ch; }
 h2 { font-size: var(--step-3); max-width: 24ch; }
 h3 { font-size: var(--step-1); font-weight: 700; }
 p { margin: 0; }
@@ -84,7 +84,8 @@ p { margin: 0; }
 .brand { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--ink); font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; }
 .brand img { width: 40px; height: 40px; border-radius: 50%; }
 .nav { display: flex; gap: 1.4rem; margin-left: auto; }
-.nav a { color: var(--ink); text-decoration: none; font-size: 0.98rem; }
+.nav a { color: var(--ink); text-decoration: none; font-size: 0.98rem; white-space: nowrap; }
+@media (min-width: 981px) and (max-width: 1060px) { .header-row { gap: 1rem; } .nav { gap: 1rem; } }
 .nav a:hover { color: var(--brand); text-decoration: underline; }
 .header-actions { display: flex; align-items: center; gap: 0.75rem; }
 .lang {
@@ -194,6 +195,19 @@ html:has(.has-menu.is-mobile) { scroll-padding-top: 4.5rem; }
 .section .wrap > h2 + * { margin-top: 1rem; }
 .section-lead { max-width: 40em; color: var(--muted); font-size: 1.1rem; }
 
+/* The two ways in: automate a task, or build a tool */
+.paths { margin-top: 2rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.path { display: flex; flex-direction: column; gap: 0.8rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1.25rem, 3vw, 1.9rem); }
+.path h3 { font-size: var(--step-2); }
+.path-price { margin-top: auto; color: var(--muted); font-size: 0.95rem; }
+.path-price strong { font-family: var(--font-display); font-size: var(--step-1); color: var(--ink); }
+.section .wrap > .paths { margin-top: 2rem; }
+@media (max-width: 700px) { .paths { grid-template-columns: minmax(0, 1fr); } }
+
+.section-cta { margin-top: 1.5rem; }
+.other-needs { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; align-items: baseline; }
+.other-needs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; }
+
 /* Sectors: a definition list */
 .sectors { margin: 2.25rem 0 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
 .sectors > div { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 0.4rem 2rem; padding-block: 1.1rem; border-bottom: 1px solid var(--line); }
@@ -297,8 +311,9 @@ html:has(.has-menu.is-mobile) { scroll-padding-top: 4.5rem; }
 /* Footer */
 .site-footer { background: var(--tint); border-top: 1px solid var(--line); padding-top: 2.5rem; font-size: 0.98rem; }
 .footer-grid { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2rem; }
-.footer-grid > div { display: grid; gap: 0.35rem; }
+.footer-grid > div { display: grid; gap: 0.35rem; align-content: start; }
 .footer-brand { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; }
+.footer-title { font-weight: 700; }
 .footer-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .footer-base { padding-block: 1.5rem; color: var(--muted); font-size: 0.9rem; }
 
@@ -413,3 +428,5 @@ html[lang="ja"] h1, html[lang="ja"] h2 { line-break: strict; }
   html[lang="ja"] .header-actions { margin-left: auto; }
   html[lang="ja"] .nav { order: 3; flex: 1 0 100%; margin-left: 0; overflow-x: auto; }
 }
+
+.sectors + .offers-vat { margin-top: 1rem; }

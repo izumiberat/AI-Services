@@ -16,7 +16,7 @@
     "hero.kicker": "Izumi Bérat, engineer based in Pau, France. Automation, AI and custom tools for small and mid-sized businesses.",
     "hero.title": "Less repetitive work in your business. More time for what matters.",
     "hero.lead": "I automate the tasks that come back every week, and I build tools that fit the way you work when off-the-shelf ones don't. AI is used only where it really saves time. That time is yours: for your work, your loved ones, or simply to breathe.",
-    "hero.cta": "Book a 30-minute call",
+    "hero.cta": "Book a free 30-minute call",
     "hero.secondary": "See services and prices",
     "hero.note": "Free call, no commitment, by video or in Pau. Price agreed before we start. And if it isn't worth it for you, I'll tell you.",
 
@@ -130,7 +130,7 @@
     "contact.title": "Is one task eating hours of your week?",
     "contact.lead": "Describe it in a few lines. I’ll reply in writing within two working days with a concrete idea. It’s free and there’s no commitment.",
     "contact.or": "Would you rather talk it through?",
-    "contact.call": "Book a 30-minute call",
+    "contact.call": "Book a free 30-minute call",
     "contact.mail": "By email:",
 
     "form.name": "Your name",
@@ -266,7 +266,7 @@
     "hero.kicker": "フランス・ポー在住のエンジニア、ベラ・泉。中小企業向けの自動化、AI、オーダーメイドツール。",
     "hero.title": "繰り返しの作業を減らして、大切なことに時間を。",
     "hero.lead": "毎週繰り返される作業を自動化し、既製のツールが合わないときは、皆さんの仕事のやり方に合ったツールを作ります。AIを使うのは、本当に時間の節約になるところだけです。生まれた時間は、仕事にも、ご家族にも、ひと息つくためにも使えます。",
-    "hero.cta": "30分の相談を予約する",
+    "hero.cta": "30分の無料相談を予約する",
     "hero.secondary": "サービスと料金を見る",
     "hero.note": "相談は無料、契約の義務はありません。ビデオ通話またはポーで対面。料金は始める前に決めます。割に合わない場合は、正直にお伝えします。",
 
@@ -380,7 +380,7 @@
     "contact.title": "ひとつの作業に、毎週何時間も取られていませんか？",
     "contact.lead": "数行で教えてください。2営業日以内に、具体的なアイデアを書面でお返事します。無料で、契約の義務もありません。",
     "contact.or": "話して相談したい方は",
-    "contact.call": "30分の相談を予約する",
+    "contact.call": "30分の無料相談を予約する",
     "contact.mail": "メール：",
 
     "form.name": "お名前",

@@ -11,7 +11,7 @@
     fr: {
       thinking: "Je cherche dans le site…",
       sources: "Sources :",
-      book: "Réserver un appel de 30 min",
+      book: "Réserver un appel gratuit de 30 min",
       slow_down: "Doucement : vous avez envoyé beaucoup de demandes. Réessayez dans une minute.",
       busy: "Beaucoup de monde essaie la démo en ce moment. Réessayez dans une minute.",
       daily_cap: "La démo a atteint sa limite du jour. Revenez demain, ou écrivez-moi à contact@izutech.fr.",
@@ -50,7 +50,7 @@
     ja: {
       thinking: "サイト内を探しています…",
       sources: "出典：",
-      book: "30分の相談を予約する",
+      book: "30分の無料相談を予約する",
       slow_down: "リクエストが多すぎます。1分ほどしてからもう一度お試しください。",
       busy: "ただいまデモが混み合っています。1分ほどしてからもう一度お試しください。",
       daily_cap: "本日のデモの上限に達しました。明日またお試しいただくか、contact@izutech.fr までご連絡ください。",
@@ -89,7 +89,7 @@
     en: {
       thinking: "Looking through the site…",
       sources: "Sources:",
-      book: "Book a 30-minute call",
+      book: "Book a free 30-minute call",
       slow_down: "Easy there: that's a lot of requests. Please try again in a minute.",
       busy: "Lots of people are trying the demo right now. Please try again in a minute.",
       daily_cap: "The demo has reached its daily limit. Come back tomorrow, or write to contact@izutech.fr.",

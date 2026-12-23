@@ -16,7 +16,7 @@ export const SECTIONS = [
     id: "k2",
     title: "Exemples par secteur",
     url: SITE + "#secteurs",
-    text: `Cabinets comptables : le logiciel comptable lit déjà les factures ; IzuTech s'occupe des pièces manquantes : les relances partent toutes seules et la liste par client est prête avant la clôture.
+    text: `Cabinets comptables : le logiciel comptable lit déjà les factures ; IzuTech s'occupe des pièces manquantes : les relances sont préparées, le cabinet valide l'envoi, et la liste par client est à jour avant la clôture.
 Artisans et BTP : demandes de devis reçues par mail ou en photo, bons d'intervention, PV de chantier : les informations sont lues et rangées au bon endroit, à côté du logiciel de devis et de facturation.
 Courtiers en assurance : un assistant retrouve la bonne clause dans les contrats et conditions générales, avec la référence du document.
 Logistique et transport : les bons de livraison sont lus et rapprochés des commandes, sans ressaisie ; les écarts sont signalés.
@@ -72,7 +72,7 @@ Administratif santé : les courriers et demandes entrants sont triés et résum�
     text: `1. Un appel de 30 minutes, gratuit : on raconte ce qui prend du temps, Izumi dit honnêtement si l'IA peut aider.
 2. L'audit : on regarde ensemble une tâche précise (combien de temps elle prend, ce qui peut être automatisé, ce qui doit rester humain). Devis fixe à la clé. Pour automatiser une tâche : gratuit, environ une heure. Pour un outil sur mesure : payant, prix annoncé avant, déduit du projet si l'entreprise continue.
 3. Le prototype, en 1 à 2 semaines : il tourne sur les vraies données ; on l'essaie et on décide de continuer ou non.
-4. La mise en place, en 4 à 8 semaines : branchement aux outils, documentation et formation de l'équipe.
+4. La mise en place, en 4 à 8 semaines, une fois le prototype validé par le client : branchement aux outils, documentation et formation de l'équipe.
 5. 30 jours de suivi : ajustements. Ensuite, une maintenance est possible si l'entreprise le souhaite.`
   },
   {
@@ -90,6 +90,8 @@ Administratif santé : les courriers et demandes entrants sont triés et résum�
     url: SITE + "#faq",
     text: `Outils : IzuTech travaille avec ceux que l'entreprise a déjà : logiciel comptable, CRM, Google Workspace ou Microsoft 365, outil de support. Si un outil se connecte mal, Izumi le dit dès l'audit. Logiciel comptable déjà en place : ça ne fait pas doublon. Les logiciels comptables lisent déjà très bien les factures et font le rapprochement bancaire, IzuTech ne refait pas ce travail. Izumi peut aider à bien choisir et paramétrer le logiciel, y compris pour la facture électronique, puis automatiser ce qu'il ne couvre pas : documents hors comptabilité, relances, liens entre les outils. Le site ne liste pas de logiciel comptable ou de CRM précis : pour un outil donné, il faut en parler lors de l'appel.
 Après la livraison : 30 jours de suivi inclus, documentation, équipe formée ; ensuite une maintenance est possible.
+Temps à prévoir côté client : 30 minutes pour l'appel, environ une heure d'audit pour automatiser une tâche, puis le temps d'essayer le prototype et de former l'équipe ; Izumi dit dès l'audit ce dont il a besoin.
+Remplacer des gens ? Ce n'est pas le but : l'outil prend en charge la ressaisie et les recherches, une personne garde la validation.
 Zone : basé à Pau, déplacements volontiers en Nouvelle-Aquitaine ; pour le reste de la France, travail à distance.`
   },
   {
@@ -104,7 +106,7 @@ Zone : basé à Pau, déplacements volontiers en Nouvelle-Aquitaine ; pour le re
     url: SITE + "#contact",
     text: `Appel de 30 minutes gratuit et sans engagement, en visio ou à Pau, à réserver ici : ${BOOKING}
 Email : contact@izutech.fr
-Formulaire sur le site : on décrit en quelques lignes la tâche qui fait perdre des heures, et Izumi répond par écrit sous deux jours ouvrés avec une piste concrète. Gratuit et sans engagement.`
+Formulaire sur le site : on décrit en quelques lignes la tâche qui fait perdre des heures, et Izumi répond par écrit sous deux jours ouvrés avec une piste concrète, ou dit que ça n'en vaut pas la peine. Gratuit et sans engagement.`
   },
   {
     id: "k13",

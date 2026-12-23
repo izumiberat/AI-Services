@@ -319,6 +319,10 @@ html:has(.has-menu.is-mobile) { scroll-padding-top: 4.5rem; }
 
 /* Legal page */
 .legal .wrap { max-width: 46rem; display: grid; gap: 1rem; }
+.legal-block { display: grid; gap: 1rem; }
+.legal-block[hidden] { display: none; }
+.site-header .lang[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+.legal-back { white-space: nowrap; }
 .legal h1 { font-size: var(--step-3); max-width: none; }
 .legal h2 { font-size: var(--step-2); margin-top: 1.5rem; }
 .legal h3 { font-size: 1.1rem; margin-top: 0.5rem; }

@@ -148,10 +148,10 @@
     "form.missing": "Please fill in your name, a valid email and the task.",
 
     "footer.where": "AI automation and custom tools for small businesses. Pau, Pyrénées-Atlantiques, France.",
-    "footer.seniors": "Tech help for seniors (in French)",
+    "footer.seniors": "Tech help for seniors",
     "footer.interp": "Japanese – French interpreter",
     "footer.play": "Screen-free play ideas for kids",
-    "footer.legal": "Legal notice and privacy (in French)",
+    "footer.legal": "Legal notice and privacy",
     "footer.travels": "Our family travels",
     "footer.inspirations": "Books and apps that helped me",
 
@@ -401,10 +401,10 @@
     "form.missing": "お名前、正しいメールアドレス、作業の内容をご記入ください。",
 
     "footer.where": "中小企業のためのAI自動化とオーダーメイドツール。フランス、ピレネー＝アトランティック県ポー。",
-    "footer.seniors": "高齢者向けテクノロジーサポート（フランス語）",
+    "footer.seniors": "高齢者向けパソコン・スマホサポート",
     "footer.interp": "日仏通訳",
     "footer.play": "子どもとの画面を使わない遊びのアイデア",
-    "footer.legal": "法的情報とプライバシー（フランス語）",
+    "footer.legal": "法的情報とプライバシー",
     "footer.travels": "家族旅行",
     "footer.inspirations": "私を助けてくれた本とアプリ",
 
@@ -555,6 +555,24 @@
   var LANGS = ["fr", "en", "ja"];
   function dictFor(lang) { return lang === "en" ? EN : lang === "ja" ? JA : FR; }
 
+  // Links to the other sites (and to the legal page) open in the language being read.
+  var SITES = {
+    "izutech.fr": { fr: "/?lang=fr", en: "/?lang=en", ja: "/?lang=ja" },
+    "web.izutech.fr": { fr: "/?lang=fr", en: "/?lang=en", ja: "/?lang=ja" },
+    "events.izutech.fr": { fr: "/?lang=fr", en: "/?lang=en", ja: "/?lang=ja" },
+    "interpretation.izutech.fr": { fr: "/?lang=fr", en: "/?lang=en", ja: "/?lang=ja" },
+    "play.izutech.fr": { fr: "/?lang=fr", en: "/?lang=en", ja: "/?lang=ja" },
+    "seniors.izutech.fr": { fr: "/", en: "/en/", ja: "/ja/" },
+    "travels.izutech.fr": { fr: "/fr/", en: "/", ja: "/ja/" },
+    "inspirations.izutech.fr": { fr: "/", en: "/en.html", ja: "/ja.html" }
+  };
+  function localizeLinks(lang) {
+    document.querySelectorAll('a[href^="https://"]').forEach(function (a) {
+      var site = SITES[a.hostname];
+      if (site) a.href = "https://" + a.hostname + site[lang];
+    });
+  }
+
   function t(key) {
     var dict = dictFor(current);
     return dict[key] != null ? dict[key] : (FR[key] || "");
@@ -586,13 +604,14 @@
     document.querySelectorAll("[data-lang]").forEach(function (b) {
       b.hidden = b.getAttribute("data-lang") === current;
     });
+    localizeLinks(current);
   }
 
   // French unless the visitor asked for another language; otherwise Japanese for Japanese devices, English for other non-French devices.
   function initialLanguage() {
     var param = null;
     try { param = new URLSearchParams(window.location.search).get("lang"); } catch (e) {}
-    if (LANGS.indexOf(param) > -1) return param;
+    if (LANGS.indexOf(param) > -1) { store(false, param); return param; }
     var saved = store(true);
     if (LANGS.indexOf(saved) > -1) return saved;
     var langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || "fr"];

@@ -128,6 +128,10 @@
     "faq.a6": "No. Accounting software already reads invoices very well and handles bank reconciliation: I don't redo that. I can help you choose and set up yours, including for e-invoicing, then automate what it doesn't cover: non-accounting documents, reminders, links between your tools.",
     "faq.q7": "Will it replace people?",
     "faq.a7": "That isn't the aim. The tool takes on re-typing and searching, and a person keeps the final say. The time saved goes back to your real work.",
+    "faq.q8": "What if the prototype doesn’t convince me?",
+    "faq.a8": "To automate a task, you pay nothing: the deposit is only asked for once you have approved the prototype. For a custom tool, you only pay for the audit and the stages already delivered. It is all written in the quote.",
+    "faq.q9": "Who owns the tool?",
+    "faq.a9": "The tool is yours once it is paid for. I hand over the code, the access details and clear documentation, so another developer can take over.",
 
     "contact.title": "Is one task eating hours of your week?",
     "contact.lead": "Describe it in a few lines. I’ll reply in writing within two working days, either with a concrete idea or to tell you it isn’t worth it. It’s free and there’s no commitment.",
@@ -381,6 +385,10 @@
     "faq.a6": "しません。会計ソフトは請求書の読み取りや銀行照合をすでにうまくこなしているので、それをやり直すことはしません。会計ソフトの選定や設定（電子請求書への対応を含む）をお手伝いし、そのうえで会計ソフトが扱わない部分、つまり会計以外の書類、催促、ツール間の連携を自動化します。",
     "faq.q7": "人の仕事を置き換えるものですか？",
     "faq.a7": "それが目的ではありません。ツールが引き受けるのは打ち直しや情報探しで、最終確認は人が行います。生まれた時間は、本来の仕事に使えます。",
+    "faq.q8": "試作に納得できなかった場合は？",
+    "faq.a8": "作業の自動化なら、費用はかかりません。前金をいただくのは、試作にご納得いただいたあとです。オーダーメイドのツールの場合は、診断と、すでに納品した段階の分だけをお支払いいただきます。すべて見積書に明記します。",
+    "faq.q9": "ツールは誰のものになりますか？",
+    "faq.a9": "お支払いが済めば、ツールは御社のものです。別の開発者が引き継げるように、コード、アクセス情報、わかりやすい説明書をお渡しします。",
 
     "contact.title": "ひとつの作業に、毎週何時間も取られていませんか？",
     "contact.lead": "数行で教えてください。2営業日以内に、具体的なアイデアを、割に合わない場合はその旨を、書面でお返事します。無料で、契約の義務もありません。",

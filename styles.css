@@ -434,3 +434,15 @@ html[lang="ja"] h1, html[lang="ja"] h2 { line-break: strict; }
 }
 
 .sectors + .offers-vat { margin-top: 1rem; }
+
+/* News page */
+.news .wrap > * { max-width: 42em; }
+.news h2 { max-width: 26ch; margin-bottom: 1.25rem; }
+.news h3 { font-size: var(--step-1); margin: 2.25rem 0 0.6rem; }
+.news p + p { margin-top: 0.8rem; }
+.news .news-date { color: var(--muted); font-size: 0.95rem; margin-bottom: 0.4rem; }
+.news .news-do { border-left: 4px solid var(--glacier); padding-left: 1rem; }
+.news .news-src { color: var(--muted); font-size: 0.92rem; }
+.news .news-cta { margin-top: 2.25rem; }
+.news sup { line-height: 0; }
+.news-langnote:empty { display: none; }

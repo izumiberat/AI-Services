@@ -445,4 +445,7 @@ html[lang="ja"] h1, html[lang="ja"] h2 { line-break: strict; }
 .news .news-src { color: var(--muted); font-size: 0.92rem; }
 .news .news-cta { margin-top: 2.25rem; }
 .news sup { line-height: 0; }
-.news-langnote:empty { display: none; }
+/* Each article exists in three languages; show the one being read. */
+.news-langs > article { display: none; }
+html[lang="fr"] .news-langs > [lang="fr"], html[lang="en"] .news-langs > [lang="en"], html[lang="ja"] .news-langs > [lang="ja"] { display: block; }
+html[lang="ja"] .news h2 { max-width: 32em; }

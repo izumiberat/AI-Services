@@ -31,7 +31,7 @@
 
   // Below this width the full menu no longer fits on one line (wider in Japanese: longer labels).
   function isMobile() {
-    return window.matchMedia(document.documentElement.lang === "ja" ? "(max-width: 1080px)" : "(max-width: 980px)").matches;
+    return window.matchMedia(document.documentElement.lang === "ja" ? "(max-width: 1140px)" : "(max-width: 1180px)").matches;
   }
   function label() {
     var open = btn.getAttribute("aria-expanded") === "true";
